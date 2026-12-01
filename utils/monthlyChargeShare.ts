@@ -8,8 +8,42 @@ export interface MonthlyShare {
   total: number;
 }
 
+export interface RentShare {
+  /** Rent owed by whoever rents the unit today. */
+  renter: number;
+  /** Rent left unpaid by everyone who rented the unit before. */
+  previousRenters: number;
+  total: number;
+}
+
 const sumAmounts = (rows: Array<{ amount: number }>) =>
   rows.reduce((total, row) => total + (row.amount || 0), 0);
+
+/** Balance of one side of the ledger (monthly or proprietor), split into the
+ *  current renter's part and everyone else's. */
+function splitByCurrentRenter(
+  charges: Charge[],
+  payments: Payment[],
+  proprietor: boolean,
+  renterId?: string | null
+): { renter: number; others: number; total: number } {
+  const sideCharges = charges.filter((charge) => charge.proprietor === proprietor);
+  const sidePayments = payments.filter(
+    (payment) => payment.proprietor === proprietor
+  );
+
+  const total = sumAmounts(sideCharges) - sumAmounts(sidePayments);
+
+  if (!renterId) {
+    return { renter: 0, others: total, total };
+  }
+
+  const renter =
+    sumAmounts(sideCharges.filter((charge) => charge.personId === renterId)) -
+    sumAmounts(sidePayments.filter((payment) => payment.personId === renterId));
+
+  return { renter, others: total - renter, total };
+}
 
 /** Splits the monthly (non-proprietor) balance between the current renter and
  *  the owner. Anything booked to someone other than the current renter — the
@@ -20,20 +54,32 @@ export function calculateMonthlyShare(
   payments: Payment[],
   renterId?: string | null
 ): MonthlyShare {
-  const monthlyCharges = charges.filter((charge) => !charge.proprietor);
-  const monthlyPayments = payments.filter((payment) => !payment.proprietor);
+  const { renter, others, total } = splitByCurrentRenter(
+    charges,
+    payments,
+    false,
+    renterId
+  );
+  return { renter, owner: others, total };
+}
 
-  const total = sumAmounts(monthlyCharges) - sumAmounts(monthlyPayments);
-
-  if (!renterId) {
-    return { renter: 0, owner: total, total };
-  }
-
-  const renter =
-    sumAmounts(monthlyCharges.filter((charge) => charge.personId === renterId)) -
-    sumAmounts(
-      monthlyPayments.filter((payment) => payment.personId === renterId)
-    );
-
-  return { renter, owner: total - renter, total };
+/** Splits the rent balance of a unit the management rents out (kiosk, parking,
+ *  board), where the proprietor rows are rent rather than مالکانه.
+ *
+ *  Unlike the monthly charge, a previous renter's unpaid rent is NOT moved onto
+ *  the owner: the owner of these units is the management itself, so it would
+ *  only mean the complex owing rent to itself. It stays with the previous
+ *  renters and is shown apart from the current renter's share. */
+export function calculateRentShare(
+  charges: Charge[],
+  payments: Payment[],
+  renterId?: string | null
+): RentShare {
+  const { renter, others, total } = splitByCurrentRenter(
+    charges,
+    payments,
+    true,
+    renterId
+  );
+  return { renter, previousRenters: others, total };
 }

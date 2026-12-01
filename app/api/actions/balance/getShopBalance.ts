@@ -18,7 +18,7 @@ import {
 } from "@/utils/personNames";
 import { handleServerAction } from "@/utils/handleServerAction";
 import { errorMSG, successMSG } from "@/utils/messages";
-import { Person, Charge, Payment } from "@prisma/client";
+import { Person, Charge, Payment, ShopType } from "@prisma/client";
 
 interface FindBalanceResponse {
   owner?: PersonInfoSafe;
@@ -27,6 +27,9 @@ interface FindBalanceResponse {
    *  a previous renter — is the owner's responsibility, because unpaid charges
    *  follow the shop. */
   renterId?: string | null;
+  /** On kiosk, parking and board units the proprietor rows are rent, which the
+   *  page labels and splits differently from مالکانه. */
+  shopType?: ShopType;
   success: boolean;
   message: string;
   charges?: Charge[];
@@ -190,6 +193,7 @@ async function getAllBalance(
     owner: owner ? owner : undefined,
     renter: renter ? renter : undefined,
     renterId: shop.renterId,
+    shopType: shop.type,
     success: true,
     message: successMSG.balancesFound,
     lastBankTransactionDate: lastBankTransaction._max.date ?? undefined,

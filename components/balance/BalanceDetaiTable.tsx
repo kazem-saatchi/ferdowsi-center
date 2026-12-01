@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { labels } from "@/utils/label";
 import BalanceAmount from "./BalanceAmount";
-import { Charge, Payment } from "@prisma/client";
+import { Charge, Payment, ShopType } from "@prisma/client";
 import { formatJalaliDate } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store/store";
@@ -24,7 +24,11 @@ import { useState } from "react";
 import TransactionInfoDialog from "./TransactionInfoDialog";
 import ChangeUserDialog from "./ChangeUserDialog";
 import type { BalanceTransactionRow } from "./ChangeUser";
-import { calculateMonthlyShare } from "@/utils/monthlyChargeShare";
+import {
+  calculateMonthlyShare,
+  calculateRentShare,
+} from "@/utils/monthlyChargeShare";
+import { isRentableShopType, isRentOnlyShopType } from "@/utils/shopType";
 import { WriteOnly } from "@/components/auth/WriteAccess";
 
 interface BalanceTableProps {
@@ -38,6 +42,8 @@ interface BalanceTableProps {
   renterId?: string | null;
   ownerName?: string;
   renterName?: string;
+  /** On kiosk, parking and board units the proprietor rows are rent. */
+  shopType?: ShopType;
 }
 
 type TotalBalance = {
@@ -48,11 +54,51 @@ type TotalBalance = {
 
 type TabType = "all" | "proprietor" | "non-proprietor";
 
-const tabs: { id: TabType; label: string }[] = [
+const tabsFor = (rentUnit: boolean): { id: TabType; label: string }[] => [
   { id: "all", label: labels.all },
-  { id: "proprietor", label: labels.proprietorCharge },
+  {
+    id: "proprietor",
+    label: rentUnit ? labels.rentCharge : labels.proprietorCharge,
+  },
   { id: "non-proprietor", label: labels.monthlyCharge },
 ];
+
+/** One labelled split of a balance — the renter/owner monthly split or the
+ *  current/previous renters' rent split. */
+function ShareBox({
+  title,
+  note,
+  parts,
+}: {
+  title: string;
+  note: string;
+  parts: { label: string; value: number }[];
+}) {
+  return (
+    <div className="rounded-md border p-3 space-y-2">
+      <p className="text-sm font-medium">{title}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {parts.map((part) => (
+          <div
+            key={part.label}
+            className="flex items-center justify-between rounded border px-3 py-2 text-sm"
+          >
+            <span className="text-muted-foreground">{part.label}</span>
+            <BalanceAmount
+              value={part.value}
+              debtSign="positive"
+              className="font-bold"
+            />
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+const withName = (label: string, name?: string) =>
+  name ? `${label} — ${name}` : label;
 
 function computeTotals(
   balanceData: Array<{ rowKind: "charge" | "payment"; amount: number; proprietor: boolean }>
@@ -78,7 +124,13 @@ export function BalanceDetailTable({
   renterId,
   ownerName,
   renterName,
+  shopType,
 }: BalanceTableProps) {
+  const rentUnit = isRentableShopType(shopType);
+  const tabs = tabsFor(rentUnit);
+  const proprietorTotalLabel = rentUnit
+    ? labels.totalRentBalance
+    : labels.totalProprietorBalance;
   const { exportBalanceDetailToExcel } = useStore();
   const [selectedTransactionId, setSelectedTransactionId] = useState<
     string | null
@@ -142,8 +194,17 @@ export function BalanceDetailTable({
   // ── monthly charge split ──────────────────────────────────────────────────
   // Always computed over the full ledger, so the figure does not shift with the
   // active tab. Only meaningful while monthly rows are on screen.
+  // Parking and board units are billed rent only, so a monthly split there is
+  // always 0 / 0 and only hides the figure that matters.
   const monthlyShare = calculateMonthlyShare(charges, payments, renterId);
-  const showMonthlyShare = !!renterId && activeTab !== "proprietor";
+  const showMonthlyShare =
+    !!renterId && activeTab !== "proprietor" && !isRentOnlyShopType(shopType);
+
+  // ── rent split ────────────────────────────────────────────────────────────
+  // On rented-out units the proprietor rows are rent. Shown even when the unit
+  // is vacant, since previous renters may still owe it.
+  const rentShare = calculateRentShare(charges, payments, renterId);
+  const showRentShare = rentUnit && activeTab !== "non-proprietor";
 
   // ── export ────────────────────────────────────────────────────────────────
   const tabSuffix =
@@ -158,7 +219,7 @@ export function BalanceDetailTable({
 
   const footerLabel =
     activeTab === "proprietor"
-      ? labels.totalProprietorBalance
+      ? proprietorTotalLabel
       : labels.totalChargeBalance;
 
   const handleExportExcel = () => {
@@ -173,6 +234,7 @@ export function BalanceDetailTable({
       renterId,
       ownerName,
       renterName,
+      shopType,
       fileName,
     });
   };
@@ -199,36 +261,42 @@ export function BalanceDetailTable({
 
       {/* ── Monthly charge split between renter and owner ── */}
       {showMonthlyShare && (
-        <div className="rounded-md border p-3 space-y-2">
-          <p className="text-sm font-medium">{labels.monthlyShareTitle}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="flex items-center justify-between rounded border px-3 py-2 text-sm">
-              <span className="text-muted-foreground">
-                {labels.renterShareOfMonthly}
-                {renterName ? ` — ${renterName}` : ""}
-              </span>
-              <BalanceAmount
-                value={monthlyShare.renter}
-                debtSign="positive"
-                className="font-bold"
-              />
-            </div>
-            <div className="flex items-center justify-between rounded border px-3 py-2 text-sm">
-              <span className="text-muted-foreground">
-                {labels.ownerShareOfMonthly}
-                {ownerName ? ` — ${ownerName}` : ""}
-              </span>
-              <BalanceAmount
-                value={monthlyShare.owner}
-                debtSign="positive"
-                className="font-bold"
-              />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {labels.exRenterShareNote}
-          </p>
-        </div>
+        <ShareBox
+          title={labels.monthlyShareTitle}
+          note={labels.exRenterShareNote}
+          parts={[
+            {
+              label: withName(labels.renterShareOfMonthly, renterName),
+              value: monthlyShare.renter,
+            },
+            {
+              label: withName(labels.ownerShareOfMonthly, ownerName),
+              value: monthlyShare.owner,
+            },
+          ]}
+        />
+      )}
+
+      {/* ── Rent split between the current and previous renters ── */}
+      {showRentShare && (
+        <ShareBox
+          title={labels.rentShareTitle}
+          note={labels.previousRentersRentNote}
+          parts={[
+            ...(renterId
+              ? [
+                  {
+                    label: withName(labels.renterShareOfMonthly, renterName),
+                    value: rentShare.renter,
+                  },
+                ]
+              : []),
+            {
+              label: labels.previousRentersShareOfRent,
+              value: rentShare.previousRenters,
+            },
+          ]}
+        />
       )}
 
       {/* ── Export button ── */}
@@ -362,7 +430,7 @@ export function BalanceDetailTable({
                   className="text-center font-medium border-2"
                   colSpan={4}
                 >
-                  {labels.totalProprietorBalance}
+                  {proprietorTotalLabel}
                 </TableCell>
                 <TableCell
                   className="text-center font-bold border-2"

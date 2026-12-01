@@ -9,6 +9,7 @@ export const labels = {
   balanceRials: "مانده (ریال)",
   monthlyChargeSection: "شارژ ماهانه",
   proprietorChargeSection: "شارژ مالکانه",
+  rentSection: "اجاره",
   allChargesSection: "کل",
   noTransactionsInSection: "تراکنشی ثبت نشده است",
   // Kept as plain strings — labels is indexed dynamically elsewhere, so every
@@ -65,6 +66,10 @@ export const labels = {
   ownerShareOfMonthly: "سهم مالک",
   exRenterShareNote:
     "مانده شارژ ماهانه مستاجران قبلی بر عهده مالک واحد است و در سهم مالک محاسبه شده است.",
+  rentShareTitle: "تفکیک مانده اجاره",
+  previousRentersShareOfRent: "مستاجران قبلی",
+  previousRentersRentNote:
+    "اجاره پرداخت‌نشده مستاجران قبلی بر عهده خود آنهاست و جدا از سهم مستاجر فعلی نمایش داده شده است.",
 
   plaque: "پلاک",
   totalCharge: "کل جمع شارژ (ریال)",
@@ -72,6 +77,7 @@ export const labels = {
   totalBalance: "مانده حساب کل",
   totalChargeBalance: "مانده حساب شارژ ماهانه",
   totalProprietorBalance: "مانده حساب مالکانه",
+  totalRentBalance: "مانده حساب اجاره",
   totalOwnerBalance: "مانده حساب مالک",
   totalRenterBalance: "مانده حساب مستاجر",
   myBalance: "مانده حساب من",

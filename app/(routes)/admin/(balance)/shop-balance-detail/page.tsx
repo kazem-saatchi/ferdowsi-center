@@ -153,6 +153,7 @@ export default function ShopBalanceDetailPage() {
               plaque={balanceData?.data?.shopBalance?.plaque}
               lastBankTransactionDate={balanceData?.data?.lastBankTransactionDate}
               renterId={balanceData?.data?.renterId}
+              shopType={balanceData?.data?.shopType}
               ownerName={
                 balanceData?.data?.owner &&
                 `${balanceData.data.owner.firstName} ${balanceData.data.owner.lastName}`

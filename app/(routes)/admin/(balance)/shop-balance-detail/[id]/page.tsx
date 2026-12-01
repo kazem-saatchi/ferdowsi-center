@@ -46,6 +46,7 @@ function ShopBalanceDetaiById() {
         plaque={balanceData?.data?.shopBalance?.plaque}
         lastBankTransactionDate={balanceData?.data?.lastBankTransactionDate}
         renterId={balanceData?.data?.renterId}
+        shopType={balanceData?.data?.shopType}
         ownerName={owner && `${owner.firstName} ${owner.lastName}`}
         renterName={renter && `${renter.firstName} ${renter.lastName}`}
       />

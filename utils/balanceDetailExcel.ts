@@ -1,8 +1,9 @@
 import type { Row, Workbook, Worksheet } from "exceljs";
-import type { Charge, Payment } from "@prisma/client";
+import type { Charge, Payment, ShopType } from "@prisma/client";
 import { labels } from "./label";
 import { formatPersianDate } from "./localeDate";
-import { calculateMonthlyShare } from "./monthlyChargeShare";
+import { calculateMonthlyShare, calculateRentShare } from "./monthlyChargeShare";
+import { isRentableShopType, isRentOnlyShopType } from "./shopType";
 import {
   addBanner as addBannerRow,
   borderRow,
@@ -34,6 +35,9 @@ export interface BalanceDetailExcelOptions {
   renterId?: string | null;
   ownerName?: string;
   renterName?: string;
+  /** On kiosk, parking and board units the proprietor rows are rent: they are
+   *  labelled as rent and split between the current and previous renters. */
+  shopType?: ShopType;
   fileName?: string;
 }
 
@@ -122,15 +126,29 @@ const fill = (row: Row, argb?: string) => fillRow(row, LAST_COL, argb);
 const addBanner = (sheet: Worksheet, text: string, opts: BannerOptions) =>
   addBannerRow(sheet, LAST_COL, text, opts);
 
-function variantLabel(variant: BalanceDetailVariant): string {
-  if (variant === "proprietor") return labels.proprietorChargeSection;
+function variantLabel(
+  variant: BalanceDetailVariant,
+  shopType?: ShopType
+): string {
+  if (variant === "proprietor") return proprietorLabels(shopType).section;
   if (variant === "non-proprietor") return labels.monthlyChargeSection;
   return labels.allChargesSection;
 }
 
+/** What the proprietor side of the ledger is called: rent on rented-out units,
+ *  مالکانه everywhere else. */
+function proprietorLabels(shopType?: ShopType) {
+  return isRentableShopType(shopType)
+    ? { section: labels.rentSection, total: labels.totalRentBalance }
+    : {
+        section: labels.proprietorChargeSection,
+        total: labels.totalProprietorBalance,
+      };
+}
+
 function addHeaderBlock(
   sheet: Worksheet,
-  { variant, plaque, lastBankTransactionDate }: BalanceDetailExcelOptions
+  { variant, plaque, lastBankTransactionDate, shopType }: BalanceDetailExcelOptions
 ) {
   addBanner(sheet, labels.complexName, {
     height: 30,
@@ -150,7 +168,7 @@ function addHeaderBlock(
     labels.plaque,
     plaque ?? "-",
     labels.reportType,
-    variantLabel(variant),
+    variantLabel(variant, shopType),
     labels.reportDate,
     formatPersianDate(new Date()),
     "",
@@ -365,12 +383,53 @@ function addMonthlyShareBlock(
   });
 }
 
+/** Prints the current/previous renters' split of the rent balance underneath
+ *  the rent total of a rented-out unit. */
+function addRentShareBlock(
+  sheet: Worksheet,
+  { charges, payments, renterId, renterName }: BalanceDetailExcelOptions
+) {
+  const share = calculateRentShare(charges, payments, renterId);
+
+  if (renterId) {
+    addTotalRow(
+      sheet,
+      renterName
+        ? `${labels.renterShareOfMonthly} — ${renterName}`
+        : labels.renterShareOfMonthly,
+      share.renter,
+      GREY.soft
+    );
+  }
+  addTotalRow(
+    sheet,
+    labels.previousRentersShareOfRent,
+    share.previousRenters,
+    GREY.soft
+  );
+  addBanner(sheet, labels.previousRentersRentNote, {
+    height: 20,
+    size: 8,
+    bold: false,
+    italic: true,
+    fillColor: GREY.soft,
+    wrap: true,
+  });
+}
+
+/** Parking and board units are billed rent only, so their monthly split is
+ *  always 0 / 0 and is left out. */
+const showMonthlyShare = (options: BalanceDetailExcelOptions) =>
+  !!options.renterId && !isRentOnlyShopType(options.shopType);
+
 // ── entry point ─────────────────────────────────────────────────────────────
 
 export const buildBalanceDetailWorkbook = async (
   options: BalanceDetailExcelOptions
 ): Promise<Workbook> => {
-  const { charges, payments, variant } = options;
+  const { charges, payments, variant, shopType } = options;
+  const proprietor = proprietorLabels(shopType);
+  const rentUnit = isRentableShopType(shopType);
 
   const { workbook, sheet } = await createReportSheet(
     labels.balanceDetailSheetName
@@ -389,16 +448,18 @@ export const buildBalanceDetailWorkbook = async (
       totalLabel: labels.totalChargeBalance,
     });
 
-    if (options.renterId) addMonthlyShareBlock(sheet, options);
+    if (showMonthlyShare(options)) addMonthlyShareBlock(sheet, options);
 
     sheet.addRow([]).height = 8;
 
     const proprietorBalance = addSection(sheet, {
       charges: charges.filter((charge) => charge.proprietor),
       payments: payments.filter((payment) => payment.proprietor),
-      sectionTitle: labels.proprietorChargeSection,
-      totalLabel: labels.totalProprietorBalance,
+      sectionTitle: proprietor.section,
+      totalLabel: proprietor.total,
     });
+
+    if (rentUnit) addRentShareBlock(sheet, options);
 
     sheet.addRow([]).height = 8;
 
@@ -414,15 +475,16 @@ export const buildBalanceDetailWorkbook = async (
       charges,
       payments,
       totalLabel:
-        variant === "proprietor"
-          ? labels.totalProprietorBalance
-          : labels.totalChargeBalance,
+        variant === "proprietor" ? proprietor.total : labels.totalChargeBalance,
     });
 
-    // Proprietor charges are the owner's by definition — only the monthly
-    // ledger needs the split.
-    if (variant === "non-proprietor" && options.renterId) {
+    // مالکانه is the owner's by definition and needs no split; rent on a
+    // rented-out unit is split between the current and previous renters.
+    if (variant === "non-proprietor" && showMonthlyShare(options)) {
       addMonthlyShareBlock(sheet, options);
+    }
+    if (variant === "proprietor" && rentUnit) {
+      addRentShareBlock(sheet, options);
     }
   }
 
