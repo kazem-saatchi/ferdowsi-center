@@ -26,10 +26,11 @@ import { labels } from "@/utils/label";
 import { shopTypeLabel } from "@/utils/shopType";
 import {
   exportPersonBalanceToExcel,
-  LEDGER_SECTIONS,
   monthlyShareRows,
   roleOf,
+  sectionTotal,
   sectionUnits,
+  visibleSections,
 } from "@/utils/personBalanceExcel";
 import { cn } from "@/lib/utils";
 import type { SafePerson } from "@/schema/personSchema";
@@ -141,14 +142,14 @@ export function PersonBalanceDisplay({
                   <TableHead className="text-center" />
                 </TableRow>
               </TableHeader>
-              {LEDGER_SECTIONS.map((section) => (
+              {visibleSections(units).map((section) => (
                 <LedgerSection
                   key={section.key}
                   title={section.title}
                   totalLabel={section.totalLabel}
                   units={sectionUnits(units, section.key)}
-                  pick={(unit) => unit[section.key]}
-                  total={summary[section.key]}
+                  pick={(unit) => unit[section.ledger]}
+                  total={sectionTotal(units, section.key)}
                   splitRenter={section.key === "monthly"}
                 />
               ))}

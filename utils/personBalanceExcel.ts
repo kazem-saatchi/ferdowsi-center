@@ -1,6 +1,6 @@
 // Printable report for /admin/person-balance: one person, one row per unit they
-// hold, split into a monthly and a proprietor (مالکانه) section like the unit
-// balance-detail report, on the same A4 sheet as the other balance reports.
+// hold, split into a monthly, a proprietor (مالکانه) and a rent section like the
+// unit balance-detail report, on the same A4 sheet as the other balance reports.
 import type { Row, Workbook, Worksheet } from "exceljs";
 import type {
   LedgerTotals,
@@ -21,7 +21,7 @@ import {
   GREY,
   STRONG_BORDER,
 } from "./excelReport";
-import { shopTypeLabel } from "./shopType";
+import { isRentableShopType, shopTypeLabel } from "./shopType";
 
 export interface PersonBalanceExcelOptions {
   person: { firstName: string; lastName: string; IdNumber: string; phoneOne: string };
@@ -45,31 +45,91 @@ interface ColumnSpec {
   currency?: boolean;
 }
 
-/** The two ledgers a unit carries, keyed by the `proprietor` flag — monthly
- *  first, proprietor underneath, as in the balance-detail report. Shared with
- *  the page so the table and the sheet stay in step. */
-export const LEDGER_SECTIONS = [
+export interface LedgerSection {
+  key: "monthly" | "proprietor" | "rent";
+  /** Which of the unit's two ledgers (split by the `proprietor` flag) the
+   *  section reads. */
+  ledger: "monthly" | "proprietor";
+  title: string;
+  totalLabel: string;
+  /** Whether a unit belongs in this section at all. */
+  includes: (unit: PersonUnitBalance) => boolean;
+}
+
+/** The sections of the table — monthly first, then the proprietor ledger, as in
+ *  the balance-detail report. The proprietor ledger means مالکانه on stores and
+ *  offices but rent on the units the management rents out, so it is printed as
+ *  two sections. Shared with the page so the table and the sheet stay in step. */
+export const LEDGER_SECTIONS: readonly LedgerSection[] = [
   {
     key: "monthly",
+    ledger: "monthly",
     title: labels.monthlyChargeSection,
     totalLabel: labels.totalChargeBalance,
+    includes: () => true,
   },
   {
     key: "proprietor",
+    ledger: "proprietor",
     title: labels.proprietorChargeSection,
     totalLabel: labels.totalProprietorBalance,
+    includes: (unit) => !isRentableShopType(unit.type),
   },
-] as const;
+  {
+    key: "rent",
+    ledger: "proprietor",
+    title: labels.rentSection,
+    totalLabel: labels.totalRentBalance,
+    includes: (unit) => isRentableShopType(unit.type),
+  },
+];
 
-export type LedgerSectionKey = (typeof LEDGER_SECTIONS)[number]["key"];
+export type LedgerSectionKey = LedgerSection["key"];
 
-/** Units with any charge or payment in this ledger; the rest would only add
- *  rows of zeros (a board has no monthly charge, most stores no rent). */
+const sectionOf = (key: LedgerSectionKey): LedgerSection =>
+  LEDGER_SECTIONS.find((section) => section.key === key)!;
+
+/** The sections worth printing for this person: monthly always, مالکانه and
+ *  rent only if they hold a unit of that kind — a parking renter has no مالکانه
+ *  section and a store owner no rent section. */
+export function visibleSections(units: PersonUnitBalance[]): LedgerSection[] {
+  return LEDGER_SECTIONS.filter(
+    (section) => section.key === "monthly" || units.some(section.includes)
+  );
+}
+
+/** Units of this section with any charge or payment in its ledger; the rest
+ *  would only add rows of zeros (a board has no monthly charge). */
 export function sectionUnits(
   units: PersonUnitBalance[],
   key: LedgerSectionKey
 ): PersonUnitBalance[] {
-  return units.filter((unit) => unit[key].charge !== 0 || unit[key].payment !== 0);
+  const section = sectionOf(key);
+  return units.filter((unit) => {
+    const figures = unit[section.ledger];
+    return (
+      section.includes(unit) && (figures.charge !== 0 || figures.payment !== 0)
+    );
+  });
+}
+
+/** The section's subtotal: its ledger summed over the units it includes. */
+export function sectionTotal(
+  units: PersonUnitBalance[],
+  key: LedgerSectionKey
+): LedgerTotals {
+  const section = sectionOf(key);
+  return units.filter(section.includes).reduce<LedgerTotals>(
+    (sum, unit) => {
+      const figures = unit[section.ledger];
+      return {
+        charge: sum.charge + figures.charge,
+        payment: sum.payment + figures.payment,
+        balance: sum.balance + figures.balance,
+      };
+    },
+    { charge: 0, payment: 0, balance: 0 }
+  );
 }
 
 /** The renter and owner shares printed under a rented unit's monthly row —
@@ -247,9 +307,8 @@ function addNote(sheet: Worksheet, text: string) {
  *  ledger's subtotal. Row numbers restart in each section. */
 function addSection(
   sheet: Worksheet,
-  section: (typeof LEDGER_SECTIONS)[number],
-  units: PersonUnitBalance[],
-  total: LedgerTotals
+  section: LedgerSection,
+  units: PersonUnitBalance[]
 ) {
   addBanner(sheet, section.title, { height: 22, size: 10, fillColor: GREY.soft });
 
@@ -258,10 +317,13 @@ function addSection(
   if (rows.length === 0) {
     addNote(sheet, labels.noTransactionsInSection);
   } else {
-    addUnitRows(sheet, rows, (unit) => unit[section.key], splitRenter);
+    addUnitRows(sheet, rows, (unit) => unit[section.ledger], splitRenter);
   }
 
-  addTotalRow(sheet, section.totalLabel, total, { size: 9, fillColor: GREY.soft });
+  addTotalRow(sheet, section.totalLabel, sectionTotal(units, section.key), {
+    size: 9,
+    fillColor: GREY.soft,
+  });
 
   if (splitRenter && rows.some((unit) => unit.monthlyShare)) {
     addBanner(sheet, labels.exRenterShareNote, {
@@ -416,8 +478,8 @@ export const buildPersonBalanceWorkbook = async (
   if (options.units.length === 0) {
     addNote(sheet, labels.personNoUnits);
   } else {
-    LEDGER_SECTIONS.forEach((section) => {
-      addSection(sheet, section, options.units, options.summary[section.key]);
+    visibleSections(options.units).forEach((section) => {
+      addSection(sheet, section, options.units);
       sheet.addRow([]).height = 6; // spacer
     });
     addGrandTotalRow(sheet, options.summary);

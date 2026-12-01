@@ -6,7 +6,9 @@ import type {
 import {
   buildPersonBalanceWorkbook,
   monthlyShareRows,
+  sectionTotal,
   sectionUnits,
+  visibleSections,
 } from "@/utils/personBalanceExcel";
 import { labels } from "@/utils/label";
 
@@ -129,5 +131,67 @@ describe("buildPersonBalanceWorkbook", () => {
     expect(rows[monthlyTotal].slice(4, 7)).toEqual([1300, 400, 900]);
     expect(rows[proprietorTotal].slice(4, 7)).toEqual([5000, 5000, 0]);
     expect(rows[grandTotal].slice(4, 7)).toEqual([6300, 5400, 900]);
+
+    // Only stores here, so no rent section.
+    expect(indexOf(labels.rentSection)).toBe(-1);
+  });
+});
+
+describe("rent on rented-out units", () => {
+  const parking: PersonUnitBalance = {
+    ...unit(3001, totals(0, 0), totals(50_000, 20_000)),
+    type: "PARKING",
+    isOwner: false,
+    isRenter: true,
+  };
+  const mixed = [units[0], parking];
+  const mixedSummary: PersonBalanceSummary = {
+    ...summary,
+    unitCount: 2,
+    totalCharge: 1000 + 5000 + 50_000,
+    totalPayment: 400 + 5000 + 20_000,
+    balance: 600 + 30_000,
+    monthly: totals(1000, 400),
+    proprietor: totals(55_000, 25_000),
+  };
+
+  it("keeps a parking unit's rent out of the مالکانه section", () => {
+    expect(sectionUnits(mixed, "proprietor").map((u) => u.plaque)).toEqual([101]);
+    expect(sectionUnits(mixed, "rent").map((u) => u.plaque)).toEqual([3001]);
+    expect(sectionTotal(mixed, "proprietor")).toEqual(totals(5000, 5000));
+    expect(sectionTotal(mixed, "rent")).toEqual(totals(50_000, 20_000));
+  });
+
+  it("prints only the sections the person has units for", () => {
+    expect(visibleSections([parking]).map((s) => s.key)).toEqual(["monthly", "rent"]);
+    expect(visibleSections(units).map((s) => s.key)).toEqual(["monthly", "proprietor"]);
+    expect(visibleSections(mixed).map((s) => s.key)).toEqual([
+      "monthly",
+      "proprietor",
+      "rent",
+    ]);
+  });
+
+  it("prints a rent section with its own subtotal", async () => {
+    const workbook = await buildPersonBalanceWorkbook({
+      person,
+      units: mixed,
+      summary: mixedSummary,
+    });
+    const rows: Array<Array<unknown>> = [];
+    workbook.worksheets[0].eachRow((row) => {
+      rows.push((row.values as unknown[]).slice(1));
+    });
+    const indexOf = (label: string) => rows.findIndex((row) => row[0] === label);
+
+    const proprietorTotal = indexOf(labels.totalProprietorBalance);
+    const rentTitle = indexOf(labels.rentSection);
+    const rentTotal = indexOf(labels.totalRentBalance);
+
+    expect(proprietorTotal).toBeLessThan(rentTitle);
+    expect(rentTitle).toBeLessThan(rentTotal);
+    expect(rows[proprietorTotal].slice(4, 7)).toEqual([5000, 5000, 0]);
+    expect(rows.slice(rentTitle + 1, rentTotal).map((row) => row[1])).toEqual([3001]);
+    expect(rows[rentTotal].slice(4, 7)).toEqual([50_000, 20_000, 30_000]);
   });
 });
