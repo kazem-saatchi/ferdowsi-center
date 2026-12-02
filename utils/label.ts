@@ -2,6 +2,13 @@ export const labels = {
   // ── printable balance-detail report ──────────────────────────────────────
   complexName: "مجتمع تجاری فردوسی",
   balanceDetailReportTitle: "ریز حساب واحد",
+  // ── balance detail report options ───────────────────────────────────────
+  reportYear: "سال گزارش",
+  reportYearWord: "سال",
+  allYears: "همه سال‌ها",
+  printDescriptions: "چاپ توضیحات",
+  openingBalanceBeforeYear: "مانده پیش از سال",
+  yearEndBalanceSuffix: "پایان سال",
   balanceDetailSheetName: "ریز حساب واحد",
   reportType: "نوع گزارش",
   reportDate: "تاریخ گزارش",

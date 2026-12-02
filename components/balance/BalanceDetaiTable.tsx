@@ -13,11 +13,21 @@ import {
 import { labels } from "@/utils/label";
 import BalanceAmount from "./BalanceAmount";
 import { Charge, Payment, ShopType } from "@prisma/client";
-import { formatJalaliDate } from "@/utils/localeDate";
+import { formatJalaliDate, jalaliYearsOf } from "@/utils/localeDate";
+import { toPersianDigits } from "@/utils/formatNumber";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store/store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { Download } from "lucide-react";
 import { useState } from "react";
@@ -138,6 +148,13 @@ export function BalanceDetailTable({
   const [selectedTransaction, setSelectedTransaction] =
     useState<BalanceTransactionRow | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>("all");
+  // Download options only; the table on screen always shows every year.
+  const [reportYear, setReportYear] = useState<number | null>(null);
+  const [includeDescription, setIncludeDescription] = useState(true);
+  const ledgerYears = jalaliYearsOf([
+    ...charges.map((charge) => charge.date),
+    ...payments.map((payment) => payment.date),
+  ]);
 
   // ── filtered source data based on active tab ───────────────────────────────
   const activeCharges =
@@ -215,7 +232,9 @@ export function BalanceDetailTable({
         : "All";
 
   const plaquePart = plaque != null ? `-Shop${plaque}` : "";
-  const fileName = `Balance-Detail${plaquePart}-${tabSuffix}-Report`;
+  const yearPart = reportYear ? `-${reportYear}` : "";
+  const descriptionPart = includeDescription ? "" : "-NoDescription";
+  const fileName = `Balance-Detail${plaquePart}-${tabSuffix}${yearPart}${descriptionPart}-Report`;
 
   const footerLabel =
     activeTab === "proprietor"
@@ -235,6 +254,8 @@ export function BalanceDetailTable({
       ownerName,
       renterName,
       shopType,
+      year: reportYear,
+      includeDescription,
       fileName,
     });
   };
@@ -299,8 +320,36 @@ export function BalanceDetailTable({
         />
       )}
 
-      {/* ── Export button ── */}
-      <div className="flex gap-2 justify-end">
+      {/* ── Export: year and description options, then the button ── */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Select
+          value={reportYear === null ? "all" : String(reportYear)}
+          onValueChange={(value) =>
+            setReportYear(value === "all" ? null : Number(value))
+          }
+        >
+          <SelectTrigger className="h-9 w-[150px]" aria-label={labels.reportYear}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{labels.allYears}</SelectItem>
+            {ledgerYears.map((year) => (
+              <SelectItem key={year} value={String(year)}>
+                {`${labels.reportYearWord} ${toPersianDigits(year)}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="print-descriptions"
+            checked={includeDescription}
+            onCheckedChange={(checked) => setIncludeDescription(checked === true)}
+          />
+          <Label htmlFor="print-descriptions" className="text-sm font-normal">
+            {labels.printDescriptions}
+          </Label>
+        </div>
         <Button
           onClick={handleExportExcel}
           size="sm"

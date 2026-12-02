@@ -1,7 +1,7 @@
 import type { Row, Workbook, Worksheet } from "exceljs";
 import type { Charge, Payment, ShopType } from "@prisma/client";
 import { labels } from "./label";
-import { formatPersianDate } from "./localeDate";
+import { formatPersianDate, jalaliYearOf } from "./localeDate";
 import { calculateMonthlyShare, calculateRentShare } from "./monthlyChargeShare";
 import { isRentableShopType, isRentOnlyShopType } from "./shopType";
 import {
@@ -38,28 +38,63 @@ export interface BalanceDetailExcelOptions {
   /** On kiosk, parking and board units the proprietor rows are rent: they are
    *  labelled as rent and split between the current and previous renters. */
   shopType?: ShopType;
+  /** Print one Jalali year only. Everything before it is carried in as one
+   *  opening line per section, everything after it is left out, so each total
+   *  is the balance at the end of that year. Omitted: the whole ledger. */
+  year?: number | null;
+  /** Print the transaction-info (description) column. Default true. Leaving it
+   *  out gives the title the room and makes most rows a single line. */
+  includeDescription?: boolean;
   fileName?: string;
 }
 
 // ── sheet geometry ──────────────────────────────────────────────────────────
-// Seven columns, sized to fit the printable width of A4 portrait with narrow
-// margins (~682px of the ~698px available). fitToWidth below is the safety net.
-const COLUMNS = [
-  { header: labels.type, width: 7 },
-  { header: labels.title, width: 16, wrap: true },
-  { header: labels.name, width: 13 },
-  { header: labels.date, width: 10.5 },
-  { header: labels.amountRials, width: 12, currency: true },
-  { header: labels.balanceRials, width: 12, currency: true },
-  { header: labels.transactionInfo, width: 22, wrap: true },
-] as const;
+// Sized to fit the printable width of A4 portrait with narrow margins (~682px
+// of the ~698px available) either way. fitToWidth below is the safety net.
 
-const LAST_COL = COLUMNS.length; // 7 → column G
+interface ColumnSpec {
+  header: string;
+  width: number;
+  wrap?: boolean;
+  currency?: boolean;
+}
+
+interface Layout {
+  columns: ColumnSpec[];
+  lastCol: number;
+  includeDescription: boolean;
+}
+
+const TITLE_COL = 2;
+const AMOUNT_COL = 5;
+const BALANCE_COL = 6;
+const DESCRIPTION_COL = 7;
+
+function layoutFor(includeDescription: boolean): Layout {
+  // Without the 22-wide description, the title takes most of the room (it is
+  // the other column that wraps), the rest goes to the name and the amounts.
+  const columns: ColumnSpec[] = [
+    { header: labels.type, width: 7 },
+    { header: labels.title, width: includeDescription ? 16 : 28, wrap: true },
+    { header: labels.name, width: includeDescription ? 13 : 17 },
+    { header: labels.date, width: 10.5 },
+    { header: labels.amountRials, width: includeDescription ? 12 : 15, currency: true },
+    { header: labels.balanceRials, width: includeDescription ? 12 : 15, currency: true },
+  ];
+  if (includeDescription) {
+    columns.push({ header: labels.transactionInfo, width: 22, wrap: true });
+  }
+  return { columns, lastCol: columns.length, includeDescription };
+}
 
 /** Excel only auto-fits wrapped rows once it renders them, which some viewers
  *  skip when printing straight from the file. Estimating the height here keeps
  *  the long bank descriptions from being clipped on paper. */
-function wrappedRowHeight(title: string, description: string): number {
+function wrappedRowHeight(
+  layout: Layout,
+  title: string,
+  description: string
+): number {
   // Column width is in units of the default font; the 9pt body font fits a
   // little more than one character per unit.
   const linesIn = (text: string, width: number) =>
@@ -67,8 +102,10 @@ function wrappedRowHeight(title: string, description: string): number {
 
   const lines = Math.max(
     1,
-    linesIn(title, COLUMNS[1].width),
-    linesIn(description, COLUMNS[6].width)
+    linesIn(title, layout.columns[TITLE_COL - 1].width),
+    layout.includeDescription
+      ? linesIn(description, layout.columns[DESCRIPTION_COL - 1].width)
+      : 0
   );
   return Math.min(120, Math.max(18, lines * 12 + 4));
 }
@@ -88,11 +125,12 @@ interface LedgerRow {
 }
 
 /** Merges charges and payments into one ledger and accumulates the running
- *  balance chronologically (charges add, payments subtract). Rows stay
- *  oldest-first, matching the on-screen table. */
+ *  balance chronologically (charges add, payments subtract), starting from
+ *  `opening`. Rows stay oldest-first, matching the on-screen table. */
 function buildLedger(
   charges: Charge[],
-  payments: Payment[]
+  payments: Payment[],
+  opening = 0
 ): { rows: LedgerRow[]; total: number } {
   const merged = [
     ...charges.map((charge) => ({ item: charge, isCharge: true })),
@@ -101,7 +139,7 @@ function buildLedger(
     (a, b) => (a.item.date?.getTime() || 0) - (b.item.date?.getTime() || 0)
   );
 
-  let running = 0;
+  let running = opening;
   const rows: LedgerRow[] = merged.map(({ item, isCharge }) => {
     running += isCharge ? item.amount : -item.amount;
     return {
@@ -119,12 +157,46 @@ function buildLedger(
   return { rows, total: running };
 }
 
+const balanceOf = (charges: Charge[], payments: Payment[]) =>
+  charges.reduce((sum, charge) => sum + charge.amount, 0) -
+  payments.reduce((sum, payment) => sum + payment.amount, 0);
+
+/** Splits a ledger around a Jalali year: what came before it (as one opening
+ *  balance) and the rows inside it. Rows after the year are dropped. */
+export function splitLedgerByYear(
+  charges: Charge[],
+  payments: Payment[],
+  year: number
+): { opening: number; charges: Charge[]; payments: Payment[] } {
+  const before = <T extends { date: Date }>(rows: T[]) =>
+    rows.filter((row) => jalaliYearOf(row.date) < year);
+  const within = <T extends { date: Date }>(rows: T[]) =>
+    rows.filter((row) => jalaliYearOf(row.date) === year);
+  return {
+    opening: balanceOf(before(charges), before(payments)),
+    charges: within(charges),
+    payments: within(payments),
+  };
+}
+
+/** The ledger as it stood at the end of `year`: every row up to and including
+ *  it. The renter/owner and rent splits are worked out on this, so they add up
+ *  to the year-end totals they are printed under. */
+function upToYearEnd<T extends { date: Date }>(rows: T[], year?: number | null) {
+  return year ? rows.filter((row) => jalaliYearOf(row.date) <= year) : rows;
+}
+
 // ── sheet building ──────────────────────────────────────────────────────────
 
-const border = (row: Row) => borderRow(row, LAST_COL);
-const fill = (row: Row, argb?: string) => fillRow(row, LAST_COL, argb);
-const addBanner = (sheet: Worksheet, text: string, opts: BannerOptions) =>
-  addBannerRow(sheet, LAST_COL, text, opts);
+const border = (layout: Layout, row: Row) => borderRow(row, layout.lastCol);
+const fill = (layout: Layout, row: Row, argb?: string) =>
+  fillRow(row, layout.lastCol, argb);
+const addBanner = (
+  layout: Layout,
+  sheet: Worksheet,
+  text: string,
+  opts: BannerOptions
+) => addBannerRow(sheet, layout.lastCol, text, opts);
 
 function variantLabel(
   variant: BalanceDetailVariant,
@@ -146,24 +218,37 @@ function proprietorLabels(shopType?: ShopType) {
       };
 }
 
+/** A section total printed for one year says which balance it is. */
+const totalLabelFor = (label: string, year?: number | null) =>
+  year ? `${label} (${labels.yearEndBalanceSuffix} ${year})` : label;
+
 function addHeaderBlock(
   sheet: Worksheet,
-  { variant, plaque, lastBankTransactionDate, shopType }: BalanceDetailExcelOptions
+  layout: Layout,
+  {
+    variant,
+    plaque,
+    lastBankTransactionDate,
+    shopType,
+    year,
+  }: BalanceDetailExcelOptions
 ) {
-  addBanner(sheet, labels.complexName, {
+  addBanner(layout, sheet, labels.complexName, {
     height: 30,
     size: 15,
     fillColor: GREY.title,
   });
 
   const plaquePart = plaque != null ? ` ${plaque}` : "";
-  addBanner(sheet, `${labels.balanceDetailReportTitle}${plaquePart}`, {
-    height: 22,
-    size: 12,
-    fillColor: GREY.soft,
-  });
+  const yearPart = year ? ` — ${labels.reportYearWord} ${year}` : "";
+  addBanner(
+    layout,
+    sheet,
+    `${labels.balanceDetailReportTitle}${plaquePart}${yearPart}`,
+    { height: 22, size: 12, fillColor: GREY.soft }
+  );
 
-  // Info strip: three label/value pairs across the seven columns.
+  // Info strip: three label/value pairs; the date takes any spare column.
   const info = sheet.addRow([
     labels.plaque,
     plaque ?? "-",
@@ -171,11 +256,12 @@ function addHeaderBlock(
     variantLabel(variant, shopType),
     labels.reportDate,
     formatPersianDate(new Date()),
-    "",
   ]);
   info.height = 20;
-  sheet.mergeCells(info.number, 6, info.number, 7);
-  for (let col = 1; col <= LAST_COL; col++) {
+  if (layout.lastCol > 6) {
+    sheet.mergeCells(info.number, 6, info.number, layout.lastCol);
+  }
+  for (let col = 1; col <= layout.lastCol; col++) {
     const cell = info.getCell(col);
     const isLabel = col === 1 || col === 3 || col === 5;
     cell.font = { name: FONT, size: 9, bold: isLabel };
@@ -192,9 +278,10 @@ function addHeaderBlock(
       };
     }
   }
-  border(info);
+  border(layout, info);
 
   addBanner(
+    layout,
     sheet,
     lastBankTransactionDate
       ? `${labels.lastBankTransactionNotePrefix} ${formatPersianDate(
@@ -214,10 +301,10 @@ function addHeaderBlock(
   sheet.addRow([]).height = 6; // spacer
 }
 
-function addColumnHeader(sheet: Worksheet) {
-  const row = sheet.addRow(COLUMNS.map((column) => column.header));
+function addColumnHeader(sheet: Worksheet, layout: Layout) {
+  const row = sheet.addRow(layout.columns.map((column) => column.header));
   row.height = 26;
-  for (let col = 1; col <= LAST_COL; col++) {
+  for (let col = 1; col <= layout.lastCol; col++) {
     const cell = row.getCell(col);
     cell.font = { name: FONT, size: 9, bold: true };
     cell.alignment = {
@@ -227,41 +314,64 @@ function addColumnHeader(sheet: Worksheet) {
       readingOrder: "rtl",
     };
   }
-  fill(row, GREY.title);
-  border(row);
+  fill(layout, row, GREY.title);
+  border(layout, row);
 }
 
-/** Renders one ledger block: section banner (optional), column header, data
- *  rows and the section total. Returns the section balance. */
+/** Renders one ledger block: section banner (optional), column header, the
+ *  carried-in balance when printing one year, data rows and the section total.
+ *  Returns the section balance. */
 function addSection(
   sheet: Worksheet,
+  layout: Layout,
   {
     charges,
     payments,
     sectionTitle,
     totalLabel,
+    year,
   }: {
     charges: Charge[];
     payments: Payment[];
     sectionTitle?: string;
     totalLabel: string;
+    year?: number | null;
   }
 ): number {
   if (sectionTitle) {
-    addBanner(sheet, sectionTitle, {
+    addBanner(layout, sheet, sectionTitle, {
       height: 22,
       size: 11,
       fillColor: GREY.band,
     });
   }
 
-  addColumnHeader(sheet);
+  addColumnHeader(sheet, layout);
 
-  const { rows, total } = buildLedger(charges, payments);
+  const period = year
+    ? splitLedgerByYear(charges, payments, year)
+    : { opening: 0, charges, payments };
+
+  if (year) {
+    // Always printed, 0 included, so the reader sees nothing was left out.
+    addTotalRow(
+      sheet,
+      layout,
+      `${labels.openingBalanceBeforeYear} ${year}`,
+      period.opening,
+      GREY.soft
+    );
+  }
+
+  const { rows, total } = buildLedger(
+    period.charges,
+    period.payments,
+    period.opening
+  );
 
   if (rows.length === 0) {
     const empty = sheet.addRow([labels.noTransactionsInSection]);
-    sheet.mergeCells(empty.number, 1, empty.number, LAST_COL);
+    sheet.mergeCells(empty.number, 1, empty.number, layout.lastCol);
     empty.height = 20;
     empty.getCell(1).font = { name: FONT, size: 9, italic: true };
     empty.getCell(1).alignment = {
@@ -269,54 +379,53 @@ function addSection(
       vertical: "middle",
       readingOrder: "rtl",
     };
-    border(empty);
+    border(layout, empty);
   }
 
   rows.forEach((item) => {
-    const values = [
+    const values: (string | number)[] = [
       item.typeLabel,
       item.title,
       item.personName,
       formatPersianDate(item.date),
       item.amount,
       item.balance,
-      item.description,
     ];
+    if (layout.includeDescription) values.push(item.description);
     const row = sheet.addRow(values);
-    row.height = wrappedRowHeight(item.title, item.description);
+    row.height = wrappedRowHeight(layout, item.title, item.description);
 
-    for (let col = 1; col <= LAST_COL; col++) {
-      const spec = COLUMNS[col - 1];
+    for (let col = 1; col <= layout.lastCol; col++) {
+      const spec = layout.columns[col - 1];
       const cell = row.getCell(col);
       cell.font = { name: FONT, size: 9 };
       cell.alignment = {
         horizontal: "center",
         vertical: "middle",
-        wrapText: "wrap" in spec && spec.wrap === true,
+        wrapText: spec.wrap === true,
         readingOrder: "rtl",
       };
-      if ("currency" in spec && spec.currency === true) {
-        cell.numFmt = CURRENCY_FORMAT;
-      }
+      if (spec.currency) cell.numFmt = CURRENCY_FORMAT;
     }
 
     // The running balance carries the weight the on-screen colouring used to:
     // a positive figure means the unit still owes money, and prints with a
     // leading minus sign when it is in credit.
-    row.getCell(6).font = { name: FONT, size: 9, bold: true };
+    row.getCell(BALANCE_COL).font = { name: FONT, size: 9, bold: true };
 
     // Charge rows stay white; payments take the faintest tint so the two are
     // still tellable apart on a mono printer.
-    fill(row, item.isCharge ? undefined : GREY.faint);
-    border(row);
+    fill(layout, row, item.isCharge ? undefined : GREY.faint);
+    border(layout, row);
   });
 
-  addTotalRow(sheet, totalLabel, total, GREY.band);
+  addTotalRow(sheet, layout, totalLabelFor(totalLabel, year), total, GREY.band);
   return total;
 }
 
 function addTotalRow(
   sheet: Worksheet,
+  layout: Layout,
   label: string,
   value: number,
   fillColor: string,
@@ -324,30 +433,35 @@ function addTotalRow(
    *  in tone to separate it from the per-section totals in print. */
   strong = false
 ) {
-  const row = sheet.addRow(["", "", "", "", "", value, ""]);
+  const values: (string | number)[] = Array(layout.lastCol).fill("");
+  values[BALANCE_COL - 1] = value;
+  const row = sheet.addRow(values);
   row.height = 22;
-  // Label spans the five leading columns; the amount sits under "مانده".
-  sheet.mergeCells(row.number, 1, row.number, 5);
+  // Label spans the columns before the amount; the amount sits under "مانده".
+  sheet.mergeCells(row.number, 1, row.number, AMOUNT_COL);
   row.getCell(1).value = label;
   row.getCell(1).font = { name: FONT, size: 10, bold: true };
   row.getCell(1).alignment = {
     horizontal: "center",
     vertical: "middle",
     readingOrder: "rtl",
+    wrapText: true,
   };
 
-  const amount = row.getCell(6);
+  const amount = row.getCell(BALANCE_COL);
   amount.numFmt = CURRENCY_FORMAT;
   amount.font = { name: FONT, size: 10, bold: true };
   amount.alignment = { horizontal: "center", vertical: "middle" };
 
-  row.getCell(7).font = { name: FONT, size: 10 };
-  row.getCell(7).alignment = { horizontal: "center", vertical: "middle" };
+  for (let col = BALANCE_COL + 1; col <= layout.lastCol; col++) {
+    row.getCell(col).font = { name: FONT, size: 10 };
+    row.getCell(col).alignment = { horizontal: "center", vertical: "middle" };
+  }
 
-  fill(row, fillColor);
-  border(row);
+  fill(layout, row, fillColor);
+  border(layout, row);
 
-  if (strong) borderRow(row, LAST_COL, STRONG_BORDER);
+  if (strong) borderRow(row, layout.lastCol, STRONG_BORDER);
 }
 
 /** Prints the renter/owner split of the monthly balance directly underneath the
@@ -355,25 +469,32 @@ function addTotalRow(
  *  owner. */
 function addMonthlyShareBlock(
   sheet: Worksheet,
-  { charges, payments, renterId, ownerName, renterName }: BalanceDetailExcelOptions
+  layout: Layout,
+  { charges, payments, renterId, ownerName, renterName, year }: BalanceDetailExcelOptions
 ) {
-  const share = calculateMonthlyShare(charges, payments, renterId);
+  const share = calculateMonthlyShare(
+    upToYearEnd(charges, year),
+    upToYearEnd(payments, year),
+    renterId
+  );
   const withName = (label: string, name?: string) =>
     name ? `${label} — ${name}` : label;
 
   addTotalRow(
     sheet,
+    layout,
     withName(labels.renterShareOfMonthly, renterName),
     share.renter,
     GREY.soft
   );
   addTotalRow(
     sheet,
+    layout,
     withName(labels.ownerShareOfMonthly, ownerName),
     share.owner,
     GREY.soft
   );
-  addBanner(sheet, labels.exRenterShareNote, {
+  addBanner(layout, sheet, labels.exRenterShareNote, {
     height: 20,
     size: 8,
     bold: false,
@@ -387,13 +508,19 @@ function addMonthlyShareBlock(
  *  the rent total of a rented-out unit. */
 function addRentShareBlock(
   sheet: Worksheet,
-  { charges, payments, renterId, renterName }: BalanceDetailExcelOptions
+  layout: Layout,
+  { charges, payments, renterId, renterName, year }: BalanceDetailExcelOptions
 ) {
-  const share = calculateRentShare(charges, payments, renterId);
+  const share = calculateRentShare(
+    upToYearEnd(charges, year),
+    upToYearEnd(payments, year),
+    renterId
+  );
 
   if (renterId) {
     addTotalRow(
       sheet,
+      layout,
       renterName
         ? `${labels.renterShareOfMonthly} — ${renterName}`
         : labels.renterShareOfMonthly,
@@ -403,11 +530,12 @@ function addRentShareBlock(
   }
   addTotalRow(
     sheet,
+    layout,
     labels.previousRentersShareOfRent,
     share.previousRenters,
     GREY.soft
   );
-  addBanner(sheet, labels.previousRentersRentNote, {
+  addBanner(layout, sheet, labels.previousRentersRentNote, {
     height: 20,
     size: 8,
     bold: false,
@@ -427,64 +555,69 @@ const showMonthlyShare = (options: BalanceDetailExcelOptions) =>
 export const buildBalanceDetailWorkbook = async (
   options: BalanceDetailExcelOptions
 ): Promise<Workbook> => {
-  const { charges, payments, variant, shopType } = options;
+  const { charges, payments, variant, shopType, year } = options;
   const proprietor = proprietorLabels(shopType);
   const rentUnit = isRentableShopType(shopType);
+  const layout = layoutFor(options.includeDescription !== false);
 
   const { workbook, sheet } = await createReportSheet(
     labels.balanceDetailSheetName
   );
 
-  sheet.columns = COLUMNS.map((column) => ({ width: column.width }));
+  sheet.columns = layout.columns.map((column) => ({ width: column.width }));
 
-  addHeaderBlock(sheet, options);
+  addHeaderBlock(sheet, layout, options);
 
   if (variant === "all") {
     // Monthly first, proprietor underneath, then the combined balance.
-    const monthlyBalance = addSection(sheet, {
+    const monthlyBalance = addSection(sheet, layout, {
       charges: charges.filter((charge) => !charge.proprietor),
       payments: payments.filter((payment) => !payment.proprietor),
       sectionTitle: labels.monthlyChargeSection,
       totalLabel: labels.totalChargeBalance,
+      year,
     });
 
-    if (showMonthlyShare(options)) addMonthlyShareBlock(sheet, options);
+    if (showMonthlyShare(options)) addMonthlyShareBlock(sheet, layout, options);
 
     sheet.addRow([]).height = 8;
 
-    const proprietorBalance = addSection(sheet, {
+    const proprietorBalance = addSection(sheet, layout, {
       charges: charges.filter((charge) => charge.proprietor),
       payments: payments.filter((payment) => payment.proprietor),
       sectionTitle: proprietor.section,
       totalLabel: proprietor.total,
+      year,
     });
 
-    if (rentUnit) addRentShareBlock(sheet, options);
+    if (rentUnit) addRentShareBlock(sheet, layout, options);
 
     sheet.addRow([]).height = 8;
 
     addTotalRow(
       sheet,
-      labels.totalBalance,
+      layout,
+      totalLabelFor(labels.totalBalance, year),
       monthlyBalance + proprietorBalance,
       GREY.title,
       true
     );
   } else {
-    addSection(sheet, {
+    addSection(sheet, layout, {
       charges,
       payments,
       totalLabel:
         variant === "proprietor" ? proprietor.total : labels.totalChargeBalance,
+      year,
     });
 
     // مالکانه is the owner's by definition and needs no split; rent on a
     // rented-out unit is split between the current and previous renters.
     if (variant === "non-proprietor" && showMonthlyShare(options)) {
-      addMonthlyShareBlock(sheet, options);
+      addMonthlyShareBlock(sheet, layout, options);
     }
     if (variant === "proprietor" && rentUnit) {
-      addRentShareBlock(sheet, options);
+      addRentShareBlock(sheet, layout, options);
     }
   }
 
