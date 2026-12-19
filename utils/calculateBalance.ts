@@ -6,6 +6,7 @@ import {
 } from "@/schema/balanceSchema";
 import { Charge, Payment, ShopType } from "@prisma/client";
 import { buildRentBalanceRows, RentBalanceData } from "./rentBalance";
+import { RENT_ONLY_SHOP_TYPES } from "./shopType";
 
 export interface ShopBalanceResponce {
   chargeList: Charge[];
@@ -202,11 +203,11 @@ export async function calculateAllShopMonthlyBalance(
 }
 
 export async function calculateAllRentsBalance(): Promise<RentBalanceData[]> {
-  // BOARD (تابلو) and PARKING are rented out by the building management and are
-  // billed only as rent, so they get their own list. KIOSK is deliberately not
-  // here: it carries a monthly charge as well as rent, so it stays in the
-  // all-shops views until that split is designed.
-  const shopType: ShopType[] = ["BOARD", "PARKING"];
+  // BOARD (تابلو), PARKING and STORAGE (انبار) are rented out by the building
+  // management and are billed only as rent, so they get their own list. KIOSK
+  // is deliberately not here: it carries a monthly charge as well as rent, so
+  // it stays in the all-shops views until that split is designed.
+  const shopType: ShopType[] = [...RENT_ONLY_SHOP_TYPES];
 
   // Four queries for every unit rather than a few per unit. On these types
   // `proprietor` marks rent owed by the occupant, not a مالکانه levy.

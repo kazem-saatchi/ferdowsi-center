@@ -54,6 +54,7 @@ enum ShopType {
   KIOSK // مشاعات
   PARKING // پارکینگ
   BOARD // تابلو
+  STORAGE // انبار
 }
 
 model Person {

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { adminReadAction } from "@/utils/handleServerAction";
 import { successMSG } from "@/utils/messages";
 import { Person, ShopChargeReference, ShopType } from "@prisma/client";
+import { RENTABLE_SHOP_TYPES } from "@/utils/shopType";
 
 interface FindchargeResponse {
   success: boolean;
@@ -29,7 +30,7 @@ async function getAllChargesReference(
     where: {
       proprietor: true,
       forRent: true,
-      shopType: { in: [ShopType.BOARD, ShopType.KIOSK, ShopType.PARKING] },
+      shopType: { in: [...RENTABLE_SHOP_TYPES] },
     },
     orderBy: { plaque: "asc" },
   });

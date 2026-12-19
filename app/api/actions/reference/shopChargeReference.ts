@@ -9,6 +9,7 @@ import { adminWriteAction } from "@/utils/handleServerAction";
 import { currentJalaliYear } from "@/utils/localeDate";
 import { successMSG } from "@/utils/messages";
 import { Person, Prisma } from "@prisma/client";
+import { RENT_ONLY_SHOP_TYPES } from "@/utils/shopType";
 
 async function generateShopChargeReference(
   data: ShopChargeReferenceData,
@@ -36,13 +37,9 @@ async function generateShopChargeReference(
     orderBy: { plaque: "asc" },
   });
 
-  const parkingList = await db.shop.findMany({
-    where: { type: "PARKING" },
-    orderBy: { plaque: "asc" },
-  });
-
-  const boardList = await db.shop.findMany({
-    where: { type: "BOARD" },
+  // Parking, board and storage units: billed rent only, from RentAmount.
+  const rentOnlyList = await db.shop.findMany({
+    where: { type: { in: [...RENT_ONLY_SHOP_TYPES] } },
     orderBy: { plaque: "asc" },
   });
 
@@ -113,27 +110,8 @@ async function generateShopChargeReference(
       return chargeObject;
     });
 
-  const parkingRentList: Prisma.ShopChargeReferenceCreateManyInput[] =
-    parkingList.map((shop) => {
-      const totalAmount = shop.RentAmount;
-      const chargeObject = {
-        shopId: shop.id,
-        plaque: shop.plaque,
-        area: shop.area,
-        constantAmount: 0,
-        metricAmount: 0,
-        totalAmount: totalAmount ?? 0,
-        year: currentYear,
-        proprietor: true,
-        forRent: true,
-        shopType: shop.type,
-      };
-
-      return chargeObject;
-    });
-
-  const boardRentList: Prisma.ShopChargeReferenceCreateManyInput[] =
-    boardList.map((shop) => {
+  const rentOnlyRentList: Prisma.ShopChargeReferenceCreateManyInput[] =
+    rentOnlyList.map((shop) => {
       const totalAmount = shop.RentAmount;
       const chargeObject = {
         shopId: shop.id,
@@ -164,8 +142,7 @@ async function generateShopChargeReference(
         ...shopChargeList,
         ...kioskChargeList,
         ...kioskRentList,
-        ...parkingRentList,
-        ...boardRentList,
+        ...rentOnlyRentList,
       ],
     });
   });

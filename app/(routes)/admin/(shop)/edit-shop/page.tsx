@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { labels } from "@/utils/label";
+import { SHOP_TYPE_LABELS } from "@/utils/shopType";
 import BankCardOTPForm from "@/components/shop/BankCardOTPForm";
 import { cn } from "@/lib/utils";
 import JalaliDayCalendar from "@/components/calendar/JalaliDayCalendar";
@@ -267,11 +268,15 @@ export default function EditShopPage() {
                     <SelectValue placeholder="انتخاب نوع مغازه" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="STORE">فروشگاه</SelectItem>
-                    <SelectItem value="OFFICE">دفتر</SelectItem>
-                    <SelectItem value="BOARD">بورد</SelectItem>
-                    <SelectItem value="KIOSK">کیوسک</SelectItem>
-                    <SelectItem value="PARKING">پارکینگ</SelectItem>
+                    {/* Same list and words as the add-unit form, so a new
+                        type shows up here without another edit. */}
+                    {(Object.keys(SHOP_TYPE_LABELS) as ShopType[]).map(
+                      (type) => (
+                        <SelectItem key={type} value={type}>
+                          {SHOP_TYPE_LABELS[type]}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>

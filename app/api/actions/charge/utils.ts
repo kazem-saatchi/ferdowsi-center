@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { errorMSG } from "@/utils/messages";
-import { HistoryType, ShopHistory, ShopType } from "@prisma/client";
+import { HistoryType, ShopHistory } from "@prisma/client";
+import { isRentableShopType } from "@/utils/shopType";
 
 
 const getHistoriesSchema = z.object({
@@ -20,10 +21,6 @@ export type getHistoriesResponse = {
 
 type getHistoriesData = z.infer<typeof getHistoriesSchema>;
 
-/** Units the building management rents out. On these a charge run bills rent
- *  rather than a shared-cost charge. */
-const RENTABLE_SHOP_TYPES: ShopType[] = ["KIOSK", "BOARD", "PARKING"];
-
 /**
  * Whether a history span should be billed rent by addRentAllKiosks.
  *
@@ -38,7 +35,7 @@ export function isRentBillableHistory(
   history: Pick<ShopHistory, "shopType" | "type">
 ): boolean {
   return (
-    RENTABLE_SHOP_TYPES.includes(history.shopType) &&
+    isRentableShopType(history.shopType) &&
     history.type === HistoryType.ActiveByRenter
   );
 }

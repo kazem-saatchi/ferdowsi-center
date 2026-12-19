@@ -39,7 +39,7 @@ import Pager from "@/components/Pager";
 import ListToolbar from "@/components/table/ListToolbar";
 import { useClientList } from "@/hooks/useClientList";
 
-const RENT_TYPES = ["BOARD", "PARKING"] as const;
+const RENT_TYPES = ["BOARD", "PARKING", "STORAGE"] as const;
 type RentTypeFilter = (typeof RENT_TYPES)[number] | "all";
 
 const SORT_LABELS: Record<RentSort, string> = {

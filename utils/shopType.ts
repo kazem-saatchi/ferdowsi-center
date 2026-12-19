@@ -9,18 +9,29 @@ export const SHOP_TYPE_LABELS: Record<ShopType, string> = {
   KIOSK: labels.kiosk,
   PARKING: labels.parking,
   BOARD: labels.board,
+  STORAGE: labels.storage,
 };
 
 export const shopTypeLabel = (type: ShopType): string =>
   SHOP_TYPE_LABELS[type] ?? type;
 
 /** Units the building management rents out. On these a `proprietor` charge or
- *  payment is rent owed by the occupant, not a مالکانه levy on the owner. */
-const RENTABLE_SHOP_TYPES: readonly ShopType[] = ["KIOSK", "PARKING", "BOARD"];
+ *  payment is rent owed by the occupant, not a مالکانه levy on the owner, and
+ *  the rent run bills only the spans a renter holds. */
+export const RENTABLE_SHOP_TYPES: readonly ShopType[] = [
+  "KIOSK",
+  "PARKING",
+  "BOARD",
+  "STORAGE",
+];
 
 /** Rented-out units that carry no monthly charge at all — rent is their only
  *  bill. A kiosk pays a monthly charge as well. */
-const RENT_ONLY_SHOP_TYPES: readonly ShopType[] = ["PARKING", "BOARD"];
+export const RENT_ONLY_SHOP_TYPES: readonly ShopType[] = [
+  "PARKING",
+  "BOARD",
+  "STORAGE",
+];
 
 export const isRentableShopType = (type?: ShopType | null): boolean =>
   !!type && RENTABLE_SHOP_TYPES.includes(type);

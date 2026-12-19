@@ -26,6 +26,7 @@ const SHOP_FILTERS: { type: ShopType | undefined; label: string }[] = [
   { type: ShopType.KIOSK, label: labels.kiosk },
   { type: ShopType.PARKING, label: labels.parking },
   { type: ShopType.BOARD, label: labels.board },
+  { type: ShopType.STORAGE, label: labels.storage },
 ];
 
 export default function AllShopsPage() {

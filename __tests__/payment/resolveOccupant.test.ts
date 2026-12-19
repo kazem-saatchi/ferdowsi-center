@@ -270,7 +270,7 @@ describe("resolveShopPersonAtDate on units the management rents out", () => {
     },
   ];
 
-  it.each([ShopType.KIOSK, ShopType.PARKING, ShopType.BOARD])(
+  it.each([ShopType.KIOSK, ShopType.PARKING, ShopType.BOARD, ShopType.STORAGE])(
     "date-resolves a proprietor payment on a %s to the renter who owes the rent",
     async (type) => {
       const { tx, calls } = makeTx(kioskRows);
@@ -335,6 +335,7 @@ describe("isRentableShopType", () => {
     expect(isRentableShopType(ShopType.KIOSK)).toBe(true);
     expect(isRentableShopType(ShopType.PARKING)).toBe(true);
     expect(isRentableShopType(ShopType.BOARD)).toBe(true);
+    expect(isRentableShopType(ShopType.STORAGE)).toBe(true);
     expect(isRentableShopType(ShopType.STORE)).toBe(false);
     expect(isRentableShopType(ShopType.OFFICE)).toBe(false);
   });
@@ -349,6 +350,7 @@ describe("isRentableShopType", () => {
       [ShopType.KIOSK, true],
       [ShopType.PARKING, true],
       [ShopType.BOARD, true],
+      [ShopType.STORAGE, true],
     ]);
   });
 });

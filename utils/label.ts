@@ -208,6 +208,7 @@ export const labels = {
   kiosk: "مشاعات",
   parking: "پارکینگ",
   board: "بورد",
+  storage: "انبار",
 
   // Add new labels for shop history
   addShopHistory: "ثبت تاریخچه واحد",

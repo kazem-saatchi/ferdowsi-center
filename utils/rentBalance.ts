@@ -4,7 +4,7 @@ import { formatNumber, toPersianDigits } from "./formatNumber";
 import { labels } from "./label";
 import { shopTypeLabel } from "./shopType";
 
-/** One row of the rent balance list (BOARD and PARKING units). It is a
+/** One row of the rent balance list (BOARD, PARKING and STORAGE units). It is a
  *  superset of ShopsBalanceData, so the existing rent PDF/Excel exports keep
  *  reading it unchanged. `balance` keeps that list's sign: payment − charge,
  *  so a negative balance is rent owed. */

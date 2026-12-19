@@ -1,4 +1,5 @@
 import { HistoryType, Prisma, ShopType } from "@prisma/client";
+import { isRentableShopType } from "@/utils/shopType";
 
 /**
  * Resolves which person an automatically-registered bank transaction belongs
@@ -24,21 +25,14 @@ const OCCUPANCY_TYPES: HistoryType[] = [
 ];
 
 /**
- * Units the building management rents out. On these, `proprietor` does NOT mean
- * مالکانه — it marks the rent owed to the proprietor, and addRentAllKiosks bills
- * it to the occupant taken from ShopHistory (`forRent: true`). Their owner is a
- * single management person, so crediting proprietor payments to the owner the
- * way STORE/OFFICE do would charge the renter and pay the landlord.
+ * Units the building management rents out (kiosk, parking, board, storage). On
+ * these, `proprietor` does NOT mean مالکانه — it marks the rent owed to the
+ * proprietor, and addRentAllKiosks bills it to the occupant taken from
+ * ShopHistory (`forRent: true`). Their owner is a single management person, so
+ * crediting proprietor payments to the owner the way STORE/OFFICE do would
+ * charge the renter and pay the landlord. The list lives in utils/shopType.
  */
-const RENTABLE_SHOP_TYPES: ShopType[] = [
-  ShopType.KIOSK,
-  ShopType.PARKING,
-  ShopType.BOARD,
-];
-
-export function isRentableShopType(type: ShopType): boolean {
-  return RENTABLE_SHOP_TYPES.includes(type);
-}
+export { isRentableShopType };
 
 export interface OccupantShop {
   id: string;

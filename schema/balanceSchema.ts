@@ -68,7 +68,7 @@ export const rawShopBalanceDataSchema = z.object({
   renterName: z.string().nullable(),
   ownerId: z.string(),
   renterId: z.string().nullable(),
-  type: z.enum(["STORE", "OFFICE", "KIOSK", "PARKING", "BOARD"]),
+  type: z.enum(["STORE", "OFFICE", "KIOSK", "PARKING", "BOARD", "STORAGE"]),
   charges: z.array(aggregatedAmountSchema),
   payments: z.array(aggregatedAmountSchema),
 });
@@ -90,7 +90,7 @@ export const rawTransactionShopDataSchema = z.object({
   renterName: z.string().nullable(),
   ownerId: z.string(),
   renterId: z.string().nullable(),
-  type: z.enum(["STORE", "OFFICE", "KIOSK", "PARKING", "BOARD"]),
+  type: z.enum(["STORE", "OFFICE", "KIOSK", "PARKING", "BOARD", "STORAGE"]),
   charges: z.array(transactionSchema),
   payments: z.array(transactionSchema),
 });

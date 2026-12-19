@@ -231,6 +231,15 @@ export default function ChargeReferenceListPage() {
               >
                 {labels.parking}
               </Button>
+              <Button
+                variant={
+                  shopTypeFilter === ShopType.STORAGE ? "default" : "outline"
+                }
+                aria-pressed={shopTypeFilter === ShopType.STORAGE}
+                onClick={() => showShopType(ShopType.STORAGE)}
+              >
+                {labels.storage}
+              </Button>
             </div>
           </div>
           <div className="flex flex-row flex-wrap sm:flex-col sm:items-end gap-2">

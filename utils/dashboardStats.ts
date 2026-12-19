@@ -1,4 +1,5 @@
 import type { ShopType } from "@prisma/client";
+import { RENTABLE_SHOP_TYPES } from "./shopType";
 
 /** Charges that belong to each balance list, mirrored from the list pages so a
  *  dashboard figure always matches the page it links to. KIOSK deliberately
@@ -14,7 +15,7 @@ export const BALANCE_BUCKETS = {
     proprietor: true,
   },
   rent: {
-    types: ["KIOSK", "BOARD", "PARKING"] as ShopType[],
+    types: [...RENTABLE_SHOP_TYPES] as ShopType[],
     proprietor: true,
   },
 } as const;

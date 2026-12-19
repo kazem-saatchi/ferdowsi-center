@@ -87,7 +87,7 @@ describe("getRelatedHistories", () => {
 describe("isRentBillableHistory", () => {
   const span = (shopType: ShopType, type: HistoryType) => ({ shopType, type });
 
-  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING])(
+  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING, ShopType.STORAGE])(
     "bills a %s span that has a renter on it",
     (shopType) => {
       expect(
@@ -96,7 +96,7 @@ describe("isRentBillableHistory", () => {
     }
   );
 
-  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING])(
+  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING, ShopType.STORAGE])(
     "does not bill a vacant %s span",
     (shopType) => {
       // These units belong to the building management, so an InActive span
@@ -108,7 +108,7 @@ describe("isRentBillableHistory", () => {
     }
   );
 
-  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING])(
+  it.each([ShopType.KIOSK, ShopType.BOARD, ShopType.PARKING, ShopType.STORAGE])(
     "does not bill a %s the management is holding itself",
     (shopType) => {
       // The six months KIOSK 346 stood empty between two tenants.
@@ -139,6 +139,7 @@ describe("isRentBillableHistory", () => {
       [ShopType.KIOSK, true],
       [ShopType.PARKING, true],
       [ShopType.BOARD, true],
+      [ShopType.STORAGE, true],
     ]);
   });
 
