@@ -119,6 +119,48 @@ export async function calculatePersonBalanceByShop({
   };
 }
 
+/**
+ * Each person's slice of a unit's ledger, from the ledger already loaded.
+ *
+ * Everyone with a charge OR a payment on the unit gets a row. Listing only the
+ * people who were charged left out anyone who had only paid — a former
+ * occupant settling up, or an owner paying rent on a board — so the rows did
+ * not add up to the unit's balance.
+ */
+export function balancesByPerson(
+  plaque: number,
+  shopId: string,
+  charges: Pick<Charge, "personId" | "personName" | "amount">[],
+  payments: Pick<Payment, "personId" | "personName" | "amount">[],
+  currentNames: Map<string, string>
+): PersonBalanceByShopData[] {
+  const rows = new Map<string, PersonBalanceByShopData>();
+  const rowFor = (row: { personId: string; personName: string }) => {
+    let person = rows.get(row.personId);
+    if (!person) {
+      person = {
+        plaque,
+        shopId,
+        personId: row.personId,
+        personName: currentNames.get(row.personId) ?? row.personName,
+        totalCharge: 0,
+        totalPayment: 0,
+        balance: 0,
+      };
+      rows.set(row.personId, person);
+    }
+    return person;
+  };
+
+  for (const charge of charges) rowFor(charge).totalCharge += charge.amount;
+  for (const payment of payments) rowFor(payment).totalPayment += payment.amount;
+
+  return Array.from(rows.values(), (person) => ({
+    ...person,
+    balance: person.totalCharge - person.totalPayment,
+  }));
+}
+
 export interface FindShopBalanceResponse {
   owner?: PersonInfoSafe;
   renter?: PersonInfoSafe;
@@ -207,21 +249,12 @@ export async function getShopBalance(
   const isRenters = (row: { personId: string }) =>
     !!shop.renterId && row.personId === shop.renterId;
 
-  const uniquePersonIds = await db.charge.findMany({
-    where: { shopId },
-    select: { personId: true, personName: true },
-    distinct: ["personId"],
-  });
-
-  const personsBalance: PersonBalanceByShopData[] = await Promise.all(
-    uniquePersonIds.map((person) =>
-      calculatePersonBalanceByShop({
-        personId: person.personId,
-        personName: personNames.get(person.personId) ?? person.personName,
-        shopId,
-        plaque: shop.plaque,
-      })
-    )
+  const personsBalance = balancesByPerson(
+    shop.plaque,
+    shopId,
+    chargeList,
+    paymentList,
+    personNames
   );
 
   return {

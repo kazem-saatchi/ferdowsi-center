@@ -101,7 +101,12 @@ describe("getShopBalance", () => {
       return where.personId ? rows.filter((r) => r.personId === where.personId) : rows;
     });
     (db.payment.findMany as jest.Mock).mockImplementation(async ({ where }) => {
-      const rows = [payment("p1", "r1", 100), payment("p2", "o1", 1000, true)];
+      const rows = [
+        payment("p1", "r1", 100),
+        payment("p2", "o1", 1000, true),
+        // A former occupant who only paid: no charge of theirs on the unit.
+        payment("p3", "f1", 50),
+      ];
       return where.personId ? rows.filter((r) => r.personId === where.personId) : rows;
     });
   });
@@ -117,21 +122,26 @@ describe("getShopBalance", () => {
     expect(result.renterPaymentList).toEqual([
       { id: "p1", amount: 100, title: "", date: expect.any(Date), proprietor: false, bankTransactionId: undefined },
     ]);
-    expect(result.ownerPaymentList.map((r) => r.id)).toEqual(["p2"]);
+    expect(result.ownerPaymentList.map((r) => r.id)).toEqual(["p2", "p3"]);
     expect(result.shopBalance).toMatchObject({
       totalCharge: 1800,
-      totalPayment: 1100,
-      balance: 700,
+      totalPayment: 1150,
+      balance: 650,
       totalChargeMonthly: 800,
       totalChargeYearly: 1000,
-      totalPaymentMonthly: 100,
+      totalPaymentMonthly: 150,
       totalPaymentYearly: 1000,
     });
     expect(result.personsBalance?.map((p) => [p.personId, p.balance])).toEqual([
       ["r1", 200],
       ["r0", 500],
       ["o1", 0],
+      ["f1", -50],
     ]);
+    // The per-person rows add up to the unit.
+    expect(
+      result.personsBalance!.reduce((sum, p) => sum + p.balance, 0)
+    ).toBe(result.shopBalance!.balance);
     expect(result.lastBankTransactionDate).toBe(lastBank);
   });
 
