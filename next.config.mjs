@@ -5,7 +5,6 @@ const nextConfig = {
     locales: ["fa"],
     defaultLocale: "fa",
   },
-  output: "standalone",
   images: {
     remotePatterns: [
       {

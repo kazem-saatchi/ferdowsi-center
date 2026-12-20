@@ -1,8 +1,0 @@
-{
-  "app": "ferdowsi-center",
-  "port": 3000,
-  "build": {
-    "location": "germany"
-  },
-  "disks": []
-}
