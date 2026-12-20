@@ -158,6 +158,12 @@ describe("changeShopRenter", () => {
     ]);
   });
 
+  it("refuses an inactive unit, which must be activated first", async () => {
+    open = { InActive: { id: "h-off", type: "InActive", startDate: d("2024-01-01") } };
+    await expect(changeShopRenter(change)).rejects.toThrow(errorMSG.shopInactiveCannotRent);
+    expect(writes()).toEqual([]);
+  });
+
   it("refuses a start before the owner's period", async () => {
     open = { ActiveByOwner: { id: "h-occ", type: "ActiveByOwner", startDate: d("2025-07-01") } };
     await expect(changeShopRenter(change)).rejects.toThrow(errorMSG.invalidEndDate);

@@ -133,6 +133,13 @@ export async function changeShopRenter(
   const renterName = newRenter ? fullName(newRenter) : null;
   const newStartDate = new Date(startDate);
 
+  // An inactive unit has no occupancy period to close, so renting it out would
+  // leave its InActive period open beside the new rental — inactive and rented
+  // at once — and the unit flagged inactive. It has to be activated first.
+  if (await findOpenHistory(shopId, "InActive")) {
+    throw new Error(errorMSG.shopInactiveCannotRent);
+  }
+
   const currentRentalHistory = await findOpenHistory(shopId, "ActiveByRenter");
   if (
     currentRentalHistory &&

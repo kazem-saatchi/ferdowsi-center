@@ -21,6 +21,8 @@ export const errorMSG = {
   invalidStartDate: "تاریخ پایان نمی‌تواند قبل از تاریخ شروع دوره فعلی باشد.",
   noActiveOwnership: "مالکیت فعالی برای فروشگاه یافت نشد.",
   incorrectStatus: "هیچ دوره فعال یا غیرفعالی برای فروشگاه یافت نشد.",
+  shopInactiveCannotRent:
+    "این واحد غیرفعال است. برای اجاره دادن، ابتدا آن را فعال کنید.",
   invalidDateRange: "تاریخ‌ها نامعتبر هستند.",
   noRelevantHistory: "تاریخی در این محدوده یافت نشد.",
   noChargeGenerated: "هیچ هزینه‌ای تولید نشد.",
