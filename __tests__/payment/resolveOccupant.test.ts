@@ -3,7 +3,7 @@ import {
   resolveShopPersonAtDate,
   isRentableShopType,
   OccupantShop,
-} from "@/app/api/actions/payment/resolveOccupant";
+} from "@/server/payments/occupant";
 
 const OWNER = { id: "owner-1", name: "محمد صفری" };
 const RENTER = { id: "renter-1", name: "رامین قدردان" };

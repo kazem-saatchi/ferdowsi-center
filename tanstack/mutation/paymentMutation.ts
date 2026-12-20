@@ -3,12 +3,12 @@ import addPaymentByInfo from "@/app/api/actions/payment/addPayment";
 import addPaymentByBankId from "@/app/api/actions/payment/addPaymentByBankId";
 import addPaymentFromCard from "@/app/api/actions/payment/addPaymentFromCard";
 import deletePaymentById from "@/app/api/actions/payment/deletePayment";
-import updatePaymentUserAction, {
-  UpdatePaymentUserProps,
-} from "@/app/api/actions/payment/updatePaymentUser";
-import updatePaymentProprietorAction, {
+import updatePaymentUserAction from "@/app/api/actions/payment/updatePaymentUser";
+import updatePaymentProprietorAction from "@/app/api/actions/payment/updatePaymentProprietor";
+import type {
   UpdatePaymentProprietorProps,
-} from "@/app/api/actions/payment/updatePaymentProprietor";
+  UpdatePaymentUserProps,
+} from "@/server/payments/edit";
 import {
   addPaymentByBankIdData,
   AddPaymentByInfoData,

@@ -3,7 +3,7 @@ import {
   isRentableShopType,
   resolveShopPersonAtDate,
   OccupantShop,
-} from "@/app/api/actions/payment/resolveOccupant";
+} from "@/server/payments/occupant";
 import { Prisma, ShopType } from "@prisma/client";
 import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";

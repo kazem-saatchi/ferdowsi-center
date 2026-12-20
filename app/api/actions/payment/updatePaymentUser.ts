@@ -1,55 +1,10 @@
 "use server";
 
-import { db } from "@/lib/db";
+import { UpdatePaymentUserProps, reassignPayment } from "@/server/payments/edit";
 import { adminWriteAction } from "@/utils/handleServerAction";
-import { errorMSG, successMSG } from "@/utils/messages";
-import { Person } from "@prisma/client";
-
-export interface UpdatePaymentUserProps {
-  userId: string;
-  shopId: string;
-  paymentId: string;
-}
-
-async function updatePaymentUser(data: UpdatePaymentUserProps, person: Person) {
-  const { userId, paymentId } = data;
-
-  const user = await db.person.findUnique({
-    where: { id: userId },
-  });
-
-  if (!user) {
-    throw new Error(errorMSG.userNotFound);
-  }
-
-  const payment = await db.payment.findUnique({
-    where: { id: paymentId },
-  });
-
-  if (!payment) {
-    throw new Error(errorMSG.paymentNotFound);
-  }
-
-  if (payment.shopId !== data.shopId) {
-    throw new Error(errorMSG.shopIdMismatch);
-  }
-
-  const updatedPayment = await db.payment.update({
-    where: { id: paymentId },
-    data: {
-      personId: userId,
-      personName: `${user.firstName} ${user.lastName}`,
-    },
-  });
-
-  return {
-    success: true,
-    message: successMSG.paymentUpdated,
-  };
-}
 
 export default async function updatePaymentUserAction(
-  data: UpdatePaymentUserProps,
+  data: UpdatePaymentUserProps
 ) {
-  return adminWriteAction(async (person) => updatePaymentUser(data, person));
+  return adminWriteAction(() => reassignPayment(data));
 }
