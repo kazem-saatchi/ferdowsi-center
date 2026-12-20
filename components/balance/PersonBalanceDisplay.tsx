@@ -20,7 +20,7 @@ import type {
   LedgerTotals,
   PersonBalanceSummary,
   PersonUnitBalance,
-} from "@/app/api/actions/balance/getPersonBalance";
+} from "@/server/balances/person";
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { labels } from "@/utils/label";
 import { shopTypeLabel } from "@/utils/shopType";

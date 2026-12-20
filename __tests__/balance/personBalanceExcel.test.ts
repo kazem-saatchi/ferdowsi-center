@@ -2,7 +2,7 @@ import type {
   LedgerTotals,
   PersonBalanceSummary,
   PersonUnitBalance,
-} from "@/app/api/actions/balance/getPersonBalance";
+} from "@/server/balances/person";
 import {
   buildPersonBalanceWorkbook,
   monthlyShareRows,

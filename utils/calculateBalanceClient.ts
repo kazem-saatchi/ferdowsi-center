@@ -4,7 +4,7 @@ import { ShopBalanceDetails, ShopsBalanceData } from "@/schema/balanceSchema";
  * Client-safe helpers for the all-shops balance pages.
  *
  * The balances themselves are aggregated in Postgres by
- * app/api/actions/balance/getAllShopsBalance.ts — summing charge and payment
+ * server/balances/lists.ts — summing charge and payment
  * rows here meant shipping thousands of rows to the browser to produce ~174
  * numbers, so that work moved into the query.
  */

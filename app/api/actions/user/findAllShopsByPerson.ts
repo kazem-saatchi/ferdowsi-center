@@ -6,7 +6,7 @@ import {
   calculatePersonBalanceByShop,
   calculateShopBalance,
   ShopBalanceResponce,
-} from "@/utils/calculateBalance";
+} from "@/server/balances/shop";
 import { handleServerAction } from "@/utils/handleServerAction";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { Person, Shop } from "@prisma/client";
