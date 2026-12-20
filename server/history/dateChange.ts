@@ -9,6 +9,7 @@ import {
   ShopChargeRecalc,
   UnbilledRentWindow,
 } from "@/server/charges/recalc";
+import { toBillingDay } from "@/server/charges/proration";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { Prisma, HistoryType } from "@prisma/client";
 
@@ -17,6 +18,11 @@ export interface OccupancyChange {
   from: Date;
   to: Date;
 }
+
+/** Compares two dates by the Tehran calendar day they fall on, the way billing
+ *  counts them. The date picker sends whatever time of day it holds, so two
+ *  instants hours apart can be the same day. */
+const dayOf = (date: Date) => toBillingDay(date).getTime();
 
 export interface UpdateHistoryData {
   id: string;
@@ -53,14 +59,17 @@ export async function applyHistoryDateChange(
     throw new Error(errorMSG.shopIdMismatch);
   }
 
+  // Every period must keep at least one day. A period with none is not just
+  // empty: its start and end both sit on its neighbours' boundary, so the next
+  // edit there can pick it as the twin instead of the real neighbour.
   if (type === "startDate") {
-    if (history.endDate && newDate > history.endDate) {
+    if (history.endDate && dayOf(newDate) >= dayOf(history.endDate)) {
       throw new Error(errorMSG.invalidStartDate);
     }
   }
 
   if (type === "endDate") {
-    if (newDate < history.startDate) {
+    if (dayOf(newDate) <= dayOf(history.startDate)) {
       throw new Error(errorMSG.invalidEndDate);
     }
     // A still-open (null) end date cannot be edited.
@@ -112,15 +121,18 @@ export async function applyHistoryDateChange(
 
   if (twinHistory) {
     if (type === "startDate") {
-      // twin.endDate will become newDate → its period must not go negative.
-      if (newDate < twinHistory.startDate) {
+      // twin.endDate will become newDate → it must keep at least one day.
+      if (dayOf(newDate) <= dayOf(twinHistory.startDate)) {
         throw new Error(errorMSG.invalidStartDate);
       }
     }
 
     if (type === "endDate") {
-      // twin.startDate will become newDate → must not pass twin's own end.
-      if (twinHistory.endDate && newDate > twinHistory.endDate) {
+      // twin.startDate will become newDate → it must keep at least one day.
+      if (
+        twinHistory.endDate &&
+        dayOf(newDate) >= dayOf(twinHistory.endDate)
+      ) {
         throw new Error(errorMSG.invalidEndDate);
       }
     }

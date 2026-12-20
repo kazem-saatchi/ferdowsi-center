@@ -112,6 +112,36 @@ describe("applyHistoryDateChange", () => {
     expect(tx.shopHistory.update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a start on the row's own end", edit({ date: d("2025-10-23") }), errorMSG.invalidStartDate],
+    ["a start on the previous row's start", edit({ date: d("2025-01-01") }), errorMSG.invalidStartDate],
+    ["an end on the row's own start", edit({ type: "endDate", date: d("2025-07-23") }), errorMSG.invalidEndDate],
+    // 20:30 UTC on 22 Oct is already 23 Oct in Tehran: the same day as the end.
+    ["a start later the same Tehran day as the end", edit({ date: new Date("2025-10-22T21:00:00Z") }), errorMSG.invalidStartDate],
+  ])("refuses %s, which would leave a period no days", async (_label, data, message) => {
+    await expect(applyHistoryDateChange(tx as never, data)).rejects.toThrow(message);
+    expect(tx.shopHistory.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses an end on the next row's end", async () => {
+    tx.shopHistory.findUnique.mockResolvedValue(ownerRow);
+    tx.shopHistory.findFirst.mockResolvedValue(renterRow);
+
+    await expect(
+      applyHistoryDateChange(
+        tx as never,
+        edit({ id: "h1", personId: "o1", type: "endDate", date: d("2025-10-23") })
+      )
+    ).rejects.toThrow(errorMSG.invalidEndDate);
+    expect(tx.shopHistory.update).not.toHaveBeenCalled();
+  });
+
+  it("still takes a date one day inside the period", async () => {
+    await applyHistoryDateChange(tx as never, edit({ date: d("2025-10-22") }));
+
+    expect(tx.shopHistory.update).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses to set an end on a still-open row", async () => {
     tx.shopHistory.findUnique.mockResolvedValue({ ...renterRow, endDate: null });
 
