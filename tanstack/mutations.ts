@@ -58,13 +58,11 @@ import addPersonsShops from "@/app/api/actions/import/addPersonsShopsFromFile";
 import { AddKioskData, AddPersonsShopsData } from "@/schema/importSchema";
 import { ActionResponse } from "@/utils/handleServerAction";
 import updateUserPassword from "@/app/api/actions/user/updatePersonPassword";
-import { AddPersonsShopsResponse } from "@/app/api/actions/import/addPersonsShopsFromFile";
-import addKioskAction, {
-  AddKioskResponse,
-} from "@/app/api/actions/import/addKioskFromFile";
-import addBankDataFromFile, {
-  AddBankDataResponse,
-} from "@/app/api/actions/import/addBankData";
+import type { AddPersonsShopsResponse } from "@/server/imports/initialData";
+import addKioskAction from "@/app/api/actions/import/addKioskFromFile";
+import type { AddKioskResponse } from "@/server/imports/initialData";
+import addBankDataFromFile from "@/app/api/actions/import/addBankData";
+import type { BankImportResult as AddBankDataResponse } from "@/server/imports/bank";
 import {
   BankTransactionData,
   NetBankTransactionData,

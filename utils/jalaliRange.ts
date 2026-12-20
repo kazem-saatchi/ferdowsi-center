@@ -6,7 +6,7 @@
  * day. BankTransaction.date is a `timestamp without time zone` holding *UTC*
  * midnight: the importer formats the Jalali date to "yyyy-MM-dd"
  * (components/upload-file/readFile.ts) and then does `new Date(str)`
- * (app/api/actions/import/addBankData.ts), and JS parses a date-only string as
+ * (server/imports/bank.ts), and JS parses a date-only string as
  * UTC. Every one of the rows on record sits at exactly 00:00:00.
  *
  * Feeding a local-midnight Date straight into the query therefore shifts the

@@ -1,8 +1,10 @@
 import addBankDataFromFile from "@/app/api/actions/import/addBankData";
-import addKioskAction, { AddKioskResponse } from "@/app/api/actions/import/addKioskFromFile";
+import addKioskAction from "@/app/api/actions/import/addKioskFromFile";
 import addNetBankDataFromFile from "@/app/api/actions/import/addNetBankData";
-import addPersonsShops, { AddPersonsShopsResponse } from "@/app/api/actions/import/addPersonsShopsFromFile";
-import addProprietorChargeFromFile, { AddProprietorChargeResponse } from "@/app/api/actions/import/addProprietorChargeFromFile";
+import addPersonsShops from "@/app/api/actions/import/addPersonsShopsFromFile";
+import addProprietorChargeFromFile from "@/app/api/actions/import/addProprietorChargeFromFile";
+import type { AddKioskResponse, AddPersonsShopsResponse } from "@/server/imports/initialData";
+import type { AddProprietorChargeResponse } from "@/server/imports/proprietorCharges";
 import { BankTransactionData, NetBankTransactionData } from "@/components/upload-file/readFile";
 import { AddKioskData, AddPersonsShopsData, AddProprietorChargeData } from "@/schema/importSchema";
 import { ActionResponse } from "@/utils/handleServerAction";
