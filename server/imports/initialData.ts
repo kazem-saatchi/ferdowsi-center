@@ -40,7 +40,7 @@ async function findOrCreatePerson(
     firstName: string;
     lastName: string;
     phoneOne: string;
-  }
+  },
 ): Promise<Person> {
   const existing = await tx.person.findUnique({ where: { IdNumber } });
   if (existing) return existing;
@@ -68,7 +68,7 @@ function createOpeningBalance(
     description: string;
     proprietor: boolean;
     date: string;
-  }
+  },
 ) {
   return tx.charge.create({
     data: {
@@ -89,7 +89,7 @@ function createOpeningBalance(
 function createStartingHistory(
   tx: Prisma.TransactionClient,
   shop: Shop,
-  vacant: "ActiveByOwner" | "InActive"
+  vacant: "ActiveByOwner" | "InActive",
 ) {
   const entries: Prisma.ShopHistoryCreateManyInput[] = [
     {
@@ -119,7 +119,7 @@ function createStartingHistory(
 /** Stores and offices with their owner, optional renter, and three opening
  *  balances: the owner's and the renter's monthly, and the owner's مالکانه. */
 export async function importPersonsAndShops(
-  data: AddPersonsShopsData[]
+  data: AddPersonsShopsData[],
 ): Promise<AddPersonsShopsResponse> {
   let addedShops = 0;
   let failedShops = 0;
@@ -134,9 +134,12 @@ export async function importPersonsAndShops(
   });
 
   for (const row of data) {
-    await db.$transaction(
-      async (prisma) => {
-        try {
+    // The catch sits outside the transaction on purpose. Catching inside it
+    // made the callback succeed, so Prisma committed whatever the row had
+    // written before failing — a person created for a unit that never was.
+    try {
+      const outcome = await db.$transaction(
+        async (prisma): Promise<"added" | "skipped"> => {
           // Read before the lookup, as it always was: a row with no owner
           // phone fails here even when the owner already exists.
           const ownerPhoneOne = row.ownerPhoneOne.toString();
@@ -147,7 +150,7 @@ export async function importPersonsAndShops(
               firstName: row.ownerFirstName.toString(),
               lastName: row.ownerLastName.toString(),
               phoneOne: ownerPhoneOne,
-            })
+            }),
           );
 
           let renter: Person | null = null;
@@ -162,7 +165,7 @@ export async function importPersonsAndShops(
                 firstName: row.renterFirstName.toString(),
                 lastName: row.renterLastName.toString(),
                 phoneOne: renterPhoneOne,
-              })
+              }),
             );
           }
 
@@ -171,8 +174,7 @@ export async function importPersonsAndShops(
           });
 
           if (existingShop) {
-            failedShops++;
-            return; // Skip to next row
+            return "skipped";
           }
 
           const newShop = await prisma.shop.create({
@@ -220,14 +222,16 @@ export async function importPersonsAndShops(
 
           await createStartingHistory(prisma, newShop, "ActiveByOwner");
           console.log(`shop ${newShop.plaque} added successfully`);
-          addedShops++;
-        } catch (error) {
-          failedShops++;
-          console.error("Failed to add plaque:", row.plaque, error);
-        }
-      },
-      { timeout: 60_000 } // Increases timeout to 60 seconds
-    );
+          return "added";
+        },
+        { timeout: 60_000 }, // Increases timeout to 60 seconds
+      );
+      if (outcome === "added") addedShops++;
+      else failedShops++;
+    } catch (error) {
+      failedShops++;
+      console.error("Failed to add plaque:", row.plaque, error);
+    }
   }
 
   return {
@@ -255,7 +259,7 @@ const COMPLEX_OWNER = {
  *  on its own, or a rented one with its renter and two opening balances (rent
  *  and monthly). */
 export async function importKiosks(
-  data: AddKioskData[]
+  data: AddKioskData[],
 ): Promise<AddKioskResponse> {
   let addedShops = 0;
   let failedShops = 0;
@@ -289,9 +293,12 @@ export async function importKiosks(
   const complex = owner;
 
   for (const row of data) {
-    await db.$transaction(
-      async (prisma) => {
-        try {
+    // The catch sits outside the transaction on purpose. Catching inside it
+    // made the callback succeed, so Prisma committed whatever the row had
+    // written before failing — a person created for a unit that never was.
+    try {
+      const outcome = await db.$transaction(
+        async (prisma): Promise<"added" | "skipped"> => {
           let newShop: Shop | null = await prisma.shop.findUnique({
             where: { plaque: +row.plaque },
           });
@@ -300,8 +307,7 @@ export async function importKiosks(
 
           if (newShop) {
             console.log(`Plaque ${row.plaque} already exists, skipping.`);
-            failedShops++;
-            return; // Skip to next row
+            return "skipped";
           }
 
           const unit = {
@@ -347,7 +353,7 @@ export async function importKiosks(
                   firstName: row.renterFirstName?.toString() || "",
                   lastName: row.renterLastName?.toString() || "",
                   phoneOne: renterPhoneOne,
-                })
+                }),
               );
             }
 
@@ -381,20 +387,21 @@ export async function importKiosks(
 
           if (!newShop) {
             console.log(`shop ${row.plaque} not found, skipping.`);
-            failedShops++;
-            return;
+            return "skipped";
           }
 
           await createStartingHistory(prisma, newShop, "InActive");
           console.log(`shop ${newShop.plaque} added successfully`);
-          addedShops++;
-        } catch (error) {
-          failedShops++;
-          console.error("Failed to add plaque:", row.plaque, error);
-        }
-      },
-      { timeout: 60_000 } // Increases timeout to 60 seconds
-    );
+          return "added";
+        },
+        { timeout: 60_000 }, // Increases timeout to 60 seconds
+      );
+      if (outcome === "added") addedShops++;
+      else failedShops++;
+    } catch (error) {
+      failedShops++;
+      console.error("Failed to add plaque:", row.plaque, error);
+    }
   }
 
   return {

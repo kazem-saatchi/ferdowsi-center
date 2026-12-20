@@ -262,6 +262,33 @@ describe("importPersonsAndShops", () => {
     ]);
   });
 
+  it("rolls a failed row back instead of keeping the people it created", async () => {
+    // A real transaction rolls back only when its callback throws.
+    let committed = 0;
+    let rolledBack = 0;
+    (db.$transaction as jest.Mock).mockImplementation(async (fn) => {
+      try {
+        const value = await fn(tx);
+        committed++;
+        return value;
+      } catch (error) {
+        rolledBack++;
+        throw error;
+      }
+    });
+    tx.person.findUnique.mockResolvedValue(null);
+    tx.shop.findUnique.mockResolvedValue(null);
+    tx.shop.create.mockImplementation(async ({ data }) => ({ id: "s1", ...data }));
+    tx.charge.create.mockRejectedValueOnce(new TypeError("bad row"));
+
+    const result = await importPersonsAndShops([row, { ...row, plaque: 102 }] as never);
+
+    expect(tx.person.create).toHaveBeenCalled(); // written, then rolled back
+    expect(rolledBack).toBe(1);
+    expect(committed).toBe(1);
+    expect(result).toMatchObject({ addedShops: 1, failedShops: 1, processed: 2 });
+  });
+
   it("skips a plaque that already exists", async () => {
     tx.person.findUnique.mockResolvedValue({ id: "p-111", firstName: "a", lastName: "b" });
     tx.shop.findUnique.mockResolvedValue({ id: "s1" });
@@ -305,6 +332,25 @@ describe("importKiosks", () => {
       [700, true, "بدهی قبلی اجاره"],
       [0, false, "این مبلغ از سیستم حسابداری قبلی وارد شده است."],
     ]);
+  });
+
+  it("rolls back a row that fails after creating its renter", async () => {
+    let rolledBack = 0;
+    (db.$transaction as jest.Mock).mockImplementation(async (fn) => {
+      try {
+        return await fn(tx);
+      } catch (error) {
+        rolledBack++;
+        throw error;
+      }
+    });
+    tx.shop.create.mockRejectedValueOnce(new TypeError("bad row"));
+
+    const result = await importKiosks([row] as never);
+
+    expect(tx.person.create).toHaveBeenCalled();
+    expect(rolledBack).toBe(1);
+    expect(result).toMatchObject({ addedShops: 0, failedShops: 1 });
   });
 
   it("creates the complex's account with a password nobody can guess", async () => {
