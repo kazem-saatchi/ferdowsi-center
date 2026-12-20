@@ -27,7 +27,7 @@ const actionFiles = listFiles(ACTIONS_DIR)
 const SELF_SERVICE_WRITES = new Set([
   "auth/loginUser.ts",
   "auth/logoutUser.ts",
-  "user/updatePersonPassword.tsx",
+  "user/updatePersonPassword.ts",
 ]);
 
 const DB_WRITE =

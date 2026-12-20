@@ -1,6 +1,6 @@
 import { StateCreator } from "zustand";
 import type { SafePerson } from "@/schema/personSchema";
-import { PersonBalancesResponse } from "@/app/api/actions/user/findAllShopsByPerson";
+import type { PersonBalancesResponse } from "@/server/persons/self";
 
 type Persons = {
   userInfo: SafePerson | null;

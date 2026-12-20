@@ -1,35 +1,9 @@
 "use server";
 
-import { db } from "@/lib/db";
+import { findPersonByIdNumber } from "@/server/persons/queries";
 import { adminReadAction } from "@/utils/handleServerAction";
-import { errorMSG, successMSG } from "@/utils/messages";
-import { SafePerson } from "@/schema/personSchema";
 
-interface findPersonResponse {
-  person: SafePerson;
-  message: string;
-}
-
-async function findPerson(id: string, user: SafePerson) {
-  // check authentication
-  if (!user) {
-    throw new Error(errorMSG.unauthorized);
-  }
-
-  // find Person by Id
-  const person = await db.person.findUnique({
-    where: { IdNumber: id },
-    omit: { password: true },
-  });
-  if (!person) {
-    throw new Error(errorMSG.personIdNotFound);
-  }
-
-  return { message: successMSG.personIdFound, person: person };
-}
-
+/** `id` is the national ID (IdNumber). */
 export default async function findPersonById(id: string) {
-  return adminReadAction<findPersonResponse>((user) =>
-    findPerson(id, user)
-  );
+  return adminReadAction(() => findPersonByIdNumber(id));
 }

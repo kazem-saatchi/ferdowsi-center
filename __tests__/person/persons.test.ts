@@ -1,0 +1,292 @@
+import addPerson from "@/app/api/actions/person/addPerson";
+import addPersonsFromFile from "@/app/api/actions/person/addPersonsFromFile";
+import deletePersonById from "@/app/api/actions/person/deletePerson";
+import findPersonAll from "@/app/api/actions/person/findPersonAll";
+import findPersonById from "@/app/api/actions/person/findPersonById";
+import findPersonByShop from "@/app/api/actions/person/findPersonByShop";
+import updatePersonInfo from "@/app/api/actions/person/updatePerson";
+import updatePersonRole from "@/app/api/actions/person/updatePersonRule";
+import updateUserPassword from "@/app/api/actions/user/updatePersonPassword";
+import findAllShopsByPerson from "@/app/api/actions/user/findAllShopsByPerson";
+import findUserQuickState from "@/app/api/actions/user/getUserQuickState";
+import { loginUser } from "@/app/api/actions/auth/loginUser";
+import { db } from "@/lib/db";
+import { errorMSG } from "@/utils/messages";
+import { labels } from "@/utils/label";
+
+jest.mock("@/lib/db", () => {
+  const model = () => ({
+    findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(),
+    updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(), aggregate: jest.fn(),
+  });
+  const m = {
+    person: model(), shop: model(), shopHistory: model(), charge: model(), payment: model(), session: model(),
+    $transaction: jest.fn(),
+  };
+  return { db: m };
+});
+
+// The file import opens its own client; hand it the same mock.
+jest.mock("@prisma/client", () => {
+  const actual = jest.requireActual("@prisma/client");
+  return { ...actual, PrismaClient: jest.fn(() => jest.requireMock("@/lib/db").db) };
+});
+
+jest.mock("@/utils/hashPassword", () => ({
+  hashPassword: jest.fn(async (p: string) => `hash:${p}`),
+  comparePassword: jest.fn(async (p: string, h: string) => h === `hash:${p}`),
+}));
+
+let actor: { id: string; role: string; firstName: string; lastName: string };
+jest.mock("@/utils/handleServerAction", () => {
+  const run = async (fn: (u: unknown) => Promise<unknown>) => {
+    try {
+      return { success: true, data: await fn(actor) };
+    } catch (e) {
+      return { success: false, message: (e as Error).message };
+    }
+  };
+  return { handleServerAction: run, adminWriteAction: run, adminReadAction: run };
+});
+
+const cookieSet = jest.fn();
+jest.mock("next/headers", () => ({ cookies: () => ({ set: cookieSet }) }));
+
+jest.mock("@/server/balances/shop", () => ({
+  calculateShopBalance: jest.fn(async ({ plaque }) => ({ plaque, balance: plaque * 10 })),
+  calculatePersonBalanceByShop: jest.fn(async ({ personName, plaque }) => ({ personName, plaque })),
+}));
+
+type M = Record<string, jest.Mock>;
+const mock = db as unknown as Record<string, M> & { $transaction: jest.Mock };
+
+const personRow = (id: string, extra = {}) => ({
+  id, IdNumber: `n-${id}`, firstName: "نام", lastName: id, phoneOne: "0912", phoneTwo: null,
+  isActive: true, role: "USER", address: null, visable: true, ...extra,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  actor = { id: "admin", role: "ADMIN", firstName: "مدیر", lastName: "کل" };
+  mock.$transaction.mockImplementation(async (arg: unknown) =>
+    Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(mock)
+  );
+  mock.person.create.mockImplementation(async ({ data }) => ({ id: "new", ...data }));
+  mock.person.update.mockImplementation(async ({ where, data }) => ({ ...personRow(where.id), ...data }));
+  mock.person.findUnique.mockResolvedValue(null);
+});
+
+describe("addPerson", () => {
+  const data = { IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null, password: "secret" };
+
+  it("creates a person with a hashed password", async () => {
+    const result = await addPerson(data);
+    expect(result).toEqual({ success: true, data: { id: "new", message: expect.any(String) } });
+    expect(mock.person.create.mock.calls[0][0]).toEqual({ data: { ...data, password: "hash:secret" } });
+  });
+
+  it("refuses a national ID already on file", async () => {
+    mock.person.findUnique.mockResolvedValue(personRow("p1"));
+    expect(await addPerson(data)).toEqual({ success: false, message: errorMSG.duplicateId });
+    expect(mock.person.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a short password", async () => {
+    expect((await addPerson({ ...data, password: "1234" })).success).toBe(false);
+  });
+});
+
+describe("addPersonsFromFile", () => {
+  const row = (id: string) => ({ IdNumber: id, firstName: "ف", lastName: id, phoneOne: `0912${id}`, phoneTwo: null, password: "" });
+
+  it("adds new people with their first phone as password and skips known IDs", async () => {
+    mock.person.findUnique.mockImplementation(async ({ where }) => (where.IdNumber === "222" ? { id: "x" } : null));
+
+    const result = await addPersonsFromFile([row("111"), row("222")]);
+
+    expect(result).toEqual({ success: true, data: { message: expect.any(String), count: 1, skippedIdNumbers: ["222"] } });
+    expect(mock.person.create.mock.calls.map((c) => c[0].data)).toEqual([
+      { IdNumber: "111", firstName: "ف", lastName: "111", phoneOne: "0912111", phoneTwo: null, password: "hash:0912111" },
+    ]);
+  });
+
+  it("stops the whole file on an invalid row", async () => {
+    const result = await addPersonsFromFile([row("111"), { ...row("2"), phoneOne: "12" }]);
+    expect(result).toEqual({ success: false, message: expect.stringMatching(/^Validation error: /) });
+    expect(mock.person.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("updatePersonInfo", () => {
+  const data = { id: "p1", IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null, isActive: true };
+
+  it("updates the person alone when the name is unchanged", async () => {
+    mock.person.findUnique.mockResolvedValue({ firstName: "علی", lastName: "رضایی" });
+
+    const result = await updatePersonInfo(data);
+
+    expect(result).toEqual({ success: true, data: { personId: "0011", lastName: "رضایی", message: expect.any(String), renamedRows: 0 } });
+    expect(mock.person.update.mock.calls[0][0]).toEqual({
+      where: { id: "p1" },
+      data: { IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null, isActive: true },
+    });
+    expect(mock.shop.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("pushes a new name into every copy of it", async () => {
+    mock.person.findUnique.mockResolvedValue({ firstName: "علی", lastName: "قدیم" });
+    for (const [model, n] of [["shop", 1], ["shopHistory", 2], ["charge", 3], ["payment", 4]] as const) {
+      mock[model].updateMany.mockResolvedValue({ count: n });
+    }
+
+    const result = await updatePersonInfo(data);
+
+    expect(result.data?.renamedRows).toBe(1 + 1 + 2 + 3 + 4);
+    expect(mock.shop.updateMany.mock.calls.map((c) => c[0])).toEqual([
+      { where: { ownerId: "p1" }, data: { ownerName: "علی رضایی" } },
+      { where: { renterId: "p1" }, data: { renterName: "علی رضایی" } },
+    ]);
+    for (const model of ["shopHistory", "charge", "payment"]) {
+      expect(mock[model].updateMany.mock.calls[0][0]).toEqual({ where: { personId: "p1" }, data: { personName: "علی رضایی" } });
+    }
+  });
+
+  it("refuses an unknown person", async () => {
+    expect(await updatePersonInfo(data)).toEqual({ success: false, message: errorMSG.personNotFound });
+  });
+});
+
+describe("updatePersonRole / deletePersonById", () => {
+  it("sets the role", async () => {
+    const result = await updatePersonRole({ userId: "p1", role: "MANAGER" });
+    expect(result).toEqual({ success: true, data: { lastName: "p1", message: expect.any(String) } });
+    expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { role: "MANAGER" } });
+  });
+
+  it("deletes a person", async () => {
+    mock.person.findUnique.mockResolvedValue(personRow("p1"));
+    expect((await deletePersonById("p1")).success).toBe(true);
+    expect(mock.person.delete.mock.calls[0][0]).toEqual({ where: { id: "p1" } });
+  });
+
+  it("refuses to delete an unknown person", async () => {
+    expect(await deletePersonById("p1")).toEqual({ success: false, message: errorMSG.userNotFound });
+  });
+});
+
+describe("person reads", () => {
+  it("lists visible people without their password", async () => {
+    mock.person.findMany.mockResolvedValue([personRow("p1")]);
+    expect((await findPersonAll()).data?.persons).toEqual([personRow("p1")]);
+    expect(mock.person.findMany.mock.calls[0][0]).toEqual({ where: { visable: true }, omit: { password: true } });
+  });
+
+  it("finds a person by national ID", async () => {
+    mock.person.findUnique.mockResolvedValue(personRow("p1"));
+    expect((await findPersonById("n-p1")).data?.person).toEqual(personRow("p1"));
+    expect(mock.person.findUnique.mock.calls[0][0]).toEqual({ where: { IdNumber: "n-p1" }, omit: { password: true } });
+    mock.person.findUnique.mockResolvedValue(null);
+    expect(await findPersonById("x")).toEqual({ success: false, message: errorMSG.personIdNotFound });
+  });
+
+  it("lists a unit's owner, renter and history people", async () => {
+    mock.shop.findUnique.mockResolvedValue({
+      owner: personRow("o1"), renter: personRow("r1"),
+      histories: [{ person: personRow("o0") }],
+    });
+    const result = await findPersonByShop("s1");
+    expect(result.data?.persons.map((p: { id: string }) => p.id)).toEqual(["o1", "r1", "o0"]);
+  });
+});
+
+describe("updateUserPassword", () => {
+  const change = { userId: "u1", password: "new-secret", currentPassword: "old-pass" };
+
+  beforeEach(() => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("u1"), password: "hash:old-pass" });
+  });
+
+  it("lets a user change their own password with the current one", async () => {
+    actor = { id: "u1", role: "USER", firstName: "", lastName: "" };
+    expect((await updateUserPassword(change)).success).toBe(true);
+    expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "u1" }, data: { password: "hash:new-secret" } });
+  });
+
+  it("refuses a wrong current password", async () => {
+    actor = { id: "u1", role: "USER", firstName: "", lastName: "" };
+    expect(await updateUserPassword({ ...change, currentPassword: "nope" })).toEqual({ success: false, message: errorMSG.invalidPassword });
+  });
+
+  it("refuses another user's password", async () => {
+    actor = { id: "u2", role: "MANAGER", firstName: "", lastName: "" };
+    expect(await updateUserPassword(change)).toEqual({ success: false, message: errorMSG.noPermission });
+    expect(mock.person.update).not.toHaveBeenCalled();
+  });
+
+  it("lets an admin set anyone's without the current one", async () => {
+    expect((await updateUserPassword({ ...change, currentPassword: "x" })).success).toBe(true);
+  });
+});
+
+describe("the signed-in user's own pages", () => {
+  it("lists their units with balances", async () => {
+    actor = { id: "u1", role: "USER", firstName: "علی", lastName: "رضایی" };
+    mock.shop.findMany.mockImplementation(async ({ where }) =>
+      where.ownerId ? [{ id: "s1", plaque: 1 }] : [{ id: "s2", plaque: 2 }]
+    );
+
+    const result = await findAllShopsByPerson();
+
+    expect(result.data).toEqual({
+      message: expect.any(String),
+      shopsOwned: [{ id: "s1", plaque: 1 }],
+      shopsRented: [{ id: "s2", plaque: 2 }],
+      shopsBalance: [{ plaque: 1, balance: 10 }, { plaque: 2, balance: 20 }],
+      shopsBalanceByPerson: [{ personName: "علی رضایی", plaque: 1 }, { personName: "علی رضایی", plaque: 2 }],
+    });
+  });
+
+  it("sums their quick state, for themself or an admin only", async () => {
+    mock.shop.count.mockResolvedValue(2);
+    mock.charge.aggregate.mockResolvedValue({ _sum: { amount: 300 } });
+    mock.payment.aggregate.mockResolvedValue({ _sum: { amount: null } });
+
+    expect((await findUserQuickState("u1")).data).toEqual({ shopsCount: 2, totalBalance: -300 });
+    actor = { id: "u2", role: "MANAGER", firstName: "", lastName: "" };
+    expect(await findUserQuickState("u1")).toEqual({ success: false, message: errorMSG.unauthorized });
+  });
+});
+
+describe("loginUser", () => {
+  const user = { ...personRow("u1"), role: "MANAGER", password: "hash:right" };
+
+  it("opens a 30-day session and sets the cookie", async () => {
+    mock.person.findUnique.mockResolvedValue(user);
+    mock.session.create.mockResolvedValue({ id: "sess-1" });
+    const before = Date.now();
+
+    const result = await loginUser({ IdNumber: "n-u1", password: "right" });
+
+    expect(result).toEqual({ success: true, message: labels.loginSuccessful, role: "MANAGER" });
+    const { data } = mock.session.create.mock.calls[0][0];
+    expect(data).toEqual({ idNumber: "n-u1", personId: "u1", expireAt: expect.any(String) });
+    expect(Date.parse(data.expireAt) - before).toBeGreaterThanOrEqual(30 * 86400_000);
+    expect(cookieSet).toHaveBeenCalledWith("token", "sess-1", { httpOnly: true, maxAge: 30 * 86400 });
+  });
+
+  it.each([
+    ["an unknown national ID", null, "right", labels.userNotFound],
+    ["a wrong password", user, "wrong", labels.invalidPassword],
+  ])("refuses %s", async (_label, found, password, message) => {
+    mock.person.findUnique.mockResolvedValue(found);
+    expect(await loginUser({ IdNumber: "n-u1", password })).toEqual({ success: false, message });
+    expect(mock.session.create).not.toHaveBeenCalled();
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
+  it("hides a database error behind a generic message", async () => {
+    mock.person.findUnique.mockRejectedValue(new Error("db down"));
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loginUser({ IdNumber: "n-u1", password: "x" })).toEqual({ success: false, message: labels.errorOnLogin });
+  });
+});

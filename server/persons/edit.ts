@@ -1,0 +1,233 @@
+// Adding, changing and deleting people. Called by the actions in
+// app/api/actions/person, which add the session and role check.
+
+import { db } from "@/lib/db";
+import {
+  AddPersonData,
+  addPersonSchema,
+  UpdatePersonData,
+  UpdatePersonRoleData,
+  updatePersonRoleSchema,
+  updatePersonSchema,
+} from "@/schema/personSchema";
+import { parseOrThrow } from "@/server/validation";
+import { hashPassword } from "@/utils/hashPassword";
+import { errorMSG, successMSG } from "@/utils/messages";
+import { PrismaClient } from "@prisma/client";
+
+export async function createPerson(
+  data: AddPersonData
+): Promise<{ id: string; message: string }> {
+  const input = parseOrThrow(addPersonSchema, data);
+
+  const existingPerson = await db.person.findUnique({
+    where: { IdNumber: input.IdNumber },
+  });
+  if (existingPerson) {
+    throw new Error(errorMSG.duplicateId);
+  }
+
+  const hashedPassword = await hashPassword(input.password);
+
+  const newPerson = await db.person.create({
+    data: {
+      IdNumber: input.IdNumber,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phoneOne: input.phoneOne,
+      phoneTwo: input.phoneTwo,
+      password: hashedPassword,
+    },
+  });
+
+  return { message: successMSG.personAdded, id: newPerson.id };
+}
+
+//------------------------------------------------------------------------------
+
+export interface AddPersonsFromFileResponse {
+  message: string;
+  count: number;
+  /** National IDs already on file, so the caller can show what was left out.
+   *  The rows themselves stay on the server: they carry the bcrypt hash. */
+  skippedIdNumbers: string[];
+}
+
+/** People from a spreadsheet, each with their first phone number as password.
+ *  National IDs already on file are skipped. */
+export async function createPersonsFromFile(
+  personsArray: AddPersonData[]
+): Promise<AddPersonsFromFileResponse> {
+  const prisma = new PrismaClient();
+
+  const persons: AddPersonData[] = [];
+  for (const row of personsArray) {
+    const updatedRow = {
+      phoneOne: row.phoneOne.toString(),
+      phoneTwo: row.phoneTwo ? row.phoneTwo.toString() : null,
+      IdNumber: row.IdNumber.toString(),
+      firstName: row.firstName,
+      lastName: row.lastName,
+      password: row.phoneOne.toString(),
+    };
+    const validation = addPersonSchema.safeParse(updatedRow);
+    if (!validation.success) {
+      throw new Error(
+        `Validation error: ${validation.error.errors
+          .map((e) => e.message)
+          .join(", ")}`
+      );
+    }
+
+    const hashedPassword = await hashPassword(validation.data.password);
+
+    persons.push({
+      IdNumber: validation.data.IdNumber,
+      firstName: validation.data.firstName,
+      lastName: validation.data.lastName,
+      phoneOne: validation.data.phoneOne,
+      phoneTwo: validation.data.phoneTwo,
+      password: hashedPassword,
+    });
+  }
+
+  return await prisma.$transaction(async (tx) => {
+    let insertedCount = 0;
+    const skippedIdNumbers: string[] = [];
+
+    for (const person of persons) {
+      const existingPerson = await tx.person.findUnique({
+        where: { IdNumber: person.IdNumber },
+        select: { id: true },
+      });
+
+      if (existingPerson) {
+        skippedIdNumbers.push(person.IdNumber);
+        continue;
+      }
+
+      await tx.person.create({ data: person });
+      insertedCount += 1;
+    }
+
+    return {
+      message: "اشخاص جدید ثبت شدند.",
+      count: insertedCount,
+      skippedIdNumbers,
+    };
+  });
+}
+
+//------------------------------------------------------------------------------
+
+export interface UpdatePersonResponse {
+  lastName: string;
+  /** The person's national ID (IdNumber), not their row id. */
+  personId: string;
+  message: string;
+  /** How many denormalized name copies were rewritten by the rename cascade.
+   *  Zero when the name did not change. */
+  renamedRows: number;
+}
+
+export async function updatePerson(
+  data: UpdatePersonData
+): Promise<UpdatePersonResponse> {
+  const input = parseOrThrow(updatePersonSchema, data);
+
+  const current = await db.person.findUnique({
+    where: { id: input.id },
+    select: { firstName: true, lastName: true },
+  });
+
+  if (!current) {
+    throw new Error(errorMSG.personNotFound);
+  }
+
+  const nameChanged =
+    current.firstName !== input.firstName ||
+    current.lastName !== input.lastName;
+
+  const fullName = `${input.firstName} ${input.lastName}`;
+
+  // Shop.ownerName / Shop.renterName / ShopHistory.personName /
+  // Charge.personName / Payment.personName are denormalized copies of the
+  // person's name, written once when the row is created. A rename has to be
+  // pushed into all of them in the same transaction, otherwise every report
+  // that reads those columns (shop-balance-detail, history lists, charge and
+  // payment tables) keeps showing the old name forever.
+  const [updatedPerson, ...cascade] = await db.$transaction([
+    db.person.update({
+      where: { id: input.id },
+      data: {
+        IdNumber: input.IdNumber,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phoneOne: input.phoneOne,
+        phoneTwo: input.phoneTwo,
+        isActive: input.isActive,
+      },
+    }),
+    ...(nameChanged
+      ? [
+          db.shop.updateMany({
+            where: { ownerId: input.id },
+            data: { ownerName: fullName },
+          }),
+          db.shop.updateMany({
+            where: { renterId: input.id },
+            data: { renterName: fullName },
+          }),
+          db.shopHistory.updateMany({
+            where: { personId: input.id },
+            data: { personName: fullName },
+          }),
+          db.charge.updateMany({
+            where: { personId: input.id },
+            data: { personName: fullName },
+          }),
+          db.payment.updateMany({
+            where: { personId: input.id },
+            data: { personName: fullName },
+          }),
+        ]
+      : []),
+  ]);
+
+  const renamedRows = cascade.reduce(
+    (total, result) => total + (result as { count: number }).count,
+    0
+  );
+
+  return {
+    personId: updatedPerson.IdNumber,
+    message: successMSG.personUpdated,
+    lastName: updatedPerson.lastName,
+    renamedRows,
+  };
+}
+
+export async function updatePersonRole(
+  data: UpdatePersonRoleData
+): Promise<{ lastName: string; message: string }> {
+  const input = parseOrThrow(updatePersonRoleSchema, data);
+
+  const updatedPerson = await db.person.update({
+    where: { id: input.userId },
+    data: { role: input.role },
+  });
+
+  return { message: successMSG.personUpdated, lastName: updatedPerson.lastName };
+}
+
+export async function deletePerson(id: string): Promise<{ message: string }> {
+  const person = await db.person.findUnique({ where: { id } });
+
+  if (!person) {
+    throw new Error(errorMSG.userNotFound);
+  }
+
+  await db.person.delete({ where: { id } });
+
+  return { message: successMSG.personDeleted };
+}
