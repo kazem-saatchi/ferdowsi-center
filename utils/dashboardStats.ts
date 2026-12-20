@@ -22,6 +22,11 @@ export const BALANCE_BUCKETS = {
 
 export type BalanceBucket = keyof typeof BALANCE_BUCKETS;
 
+/** Whether this unit type has a monthly balance list. پارکینگ, تابلو and انبار
+ *  do not: a payment marked monthly on one of them is counted by no list. */
+export const hasMonthlyBucket = (type: ShopType): boolean =>
+  BALANCE_BUCKETS.monthly.types.includes(type);
+
 /** One balance list, summarised. Balances are payment − charge, so debts are
  *  reported here as positive amounts and `net` stays negative while the complex
  *  is owed money. */

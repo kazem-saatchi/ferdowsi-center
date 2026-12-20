@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { labels } from "@/utils/label";
+import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { shopOptionLabel } from "@/utils/shopType";
 import UploadImage from "../upload-file/UploadImage";
 import { useStore } from "@/store/store";
@@ -79,6 +80,12 @@ function AddPaymentForm() {
   const { isPending } = addPaymentMutation; // For Disabling Button
 
   //---------- Function For Submiting Payment ----------//
+  // پارکینگ, تابلو and انبار have no monthly list: lock the switch to مالکانه
+  // rather than let the server refuse the default.
+  const selectedShop = shopsAll?.find((shop) => shop.id === selectedShopId);
+  const monthlyLocked = !!selectedShop && !hasMonthlyBucket(selectedShop.type);
+  const effectiveProprietor = monthlyLocked || proprietor;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedShopId || !selectedPersonId || !paymentDate || !amount) {
@@ -93,7 +100,7 @@ function AddPaymentForm() {
         amount: parseInt(amount, 10),
         description,
         receiptImageUrl,
-        proprietor,
+        proprietor: effectiveProprietor,
         type,
       };
 
@@ -205,11 +212,12 @@ function AddPaymentForm() {
           <Label htmlFor="proprietor">{labels.chargeType}</Label>
           <Switch
             id="proprietor"
-            checked={proprietor}
+            checked={effectiveProprietor}
             onCheckedChange={setProprietor}
+            disabled={monthlyLocked}
           />
           <span className="text-sm">
-            {proprietor ? labels.proprietorCharge : labels.monthlyCharge}
+            {effectiveProprietor ? labels.proprietorCharge : labels.monthlyCharge}
           </span>
         </div>
         <div className="space-y-2">

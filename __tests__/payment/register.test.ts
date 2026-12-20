@@ -1,14 +1,19 @@
 import {
+  createPayment,
+  createPaymentFromBankRow,
   registerBouncedTransfer,
   registerCardTransfer,
 } from "@/server/payments/register";
+import { errorMSG } from "@/utils/messages";
 import { db } from "@/lib/db";
 import { claimBankTransaction } from "@/utils/bankRegistration";
 
 jest.mock("@/lib/db", () => ({
   db: {
     bankTransaction: { findUnique: jest.fn() },
-    payment: { findFirst: jest.fn() },
+    payment: { findFirst: jest.fn(), create: jest.fn() },
+    person: { findUnique: jest.fn() },
+    shop: { findUnique: jest.fn() },
     charge: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   },
@@ -184,5 +189,63 @@ describe("registerBouncedTransfer", () => {
 
     expect(result).toEqual({ success: false, message: "تراکنش قبلا ثبت شده است" });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("manual payment entry", () => {
+  const form = {
+    shopId: "shop-1",
+    personId: "person-1",
+    date: new Date("2025-08-05T00:00:00Z"),
+    amount: 2_500_000,
+    description: "",
+    type: "CASH",
+  };
+
+  beforeEach(() => {
+    (db.person.findUnique as jest.Mock).mockResolvedValue({
+      id: "person-1",
+      firstName: "علی",
+      lastName: "رضایی",
+    });
+  });
+
+  it.each(["PARKING", "BOARD", "STORAGE"])(
+    "refuses a monthly payment on a %s, which has no monthly list",
+    async (type) => {
+      (db.shop.findUnique as jest.Mock).mockResolvedValue({ ...shop, type });
+
+      await expect(
+        createPayment({ ...form, proprietor: false, receiptImageUrl: "" })
+      ).rejects.toThrow(errorMSG.monthlyBucketUnavailable);
+      await expect(
+        createPaymentFromBankRow({
+          ...form,
+          proprietor: false,
+          bankTransactionId: "bank-1",
+        })
+      ).rejects.toThrow(errorMSG.monthlyBucketUnavailable);
+      expect(db.payment.create).not.toHaveBeenCalled();
+      expect(db.$transaction).not.toHaveBeenCalled();
+    }
+  );
+
+  it("still takes a مالکانه payment on a parking unit", async () => {
+    (db.shop.findUnique as jest.Mock).mockResolvedValue({ ...shop, type: "PARKING" });
+
+    await createPayment({ ...form, proprietor: true, receiptImageUrl: "" });
+
+    expect((db.payment.create as jest.Mock).mock.calls[0][0].data).toMatchObject({
+      proprietor: true,
+      amount: 2_500_000,
+    });
+  });
+
+  it("still takes a monthly payment on a store", async () => {
+    (db.shop.findUnique as jest.Mock).mockResolvedValue(shop);
+
+    await createPayment({ ...form, proprietor: false, receiptImageUrl: "" });
+
+    expect(db.payment.create).toHaveBeenCalledTimes(1);
   });
 });

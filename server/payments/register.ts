@@ -12,6 +12,7 @@ import {
 import { toInt4Amount } from "@/utils/bankAmount";
 import { claimBankTransaction } from "@/utils/bankRegistration";
 import { errorMSG, successMSG } from "@/utils/messages";
+import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { BankTransaction, PaymentType, Prisma } from "@prisma/client";
 import { parseOrThrow } from "@/server/validation";
 import { resolveShopPersonAtDate } from "./occupant";
@@ -44,8 +45,14 @@ function paymentTitle(type: string): string {
   return PAYMENT_TYPE_TITLES[type as PaymentType] || "روش پرداخت نامعلوم";
 }
 
-/** The person and shop a manually entered payment names, or throw. */
-async function loadPersonAndShop(personId: string, shopId: string) {
+/** The person and shop a manually entered payment names, or throw. Also
+ *  refuses a monthly payment on a unit with no monthly list, where it would
+ *  drop out of every balance — the same rule movePaymentBucket enforces. */
+async function loadPersonAndShop(
+  personId: string,
+  shopId: string,
+  proprietor: boolean
+) {
   const [user, shop] = await Promise.all([
     db.person.findUnique({ where: { id: personId } }),
     db.shop.findUnique({ where: { id: shopId } }),
@@ -57,6 +64,10 @@ async function loadPersonAndShop(personId: string, shopId: string) {
 
   if (!shop) {
     throw new Error(errorMSG.shopNotFound);
+  }
+
+  if (!proprietor && !hasMonthlyBucket(shop.type)) {
+    throw new Error(errorMSG.monthlyBucketUnavailable);
   }
 
   return { user, shop };
@@ -75,7 +86,11 @@ export async function createPayment(data: AddPaymentByInfoData) {
     type,
   } = parseOrThrow(addPaymentByInfoSchema, data);
 
-  const { user, shop } = await loadPersonAndShop(personId, shopId);
+  const { user, shop } = await loadPersonAndShop(
+    personId,
+    shopId,
+    proprietor
+  );
 
   if (amount <= 0) {
     throw new Error(errorMSG.invalidAmount);
@@ -117,7 +132,11 @@ export async function createPaymentFromBankRow(data: addPaymentByBankIdData) {
     bankTransactionId,
   } = parseOrThrow(addPaymentByBankIdSchema, data);
 
-  const { user, shop } = await loadPersonAndShop(personId, shopId);
+  const { user, shop } = await loadPersonAndShop(
+    personId,
+    shopId,
+    proprietor
+  );
 
   if (amount <= 0) {
     throw new Error(errorMSG.invalidAmount);
