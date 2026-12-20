@@ -7,7 +7,7 @@ import { Person } from "@prisma/client";
 import {
   recomputeShopMonthlyCharges,
   OperationChargeDiff,
-} from "@/app/api/actions/charge/recalcCharges";
+} from "@/server/charges/recalc";
 import {
   applyHistoryDateChange,
   UpdateHistoryData,

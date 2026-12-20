@@ -5,7 +5,7 @@ import {
   allocateByDays,
   segmentWindowBySpans,
   toBillingDay,
-} from "./utils";
+} from "./proration";
 
 /**
  * Recalculation of monthly service charges (proprietor:false, forRent:false)

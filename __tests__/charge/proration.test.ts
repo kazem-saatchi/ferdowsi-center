@@ -5,7 +5,7 @@ import {
   prorateWindow,
   segmentWindowBySpans,
   toBillingDay,
-} from "@/app/api/actions/charge/utils";
+} from "@/server/charges/proration";
 import { addDays } from "date-fns";
 
 jest.mock("@/lib/db", () => ({

@@ -20,7 +20,7 @@ import {
   usePreviewHistoryDateChange,
 } from "@/tanstack/mutation/historyMutation";
 import type { UpdateHistoryData } from "@/app/api/actions/history/updateHistory";
-import type { OperationChargeDiff } from "@/app/api/actions/charge/recalcCharges";
+import type { OperationChargeDiff } from "@/server/charges/recalc";
 import { toast } from "sonner";
 
 interface UpdateHistoryModalProps {

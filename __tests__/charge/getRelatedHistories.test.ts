@@ -1,7 +1,7 @@
 import {
   getRelatedHistories,
   isRentBillableHistory,
-} from "@/app/api/actions/charge/utils";
+} from "@/server/charges/histories";
 import { db } from "@/lib/db";
 import { HistoryType, ShopType } from "@prisma/client";
 

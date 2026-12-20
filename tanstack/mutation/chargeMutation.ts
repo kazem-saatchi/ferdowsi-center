@@ -16,7 +16,8 @@ import {
 } from "@/schema/chargeSchema";
 import addRentToAllKiosks from "@/app/api/actions/charge/addRentAllKiosks";
 import addChargeByAmountToShopList from "@/app/api/actions/charge/addChargeByAmountToShopList";
-import updateChargeUserAction, { UpdateChargeUserProps } from "@/app/api/actions/charge/updateChargeUser";
+import updateChargeUserAction from "@/app/api/actions/charge/updateChargeUser";
+import type { UpdateChargeUserProps } from "@/server/charges/reassign";
 import { successMSG } from "@/utils/messages";
 
 //------------------CHARGE--------------------

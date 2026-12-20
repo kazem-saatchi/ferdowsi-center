@@ -1,5 +1,5 @@
 import { Charge, Payment, ShopHistory, Prisma } from "@prisma/client";
-import { recomputeShopMonthlyCharges } from "@/app/api/actions/charge/recalcCharges";
+import { recomputeShopMonthlyCharges } from "@/server/charges/recalc";
 
 const SHOP_ID = "shop-804";
 const OWNER = { id: "owner-1", name: "محمد صفری" };
