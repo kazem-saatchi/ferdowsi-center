@@ -1,11 +1,10 @@
-import addBankDataFromFile from "@/app/api/actions/import/addBankData";
 import addKioskAction from "@/app/api/actions/import/addKioskFromFile";
 import addNetBankDataFromFile from "@/app/api/actions/import/addNetBankData";
 import addPersonsShops from "@/app/api/actions/import/addPersonsShopsFromFile";
 import addProprietorChargeFromFile from "@/app/api/actions/import/addProprietorChargeFromFile";
 import type { AddKioskResponse, AddPersonsShopsResponse } from "@/server/imports/initialData";
 import type { AddProprietorChargeResponse } from "@/server/imports/proprietorCharges";
-import { BankTransactionData, NetBankTransactionData } from "@/components/upload-file/readFile";
+import { NetBankTransactionData } from "@/components/upload-file/readFile";
 import { AddKioskData, AddPersonsShopsData, AddProprietorChargeData } from "@/schema/importSchema";
 import { ActionResponse } from "@/utils/handleServerAction";
 import { AccountType } from "@prisma/client";
@@ -59,24 +58,6 @@ export function useAddPersonsShops() {
     });
   }
 
-  // Add Bank Data
-  export function useAddBankDataFromFile() {
-    const queryClient = useQueryClient();
-    return useMutation({
-      mutationFn: async (params: {
-        accountType: AccountType;
-        bankAccountNumber: string;
-        data: BankTransactionData[];
-      }) => {
-        return await addBankDataFromFile(
-          params.accountType,
-          params.bankAccountNumber,
-          params.data
-        );
-      },
-    });
-  }
-  
   export function useAddNetBankDataFromFile() {
     const queryClient = useQueryClient();
     return useMutation({

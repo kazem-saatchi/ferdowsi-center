@@ -1,18 +1,18 @@
-// Bank statement imports: the original statement format and the internet-bank
-// export. Called by the actions in app/api/actions/import, which add the
-// session and role check. Each call handles one chunk of the file.
+// The bank statement import (the internet-bank export). Called by the action in
+// app/api/actions/import, which adds the session and role check. Each call
+// handles one chunk of the file.
+//
+// There used to be a second importer for the original statement format. It
+// wrote rows without rowHash, so the same period imported through both would
+// have doubled the income; it was removed.
 
-import type {
-  BankTransactionData,
-  NetBankTransactionData,
-} from "@/components/upload-file/readFile";
+import type { NetBankTransactionData } from "@/components/upload-file/readFile";
 import { db } from "@/lib/db";
 import { bankRowHash } from "@/utils/bankRowHash";
 import { AccountType, Prisma, TransactionType } from "@prisma/client";
 
-/** The figures both statement formats share. */
 type StatementRow = Pick<
-  BankTransactionData,
+  NetBankTransactionData,
   "inputAmount" | "outputAmount" | "description"
 >;
 
@@ -42,85 +42,6 @@ function requireAccountNumber(bankAccountNumber: string) {
   if (bankAccountNumber === "") {
     throw new Error("شماره حساب بانک الزامی هست");
   }
-}
-
-//------------------------------------------------------------------------------
-// The original statement format.
-
-export interface BankImportResult {
-  message: string;
-  addedShops: number;
-  failedShops: number;
-  processed: number;
-}
-
-export async function importBankStatement(
-  accountType: AccountType,
-  bankAccountNumber: string,
-  data: BankTransactionData[]
-): Promise<BankImportResult> {
-  requireAccountNumber(bankAccountNumber);
-
-  let addedShops = 0;
-  let failedShops = 0;
-
-  for (const row of data) {
-    await db.$transaction(
-      async (prisma) => {
-        try {
-          const { amount, type } = amountAndType(row);
-          // Only money coming in is a card transfer to a shop.
-          const cards =
-            row.inputAmount > 0
-              ? cardPair(row.description)
-              : { senderAccount: null, recieverAccount: null };
-
-          const bankRow = await prisma.bankTransaction.findFirst({
-            where: {
-              bankReferenceId: row.transactionId,
-              amount,
-              balance: row.balanceAmount,
-            },
-          });
-
-          if (bankRow) {
-            failedShops++;
-            console.error("Failed to add row:", row.transactionId);
-            return; // Skip to next row
-          }
-
-          await prisma.bankTransaction.create({
-            data: {
-              date: new Date(row.date).toISOString(),
-              description: row.description,
-              bankReferenceId: row.transactionId,
-              balance: row.balanceAmount,
-              amount,
-              type,
-              registered: false,
-              ...cards,
-              branch: row.branch,
-              bankAccountNumber,
-              accountType,
-            },
-          });
-
-          addedShops++;
-        } catch (error) {
-          failedShops++;
-          console.error("Failed to add row:", row.transactionId, error);
-        }
-      },
-      { timeout: 60_000 } // Increases timeout to 60 seconds
-    );
-  }
-
-  return {
-    addedShops,
-    failedShops,
-    processed: data.length,
-    message: `Chunk processed: ${addedShops} added, ${failedShops} failed out of ${data.length}.`,
-  };
 }
 
 //------------------------------------------------------------------------------

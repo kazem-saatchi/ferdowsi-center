@@ -1,4 +1,4 @@
-import { importBankStatement, importNetBankStatement } from "@/server/imports/bank";
+import { importNetBankStatement } from "@/server/imports/bank";
 import { importProprietorCharges } from "@/server/imports/proprietorCharges";
 import { importKiosks, importPersonsAndShops } from "@/server/imports/initialData";
 import { db } from "@/lib/db";
@@ -50,51 +50,28 @@ const statementRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("importBankStatement (original format)", () => {
-  it("reads income, its two cards, and skips a row already held", async () => {
-    tx.bankTransaction.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: "held" })
-      .mockResolvedValueOnce(null);
-
-    const result = await importBankStatement("MONTHLY" as never, "0101", [
-      statementRow(),
-      statementRow({ transactionId: "dup" }),
-      statementRow({ inputAmount: 0, outputAmount: 400_000 }),
-    ] as never);
-
-    expect(result).toEqual({
-      addedShops: 2,
-      failedShops: 1,
-      processed: 3,
-      message: "Chunk processed: 2 added, 1 failed out of 3.",
-    });
-    expect(tx.bankTransaction.create.mock.calls[0][0].data).toMatchObject({
-      amount: 2_500_000,
-      type: "INCOME",
-      senderAccount: CARD_A,
-      recieverAccount: CARD_B,
-      bankAccountNumber: "0101",
-    });
-    // Money going out names no shop card, even when the text has two.
-    expect(tx.bankTransaction.create.mock.calls[1][0].data).toMatchObject({
-      amount: 400_000,
-      type: "PAYMENT",
-      senderAccount: null,
-      recieverAccount: null,
-    });
-  });
-
-  it("requires the account number", async () => {
-    await expect(importBankStatement("MONTHLY" as never, "", [])).rejects.toThrow(
-      "شماره حساب بانک الزامی هست"
-    );
-  });
-});
-
 describe("importNetBankStatement", () => {
   const netRow = (over: Record<string, unknown> = {}) =>
     statementRow({ bankRecieptId: "R1", chequeNumber: null, ...over });
+
+  it("requires the account number", async () => {
+    await expect(importNetBankStatement("MONTHLY" as never, "", [])).rejects.toThrow(
+      "شماره حساب بانک الزامی هست"
+    );
+  });
+
+  it("reads money going out as a payment", async () => {
+    (db.bankTransaction.createMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+    await importNetBankStatement("MONTHLY" as never, "0101", [
+      netRow({ inputAmount: 0, outputAmount: 400_000 }),
+    ] as never);
+
+    expect((db.bankTransaction.createMany as jest.Mock).mock.calls[0][0].data[0]).toMatchObject({
+      amount: 400_000,
+      type: "PAYMENT",
+    });
+  });
 
   it("writes the chunk in one call and counts the rest as already held", async () => {
     (db.bankTransaction.createMany as jest.Mock).mockResolvedValue({ count: 1 });

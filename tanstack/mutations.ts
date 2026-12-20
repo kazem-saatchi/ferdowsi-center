@@ -61,8 +61,6 @@ import updateUserPassword from "@/app/api/actions/user/updatePersonPassword";
 import type { AddPersonsShopsResponse } from "@/server/imports/initialData";
 import addKioskAction from "@/app/api/actions/import/addKioskFromFile";
 import type { AddKioskResponse } from "@/server/imports/initialData";
-import addBankDataFromFile from "@/app/api/actions/import/addBankData";
-import type { BankImportResult as AddBankDataResponse } from "@/server/imports/bank";
 import {
   BankTransactionData,
   NetBankTransactionData,

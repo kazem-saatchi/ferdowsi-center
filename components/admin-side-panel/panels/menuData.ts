@@ -398,13 +398,6 @@ export const adminMenuData: AdminMenuCollection = {
         icon: CircleDollarSign,
         write: true,
       },
-      {
-        id: 5,
-        name: "ثبت اطلاعات بانک با فایل اکسل",
-        href: "/import-bank-data",
-        icon: FileText,
-        write: true,
-      },
     ],
   },
   bank: {
