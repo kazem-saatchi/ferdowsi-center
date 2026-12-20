@@ -19,7 +19,7 @@ import {
   useUpdateShopHistory,
   usePreviewHistoryDateChange,
 } from "@/tanstack/mutation/historyMutation";
-import type { UpdateHistoryData } from "@/app/api/actions/history/updateHistory";
+import type { UpdateHistoryData } from "@/server/history/dateChange";
 import type {
   OperationChargeDiff,
   UnbilledRentWindow,

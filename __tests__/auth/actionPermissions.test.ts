@@ -30,9 +30,6 @@ const SELF_SERVICE_WRITES = new Set([
   "user/updatePersonPassword.tsx",
 ]);
 
-/** Helper modules that write to the database on the caller's behalf. */
-const WRITING_HELPERS = /from "[^"]*\/(applyHistoryDateChange)"/;
-
 const DB_WRITE =
   /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/;
 
@@ -77,7 +74,6 @@ function serverModuleWrites(file: string, seen = new Set<string>()): boolean {
 function writes(src: string): boolean {
   return (
     DB_WRITE.test(src) ||
-    WRITING_HELPERS.test(src) ||
     importedServerModules(src).some((file) => serverModuleWrites(file))
   );
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UpdateHistoryData } from "@/app/api/actions/history/updateHistory";
+import type { UpdateHistoryData } from "@/server/history/dateChange";
 import updateHistoryAction from "@/app/api/actions/history/updateHistory";
 import previewHistoryDateChangeAction from "@/app/api/actions/history/previewHistoryDateChange";
 

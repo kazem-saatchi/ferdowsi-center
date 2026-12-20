@@ -1,8 +1,15 @@
-// Not a "use server" module: applyHistoryDateChange takes a Prisma
-// transaction client, so it must only ever be called from other server code.
-// Exported from updateHistory.ts it was also a browser-callable endpoint.
+// Moving a start or end date of a ShopHistory row, and re-splitting the
+// charges that date change affects. Called by the actions in
+// app/api/actions/history, which add the session and role check.
 
-import { errorMSG } from "@/utils/messages";
+import { db } from "@/lib/db";
+import {
+  OperationChargeDiff,
+  recomputeShopCharges,
+  ShopChargeRecalc,
+  UnbilledRentWindow,
+} from "@/server/charges/recalc";
+import { errorMSG, successMSG } from "@/utils/messages";
 import { Prisma, HistoryType } from "@prisma/client";
 
 /** The two dates a moved occupancy boundary lies between, in either order. */
@@ -144,5 +151,94 @@ export async function applyHistoryDateChange(
       history.type === HistoryType.Ownership
         ? null
         : { from: oldEdge, to: newDate },
+  };
+}
+
+/** Applies the date change and re-splits the shop's charges, in `tx`. With
+ *  `apply: false` the charges are only compared, not rewritten. */
+async function changeDateAndRecompute(
+  tx: Prisma.TransactionClient,
+  data: UpdateHistoryData,
+  apply: boolean
+): Promise<ShopChargeRecalc> {
+  const { shopId, occupancyChange } = await applyHistoryDateChange(tx, data);
+  return recomputeShopCharges(tx, shopId, {
+    apply,
+    changedDays: occupancyChange,
+  });
+}
+
+export interface PreviewHistoryDateChangeResponse {
+  success: boolean;
+  message: string;
+  diffs: OperationChargeDiff[];
+  unbilledRent: UnbilledRentWindow[];
+}
+
+// Sentinel used to roll back the preview transaction after computing the diff.
+class PreviewRollback {
+  constructor(public recalc: ShopChargeRecalc) {}
+}
+
+/**
+ * Computes what would happen to a shop's monthly charges and rent if a history
+ * date were changed — WITHOUT persisting anything. It runs the exact same
+ * apply + recompute code path as the real commit inside a transaction, then
+ * throws a sentinel to roll it back. This guarantees the preview can never
+ * diverge from what the commit actually does.
+ */
+export async function previewHistoryDateChange(
+  data: UpdateHistoryData
+): Promise<PreviewHistoryDateChangeResponse> {
+  let recalc: ShopChargeRecalc = { diffs: [], unbilledRent: [] };
+
+  try {
+    await db.$transaction(async (tx) => {
+      throw new PreviewRollback(await changeDateAndRecompute(tx, data, false));
+    });
+  } catch (error) {
+    if (error instanceof PreviewRollback) {
+      recalc = error.recalc;
+    } else {
+      // Real validation / DB error — let handleServerAction report it.
+      throw error;
+    }
+  }
+
+  return {
+    success: true,
+    message: successMSG.actionSucceeded,
+    diffs: recalc.diffs,
+    unbilledRent: recalc.unbilledRent,
+  };
+}
+
+export interface UpdateHistoryResponse {
+  success: boolean;
+  message: string;
+  recalculated?: OperationChargeDiff[];
+  noOccupantWindows?: boolean;
+  /** Rent runs the unit now has renter days in but was never billed for. */
+  unbilledRent?: UnbilledRentWindow[];
+}
+
+/** Commits the date change and the re-split charges in one transaction. */
+export async function updateHistoryDate(
+  data: UpdateHistoryData
+): Promise<UpdateHistoryResponse> {
+  const { diffs: recalculated, unbilledRent } = await db.$transaction((tx) =>
+    changeDateAndRecompute(tx, data, true)
+  );
+
+  const noOccupantWindows = recalculated.some((op) => op.noOccupantInWindow);
+
+  return {
+    success: true,
+    message: noOccupantWindows
+      ? successMSG.historyUpdatedChargesKept
+      : successMSG.historyUpdated,
+    recalculated,
+    noOccupantWindows,
+    unbilledRent,
   };
 }
