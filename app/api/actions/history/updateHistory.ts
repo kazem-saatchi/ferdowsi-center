@@ -5,8 +5,9 @@ import { adminWriteAction } from "@/utils/handleServerAction";
 import { successMSG } from "@/utils/messages";
 import { Person } from "@prisma/client";
 import {
-  recomputeShopMonthlyCharges,
+  recomputeShopCharges,
   OperationChargeDiff,
+  UnbilledRentWindow,
 } from "@/server/charges/recalc";
 import {
   applyHistoryDateChange,
@@ -20,16 +21,26 @@ export interface UpdateHistoryResponse {
   message: string;
   recalculated?: OperationChargeDiff[];
   noOccupantWindows?: boolean;
+  /** Rent runs the unit now has renter days in but was never billed for. */
+  unbilledRent?: UnbilledRentWindow[];
 }
 
 async function updateHistory(
   data: UpdateHistoryData,
   user: Person
 ): Promise<UpdateHistoryResponse> {
-  const recalculated = await db.$transaction(async (tx) => {
-    const { shopId } = await applyHistoryDateChange(tx, data);
-    return recomputeShopMonthlyCharges(tx, shopId, { apply: true });
-  });
+  const { diffs: recalculated, unbilledRent } = await db.$transaction(
+    async (tx) => {
+      const { shopId, occupancyChange } = await applyHistoryDateChange(
+        tx,
+        data
+      );
+      return recomputeShopCharges(tx, shopId, {
+        apply: true,
+        changedDays: occupancyChange,
+      });
+    }
+  );
 
   const noOccupantWindows = recalculated.some((op) => op.noOccupantInWindow);
 
@@ -40,6 +51,7 @@ async function updateHistory(
       : successMSG.historyUpdated,
     recalculated,
     noOccupantWindows,
+    unbilledRent,
   };
 }
 

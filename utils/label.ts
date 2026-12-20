@@ -273,7 +273,7 @@ export const labels = {
   loadingChargeChanges: "در حال محاسبه...",
   chargeRecalcTitle: "بازمحاسبه شارژ",
   noChargeImpact: "این تغییر تاریخ تأثیری بر شارژهای ثبت‌شده ندارد.",
-  chargeRecalcNotice: "با تغییر این تاریخ، شارژ افراد زیر بازتقسیم می‌شود:",
+  chargeRecalcNotice: "با تغییر این تاریخ، شارژ و اجارهٔ افراد زیر بازتقسیم می‌شود:",
   chargePeriod: "دوره",
   daysColumn: "روز",
   oldValue: "مقدار فعلی",
@@ -284,6 +284,11 @@ export const labels = {
   paymentConflictTitle: "توجه: پرداخت‌ها جابه‌جا نمی‌شوند",
   paymentConflictNotice:
     "شارژ افراد مشخص‌شده کاهش می‌یابد، اما مبلغی که قبلاً در این دوره پرداخت کرده‌اند روی نام خودشان می‌ماند. برای اصلاح، پرداخت مربوطه را دستی به فرد جدید منتقل کنید.",
+
+  rentLedgerBadge: "اجاره",
+  unbilledRentTitle: "توجه: اجارهٔ این ماه‌ها ثبت نشده است",
+  unbilledRentNotice:
+    "با این تاریخ، مستاجر در ماه‌های زیر روز اجاره دارد، اما برای این واحد در آن ماه‌ها اجاره‌ای صادر نشده بود. این اجاره خودکار ثبت نمی‌شود؛ در صورت نیاز آن را دستی ثبت کنید.",
 
   noOccupantWindowTitle: "توجه: شارژ این دوره‌ها بازتقسیم نشد",
   noOccupantWindowNotice:

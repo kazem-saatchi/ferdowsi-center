@@ -20,7 +20,10 @@ import {
   usePreviewHistoryDateChange,
 } from "@/tanstack/mutation/historyMutation";
 import type { UpdateHistoryData } from "@/app/api/actions/history/updateHistory";
-import type { OperationChargeDiff } from "@/server/charges/recalc";
+import type {
+  OperationChargeDiff,
+  UnbilledRentWindow,
+} from "@/server/charges/recalc";
 import { toast } from "sonner";
 
 interface UpdateHistoryModalProps {
@@ -42,6 +45,7 @@ export function UpdateHistoryModal({
   const [previewData, setPreviewData] = useState<OperationChargeDiff[] | null>(
     null
   );
+  const [unbilledRent, setUnbilledRent] = useState<UnbilledRentWindow[]>([]);
 
   const updateMutation = useUpdateShopHistory();
   const previewMutation = usePreviewHistoryDateChange();
@@ -86,6 +90,7 @@ export function UpdateHistoryModal({
     const res = await previewMutation.mutateAsync(updateData);
     if (res.success && res.data?.success) {
       setPreviewData(res.data.diffs);
+      setUnbilledRent(res.data.unbilledRent);
     } else {
       toast.error(res.data?.message || res.message);
     }
@@ -187,7 +192,7 @@ export function UpdateHistoryModal({
           {/* Charge recalculation preview */}
           {showingPreview && (
             <div className="space-y-4">
-              {previewData.length === 0 ? (
+              {previewData.length === 0 && unbilledRent.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {labels.noChargeImpact}
                 </p>
@@ -206,6 +211,26 @@ export function UpdateHistoryModal({
                       </p>
                     </div>
                   )}
+                  {unbilledRent.length > 0 && (
+                    <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 space-y-1">
+                      <div className="text-sm font-medium text-amber-700 dark:text-amber-500">
+                        {labels.unbilledRentTitle}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {labels.unbilledRentNotice}
+                      </p>
+                      <ul className="text-xs space-y-0.5">
+                        {unbilledRent.map((window) => (
+                          <li key={`${window.operationId}-${window.personName}`}>
+                            {window.operationName} — {window.personName}:{" "}
+                            {formatNumber(window.days)} {labels.daysColumn} (
+                            {formatJalaliDate(window.windowStart)} -{" "}
+                            {formatJalaliDate(window.windowEnd)})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {previewData.some((op) => op.hasPaymentConflict) && (
                     <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 space-y-1">
                       <div className="text-sm font-medium text-amber-700 dark:text-amber-500">
@@ -218,11 +243,16 @@ export function UpdateHistoryModal({
                   )}
                   {previewData.map((op) => (
                     <div
-                      key={op.operationId}
+                      key={`${op.ledger}-${op.operationId}`}
                       className="rounded-md border p-3 space-y-2"
                     >
                       <div className="text-sm font-medium">
                         {op.operationName}
+                        {op.ledger === "rent" && (
+                          <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                            {labels.rentLedgerBadge}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {labels.chargePeriod}:{" "}

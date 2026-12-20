@@ -5,6 +5,12 @@
 import { errorMSG } from "@/utils/messages";
 import { Prisma, HistoryType } from "@prisma/client";
 
+/** The two dates a moved occupancy boundary lies between, in either order. */
+export interface OccupancyChange {
+  from: Date;
+  to: Date;
+}
+
 export interface UpdateHistoryData {
   id: string;
   shopId: string;
@@ -18,12 +24,14 @@ export interface UpdateHistoryData {
  * "twin" row that shares the boundary) inside the given transaction.
  *
  * Throws on any validation failure so the surrounding transaction rolls back.
- * Returns the shopId whose charges may need recalculation.
+ * Returns the shopId whose charges may need recalculation, and — for an
+ * occupancy edit — the days whose occupant changed: between the boundary's old
+ * and new date. An Ownership edit moves no occupancy, so it returns null.
  */
 export async function applyHistoryDateChange(
   tx: Prisma.TransactionClient,
   data: UpdateHistoryData
-): Promise<{ shopId: string }> {
+): Promise<{ shopId: string; occupancyChange: OccupancyChange | null }> {
   const { id, shopId, personId, date, type } = data;
 
   const newDate = new Date(date);
@@ -127,5 +135,14 @@ export async function applyHistoryDateChange(
     },
   });
 
-  return { shopId: history.shopId };
+  const oldEdge =
+    type === "startDate" ? history.startDate : (history.endDate as Date);
+
+  return {
+    shopId: history.shopId,
+    occupancyChange:
+      history.type === HistoryType.Ownership
+        ? null
+        : { from: oldEdge, to: newDate },
+  };
 }
