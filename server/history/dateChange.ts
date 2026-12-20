@@ -9,7 +9,7 @@ import {
   ShopChargeRecalc,
   UnbilledRentWindow,
 } from "@/server/charges/recalc";
-import { toBillingDay } from "@/server/charges/proration";
+import { billingDayOf } from "@/server/charges/proration";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { Prisma, HistoryType } from "@prisma/client";
 
@@ -19,10 +19,7 @@ export interface OccupancyChange {
   to: Date;
 }
 
-/** Compares two dates by the Tehran calendar day they fall on, the way billing
- *  counts them. The date picker sends whatever time of day it holds, so two
- *  instants hours apart can be the same day. */
-const dayOf = (date: Date) => toBillingDay(date).getTime();
+const dayOf = billingDayOf;
 
 export interface UpdateHistoryData {
   id: string;

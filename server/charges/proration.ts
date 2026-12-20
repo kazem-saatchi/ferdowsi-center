@@ -47,6 +47,11 @@ const billingDayFormat = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
  * The Tehran calendar day `date` falls on, as UTC midnight of that date.
  * Idempotent: a value it returned maps back to itself.
  */
+/** The Tehran calendar day a date falls on, as a number to compare. Dates from
+ *  the date picker carry whatever time of day it held, so two instants hours
+ *  apart can be the same day; compare days, not instants. */
+export const billingDayOf = (date: Date): number => toBillingDay(date).getTime();
+
 export function toBillingDay(date: Date): Date {
   const parts = billingDayFormat.formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) =>

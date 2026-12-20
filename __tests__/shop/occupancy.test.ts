@@ -245,6 +245,33 @@ describe("changeShopStatus", () => {
   });
 });
 
+describe("every period keeps at least one day", () => {
+  const sameDay = "2025-06-01T00:00:00.000Z";
+  // Later than the period's start, but still 1 June in Tehran: the date
+  // picker sends whatever time of day it holds.
+  const sameTehranDay = "2025-06-01T10:00:00.000Z";
+  const startsOn = (type: string) => ({ [type]: { id: "h", type, startDate: d("2025-06-01") } });
+
+  it.each([
+    ["an owner change", () => changeShopOwner({ shopId: "s1", ownerId: "o2", startDate: sameDay }), { ...startsOn("Ownership"), ActiveByRenter: { id: "h2", type: "ActiveByRenter", startDate: d("2024-01-01") } }],
+    ["an owner change into the owner's period", () => changeShopOwner({ shopId: "s1", ownerId: "o2", startDate: sameTehranDay }), { Ownership: { id: "h0", type: "Ownership", startDate: d("2024-01-01") }, ...startsOn("ActiveByOwner") }],
+    ["a renter change", () => changeShopRenter({ shopId: "s1", renterId: "r2", startDate: sameDay }), startsOn("ActiveByRenter")],
+    ["renting an owner-occupied unit", () => changeShopRenter({ shopId: "s1", renterId: "r2", startDate: sameTehranDay }), startsOn("ActiveByOwner")],
+    ["ending a rental", () => endShopRental({ shopId: "s1", renterId: "r1", endDate: sameDay }), startsOn("ActiveByRenter")],
+    ["a status change", () => changeShopStatus({ shopId: "s1", newStatus: "ACTIVATE", date: sameTehranDay }), startsOn("InActive")],
+  ])("refuses %s on the day the closed period started", async (_label, run, rows) => {
+    open = rows as typeof open;
+    await expect(run()).rejects.toThrow(errorMSG.invalidEndDate);
+    expect(writes()).toEqual([]);
+  });
+
+  it("still takes the next day", async () => {
+    open = startsOn("ActiveByRenter");
+    await endShopRental({ shopId: "s1", renterId: "r1", endDate: "2025-06-02T00:00:00.000Z" });
+    expect(writes()).toHaveLength(3);
+  });
+});
+
 describe("createShop / updateShopInfo / findShopById", () => {
   const shopData = {
     plaque: 101, area: 20, floor: 1, type: "STORE",

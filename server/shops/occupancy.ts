@@ -14,6 +14,7 @@ import {
   updateShopStatusSchema,
   UpdateShopStatusData,
 } from "@/schema/shopSchema";
+import { billingDayOf } from "@/server/charges/proration";
 import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { HistoryType } from "@prisma/client";
@@ -31,6 +32,19 @@ const findOpenHistory = (shopId: string, types: HistoryType | HistoryType[]) =>
       endDate: null,
     },
   });
+
+/**
+ * Refuses a change dated on or before the start of `period`, which the change
+ * closes at `date`. Every period must keep at least one day: one with none sits
+ * on both its neighbours' boundary, and a later edit there can pick it instead
+ * of the real neighbour. Compared by Tehran calendar day, the way billing
+ * counts days.
+ */
+function assertKeepsADay(period: { startDate: Date }, date: Date) {
+  if (billingDayOf(date) <= billingDayOf(new Date(period.startDate))) {
+    throw new Error(errorMSG.invalidEndDate);
+  }
+}
 
 //------------------------------------------------------------------------------
 
@@ -67,19 +81,14 @@ export async function changeShopOwner(
   }
 
   const newStartDate = new Date(input.startDate);
-  if (newStartDate < new Date(currentOwnershipHistory.startDate)) {
-    throw new Error(errorMSG.invalidEndDate);
-  }
+  assertKeepsADay(currentOwnershipHistory, newStartDate);
 
   // An owner-occupied or inactive period is closed at newStartDate below, so
   // it must have started by then — the same guard the renter change has. A
   // rental is left alone and needs none. Without it, an owner change dated
   // before a renter left closed the owner's period before it began.
-  if (
-    activeHistory.type !== "ActiveByRenter" &&
-    newStartDate < new Date(activeHistory.startDate)
-  ) {
-    throw new Error(errorMSG.invalidEndDate);
+  if (activeHistory.type !== "ActiveByRenter") {
+    assertKeepsADay(activeHistory, newStartDate);
   }
 
   await db.$transaction(async (prisma) => {
@@ -165,22 +174,16 @@ export async function changeShopRenter(
   }
 
   const currentRentalHistory = await findOpenHistory(shopId, "ActiveByRenter");
-  if (
-    currentRentalHistory &&
-    newStartDate < new Date(currentRentalHistory.startDate)
-  ) {
-    throw new Error(errorMSG.invalidEndDate);
+  if (currentRentalHistory) {
+    assertKeepsADay(currentRentalHistory, newStartDate);
   }
 
   // The open owner period is closed at newStartDate below. Backdating past its
   // own start would give it a negative length, which then breaks every
   // day-based charge split built on top of it.
   const currentOwnerHistory = await findOpenHistory(shopId, "ActiveByOwner");
-  if (
-    currentOwnerHistory &&
-    newStartDate < new Date(currentOwnerHistory.startDate)
-  ) {
-    throw new Error(errorMSG.invalidEndDate);
+  if (currentOwnerHistory) {
+    assertKeepsADay(currentOwnerHistory, newStartDate);
   }
 
   // Monthly charges already generated for days the new renter now covers.
@@ -260,9 +263,7 @@ export async function endShopRental(
   }
 
   const endDate = new Date(input.endDate);
-  if (endDate < new Date(currentRentalHistory.startDate)) {
-    throw new Error(errorMSG.invalidEndDate);
-  }
+  assertKeepsADay(currentRentalHistory, endDate);
 
   await db.$transaction(async (prisma) => {
     await prisma.shop.update({
@@ -329,9 +330,7 @@ export async function changeShopStatus(
     throw new Error(errorMSG.incorrectStatus);
   }
 
-  if (newStartDate < new Date(currentStatusHistory.startDate)) {
-    throw new Error(errorMSG.invalidEndDate);
-  }
+  assertKeepsADay(currentStatusHistory, newStartDate);
 
   await db.$transaction(async (prisma) => {
     await prisma.shop.update({
