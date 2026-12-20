@@ -14,7 +14,11 @@ import {
   updateShopStatusSchema,
   UpdateShopStatusData,
 } from "@/schema/shopSchema";
-import { billingDayOf } from "@/server/charges/proration";
+import {
+  addBillingDays,
+  billingDayOf,
+  toBillingDay,
+} from "@/server/charges/proration";
 import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { HistoryType } from "@prisma/client";
@@ -189,14 +193,24 @@ export async function changeShopRenter(
   // Monthly charges already generated for days the new renter now covers.
   // These are NOT re-attributed here (that only happens on an explicit history
   // date edit, which shows a full preview first) — we just report them.
-  const chargeWarnings: RenterChargeWarning[] = await db.charge.findMany({
+  //
+  // A charge covers `daysCount` days from its date, so one that began before
+  // the new renter's start can still run past it: billed 1 Tir for the month,
+  // with a renter from 15 Tir, half of it is now the renter's. Those are
+  // reported too, not only charges dated on or after the start.
+  const startDay = billingDayOf(newStartDate);
+  const monthlyCharges = await db.charge.findMany({
     where: {
       shopId,
       proprietor: false,
       forRent: false,
-      date: { gte: newStartDate },
+      OR: [
+        { date: { gte: newStartDate } },
+        { date: { lt: newStartDate }, daysCount: { gt: 0 } },
+      ],
     },
     select: {
+      date: true,
       operationName: true,
       personName: true,
       amount: true,
@@ -204,6 +218,19 @@ export async function changeShopRenter(
     },
     orderBy: { date: "asc" },
   });
+  const chargeWarnings: RenterChargeWarning[] = monthlyCharges
+    .filter(
+      (charge) =>
+        charge.date >= newStartDate ||
+        addBillingDays(toBillingDay(charge.date), charge.daysCount).getTime() >
+          startDay
+    )
+    .map(({ operationName, personName, amount, daysCount }) => ({
+      operationName,
+      personName,
+      amount,
+      daysCount,
+    }));
 
   await db.$transaction(async (prisma) => {
     const updatedShop = await prisma.shop.update({

@@ -151,17 +151,42 @@ describe("changeShopRenter", () => {
       renterName: "نفر r2",
       chargeWarnings: [{ operationName: "شارژ تیر", personName: "مالک قدیم", amount: 500, daysCount: 31 }],
     });
-    expect(mock.charge.findMany.mock.calls[0][0].where).toEqual({
-      shopId: "s1",
-      proprietor: false,
-      forRent: false,
-      date: { gte: new Date(change.startDate) },
-    });
     expect(writes()).toEqual([
       ["shop.update", { where: { id: "s1" }, data: { renterId: "r2", renterName: "نفر r2" } }],
       ["history.update", { where: { id: "h-occ" }, data: { endDate: change.startDate, isActive: false } }],
       ["history.create", { data: { shopId: "s1", plaque: 101, personId: "r2", personName: "نفر r2", type: "ActiveByRenter", startDate: change.startDate, shopType: "STORE" } }],
     ]);
+  });
+
+  it("also reports a charge that began before the start but runs past it", async () => {
+    open = { ActiveByOwner: { id: "h-occ", type: "ActiveByOwner", startDate: d("2024-01-01") } };
+    const charges = [
+      // 1 Khordad, 31 days: ends before the renter's 15 Tir start.
+      { date: d("2025-05-22"), operationName: "شارژ خرداد", personName: "مالک", amount: 1, daysCount: 31 },
+      // 1 Tir, 31 days: half of it is now the renter's.
+      { date: d("2025-06-22"), operationName: "شارژ تیر", personName: "مالک", amount: 2, daysCount: 31 },
+      // An opening balance before the start covers no days.
+      { date: d("2025-06-01"), operationName: "بدهی قبلی", personName: "مالک", amount: 3, daysCount: 0 },
+      { date: d("2025-07-23"), operationName: "شارژ مرداد", personName: "مالک", amount: 4, daysCount: 31 },
+    ];
+    // Honour the query the way the database would.
+    mock.charge.findMany.mockImplementation(async ({ where }) =>
+      charges.filter((c) => {
+        const clauses = where.OR ?? [{ date: where.date }];
+        return clauses.some((w: { date: { gte?: Date; lt?: Date }; daysCount?: { gt: number } }) =>
+          (!w.date.gte || c.date >= w.date.gte) &&
+          (!w.date.lt || c.date < w.date.lt) &&
+          (!w.daysCount || c.daysCount > w.daysCount.gt)
+        );
+      })
+    );
+
+    const result = await changeShopRenter({ ...change, startDate: "2025-07-06T00:00:00.000Z" });
+
+    expect(result.chargeWarnings.map((w) => w.operationName)).toEqual(["شارژ تیر", "شارژ مرداد"]);
+    expect(result.chargeWarnings[0]).toEqual({
+      operationName: "شارژ تیر", personName: "مالک", amount: 2, daysCount: 31,
+    });
   });
 
   it("replaces a renter", async () => {
