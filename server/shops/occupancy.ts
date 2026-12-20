@@ -103,9 +103,7 @@ export async function changeShopOwner(
 
     const owner = { id: newOwner.id, name: ownerName };
 
-    await closeHistory(prisma, currentOwnershipHistory.id, newStartDate, {
-      deactivate: true,
-    });
+    await closeHistory(prisma, currentOwnershipHistory.id, newStartDate);
     await openHistory(prisma, updatedShop, owner, "Ownership", newStartDate);
 
     // An owner-occupied unit is now occupied by the new owner, and an
@@ -113,14 +111,10 @@ export async function changeShopOwner(
     // the owner, as taking a unit out of use writes them). A rented one keeps
     // its renter.
     if (activeHistory.type === "ActiveByOwner") {
-      await closeHistory(prisma, activeHistory.id, newStartDate, {
-        deactivate: false,
-      });
+      await closeHistory(prisma, activeHistory.id, newStartDate);
       await openHistory(prisma, updatedShop, owner, "ActiveByOwner", newStartDate);
     } else if (activeHistory.type === "InActive") {
-      await closeHistory(prisma, activeHistory.id, newStartDate, {
-        deactivate: true,
-      });
+      await closeHistory(prisma, activeHistory.id, newStartDate);
       await openHistory(prisma, updatedShop, owner, "InActive", newStartDate, {
         isActive: false,
       });
@@ -239,15 +233,11 @@ export async function changeShopRenter(
     });
 
     if (currentRentalHistory) {
-      await closeHistory(prisma, currentRentalHistory.id, newStartDate, {
-        deactivate: true,
-      });
+      await closeHistory(prisma, currentRentalHistory.id, newStartDate);
     }
 
     if (currentOwnerHistory) {
-      await closeHistory(prisma, currentOwnerHistory.id, newStartDate, {
-        deactivate: true,
-      });
+      await closeHistory(prisma, currentOwnerHistory.id, newStartDate);
     }
 
     if (newRenter && renterName) {
@@ -298,9 +288,7 @@ export async function endShopRental(
       data: { renterId: null, renterName: null },
     });
 
-    await closeHistory(prisma, currentRentalHistory.id, endDate, {
-      deactivate: true,
-    });
+    await closeHistory(prisma, currentRentalHistory.id, endDate);
 
     // The owner has the unit back from the day the rental ends.
     await openHistory(
@@ -369,9 +357,7 @@ export async function changeShopStatus(
       },
     });
 
-    await closeHistory(prisma, currentStatusHistory.id, newStartDate, {
-      deactivate: true,
-    });
+    await closeHistory(prisma, currentStatusHistory.id, newStartDate);
 
     // Always the owner's: a unit coming back into use is owner-occupied
     // until rented again.

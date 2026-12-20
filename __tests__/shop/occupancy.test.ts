@@ -84,7 +84,7 @@ describe("changeShopOwner", () => {
       ["shop.update", { where: { id: "s1" }, data: { ownerId: "o2", ownerName: "نفر o2" } }],
       ["history.update", { where: { id: "h-own" }, data: { endDate: change.startDate, isActive: false } }],
       ["history.create", { data: { shopId: "s1", plaque: 101, personId: "o2", personName: "نفر o2", type: "Ownership", startDate: change.startDate, shopType: "STORE" } }],
-      ["history.update", { where: { id: "h-occ" }, data: { endDate: change.startDate } }],
+      ["history.update", { where: { id: "h-occ" }, data: { endDate: change.startDate, isActive: false } }],
       ["history.create", { data: { shopId: "s1", plaque: 101, personId: "o2", personName: "نفر o2", type: "ActiveByOwner", startDate: change.startDate, shopType: "STORE" } }],
     ]);
   });

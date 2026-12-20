@@ -36,20 +36,16 @@ export function createStartingHistory(
   return tx.shopHistory.createMany({ data: entries });
 }
 
-/** Ends an open period at `date`. `deactivate` also clears its isActive flag,
- *  which the history table shows as the period's badge. */
+/** Ends an open period at `date` and clears its isActive flag, which the
+ *  history table shows as the period's badge. */
 export function closeHistory(
   tx: Prisma.TransactionClient,
   id: string,
-  date: Date,
-  { deactivate }: { deactivate: boolean }
+  date: Date
 ) {
   return tx.shopHistory.update({
     where: { id },
-    data: {
-      endDate: date.toISOString(),
-      ...(deactivate ? { isActive: false } : {}),
-    },
+    data: { endDate: date.toISOString(), isActive: false },
   });
 }
 
