@@ -1,116 +1,132 @@
 // The مالکانه charge import: one charge per row of the uploaded file. Called by
 // the action in app/api/actions/import, which adds the session and role check.
-// Each call handles one chunk of the file.
+// The page uploads the file in chunks; every chunk of one upload goes into one
+// operation.
 
 import { db } from "@/lib/db";
 import {
   AddProprietorChargeData,
   addProprietorChargeSchema,
 } from "@/schema/importSchema";
+import { Prisma } from "@prisma/client";
 
 export interface AddProprietorChargeResponse {
   message: string;
   addedShops: number; // added charges (name kept for useChunkedUpload compatibility)
   failedShops: number; // rows that failed
   processed: number;
+  /** The operation this upload's charges are in, once one exists. The page
+   *  sends it back with the next chunk so the whole file lands in one
+   *  operation, and can be undone as one. */
+  operationId?: string;
 }
 
-/** A مالکانه charge per row, on the unit's current owner, all under one
- *  operation for the chunk. */
+/**
+ * A مالکانه charge per row, on the unit's current owner.
+ *
+ * Each chunk used to create its own operation, so one file became a dozen or
+ * more operations — "شارژ مالکانه سال 1404" was 17 — and undoing an import meant
+ * deleting each one. A chunk whose rows all failed still left an empty
+ * operation behind. Now the first chunk that writes a charge creates the
+ * operation, later chunks of the same upload pass its id back in, and a chunk
+ * that writes nothing creates nothing.
+ */
 export async function importProprietorCharges(
-  data: AddProprietorChargeData[]
+  data: AddProprietorChargeData[],
+  operationId?: string
 ): Promise<AddProprietorChargeResponse> {
-  let added = 0;
+  const processed = data.length;
   let failed = 0;
-  const processedCount = data.length;
 
-  // Title/date are shared across the chunk (set once on the page).
-  const operationTitle = data[0]?.title || "ثبت شارژ مالکانه از فایل";
-  const operationDate = data[0]?.date || new Date().toISOString();
-
-  const operation = await db.operation.create({
-    data: {
-      date: operationDate,
-      title: operationTitle,
-    },
-  });
-
-  console.log(
-    `\n[proprietor-charge] ===== New chunk: ${data.length} rows =====`
-  );
-
+  const valid: AddProprietorChargeData[] = [];
   for (const row of data) {
-    // Log the raw row exactly as received from the client.
-    console.log(
-      `[proprietor-charge] Raw row -> plaque=${JSON.stringify(
-        row.plaque
-      )} (typeof ${typeof row.plaque}), amount=${JSON.stringify(
-        row.amount
-      )} (typeof ${typeof row.amount}), title=${JSON.stringify(row.title)}`
-    );
-
-    try {
-      const validation = addProprietorChargeSchema.safeParse(row);
-      if (!validation.success) {
-        failed++;
-        console.error(
-          `[proprietor-charge] ❌ VALIDATION FAILED for plaque ${row.plaque}:`,
-          JSON.stringify(validation.error.flatten().fieldErrors)
-        );
-        continue;
-      }
-
-      const { plaque, amount, title, date, description } = validation.data;
-
-      // Match the shop by plaque; proprietor charge is attached to the owner.
-      const shop = await db.shop.findUnique({ where: { plaque: +plaque } });
-
-      if (!shop) {
-        failed++;
-        console.error(
-          `[proprietor-charge] ❌ SHOP NOT FOUND for plaque ${plaque}`
-        );
-        continue;
-      }
-
-      await db.charge.create({
-        data: {
-          amount,
-          date,
-          daysCount: 0,
-          title,
-          operationName: operation.title,
-          plaque: shop.plaque,
-          shopId: shop.id,
-          personId: shop.ownerId,
-          personName: shop.ownerName,
-          operationId: operation.id,
-          proprietor: true,
-          description,
-        },
-      });
-
-      added++;
-      console.log(
-        `[proprietor-charge] ✅ Added charge for plaque ${shop.plaque}, amount ${amount}`
-      );
-    } catch (error) {
+    const validation = addProprietorChargeSchema.safeParse(row);
+    if (validation.success) {
+      valid.push(validation.data);
+    } else {
       failed++;
       console.error(
-        `[proprietor-charge] ❌ ERROR for plaque ${row.plaque}:`,
-        error instanceof Error ? error.message : error
+        `[proprietor-charge] ❌ VALIDATION FAILED for plaque ${row.plaque}:`,
+        JSON.stringify(validation.error.flatten().fieldErrors)
       );
     }
   }
 
-  console.log(
-    `[proprietor-charge] ===== Chunk done: ${added} added, ${failed} failed =====\n`
-  );
+  // Match the shops by plaque in one query; the charge goes to the owner.
+  const shops = valid.length
+    ? await db.shop.findMany({
+        where: { plaque: { in: valid.map((row) => +row.plaque) } },
+        select: { id: true, plaque: true, ownerId: true, ownerName: true },
+      })
+    : [];
+  const shopByPlaque = new Map(shops.map((shop) => [shop.plaque, shop]));
 
-  return {
+  const drafts: Omit<
+    Prisma.ChargeCreateManyInput,
+    "operationId" | "operationName"
+  >[] = [];
+  for (const row of valid) {
+    const shop = shopByPlaque.get(+row.plaque);
+    if (!shop) {
+      failed++;
+      console.error(`[proprietor-charge] ❌ SHOP NOT FOUND for plaque ${row.plaque}`);
+      continue;
+    }
+    drafts.push({
+      amount: row.amount,
+      date: row.date,
+      daysCount: 0,
+      title: row.title,
+      plaque: shop.plaque,
+      shopId: shop.id,
+      personId: shop.ownerId,
+      personName: shop.ownerName,
+      proprietor: true,
+      description: row.description,
+    });
+  }
+
+  const result = (added: number, id?: string): AddProprietorChargeResponse => ({
     addedShops: added,
     failedShops: failed,
-    processed: processedCount,
-    message: `Chunk processed: ${added} added, ${failed} failed out of ${processedCount}.`,
-  };
+    processed,
+    operationId: id,
+    message: `Chunk processed: ${added} added, ${failed} failed out of ${processed}.`,
+  });
+
+  if (drafts.length === 0) {
+    return result(0, operationId);
+  }
+
+  const id = await db.$transaction(async (tx) => {
+    const operation = operationId
+      ? await tx.operation.findFirst({
+          where: { id: operationId, deleted: false },
+        })
+      : await tx.operation.create({
+          data: {
+            // Title/date are shared across the upload (set once on the page).
+            title: data[0]?.title || "ثبت شارژ مالکانه از فایل",
+            date: data[0]?.date || new Date().toISOString(),
+          },
+        });
+
+    if (!operation) {
+      // Deleted while the upload was running: stop rather than write charges
+      // into an operation that no longer shows up.
+      throw new Error("عملیات این بارگذاری حذف شده است؛ بارگذاری را دوباره شروع کنید.");
+    }
+
+    await tx.charge.createMany({
+      data: drafts.map((draft) => ({
+        ...draft,
+        operationId: operation.id,
+        operationName: operation.title,
+      })),
+    });
+
+    return operation.id;
+  });
+
+  return result(drafts.length, id);
 }

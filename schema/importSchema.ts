@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ShopType } from "@prisma/client";
+import { chargeAmountSchema } from "./chargeSchema";
 
 const ShopTypeValues = Object.values(ShopType) as [string, ...string[]];
 
@@ -61,7 +62,9 @@ export type AddKioskData = z.infer<typeof addkioskSchema>;
 // once on the page and merged into every row before upload.
 export const addProprietorChargeSchema = z.object({
   plaque: z.number(),
-  amount: z.number(),
+  // Whole Rials that fit the column: a chunk is written in one call, so a bad
+  // amount must be refused here, row by row, not fail the whole chunk there.
+  amount: chargeAmountSchema,
   title: z.string().min(1),
   date: z.string(), // ISO string
   description: z.string().max(250),

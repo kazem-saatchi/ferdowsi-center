@@ -51,10 +51,10 @@ export function useAddPersonsShops() {
     return useMutation<
       ActionResponse<AddProprietorChargeResponse>,
       Error,
-      AddProprietorChargeData[]
+      { rows: AddProprietorChargeData[]; operationId?: string }
     >({
-      mutationFn: async (data: AddProprietorChargeData[]) => {
-        return await addProprietorChargeFromFile(data);
+      mutationFn: async ({ rows, operationId }) => {
+        return await addProprietorChargeFromFile(rows, operationId);
       },
     });
   }

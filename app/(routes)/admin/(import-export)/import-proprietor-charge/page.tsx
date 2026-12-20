@@ -29,9 +29,21 @@ export default function UploadProprietorCharge() {
   const [description, setDescription] = React.useState<string>("");
 
   const mutationAddProprietorCharge = useAddProprietorCharge();
+  // The whole file goes into one operation: the first chunk that writes a
+  // charge creates it, and every later chunk of the same upload reuses it.
+  const operationIdRef = React.useRef<string | undefined>(undefined);
   const { isUploading, progress, uploadStats, uploadData, resetUpload } =
     useChunkedUpload<AddProprietorChargeData>({
-      mutationFn: mutationAddProprietorCharge.mutateAsync,
+      mutationFn: async (rows) => {
+        const result = await mutationAddProprietorCharge.mutateAsync({
+          rows,
+          operationId: operationIdRef.current,
+        });
+        if (result.success && result.data?.operationId) {
+          operationIdRef.current = result.data.operationId;
+        }
+        return result;
+      },
       invalidateQueries: ["all-charges", "all-histories", "all-shops-balance"],
     });
 
@@ -66,6 +78,7 @@ export default function UploadProprietorCharge() {
       description: description.trim(),
     }));
 
+    operationIdRef.current = undefined; // a new upload is a new operation
     uploadData(rows);
   };
 

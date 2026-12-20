@@ -9,7 +9,7 @@ jest.mock("@/lib/db", () => ({
     $transaction: jest.fn(),
     bankTransaction: { createMany: jest.fn(), create: jest.fn() },
     operation: { create: jest.fn() },
-    shop: { findUnique: jest.fn() },
+    shop: { findUnique: jest.fn(), findMany: jest.fn() },
     charge: { create: jest.fn() },
     person: { findUnique: jest.fn(), create: jest.fn() },
   },
@@ -157,32 +157,76 @@ describe("importProprietorCharges", () => {
     description: "",
     ...over,
   });
+  const owner = { id: "s1", plaque: 101, ownerId: "o1", ownerName: "مالک" };
+  const opTx = {
+    operation: { create: jest.fn(), findFirst: jest.fn() },
+    charge: { createMany: jest.fn() },
+  };
 
-  it("charges each unit's owner under one operation and counts the misses", async () => {
-    (db.shop.findUnique as jest.Mock)
-      .mockResolvedValueOnce({ id: "s1", plaque: 101, ownerId: "o1", ownerName: "مالک" })
-      .mockResolvedValueOnce(null);
+  beforeEach(() => {
+    (db.$transaction as jest.Mock).mockImplementation(async (fn) => fn(opTx));
+    (db.shop.findMany as jest.Mock).mockResolvedValue([owner]);
+    opTx.operation.create.mockReset().mockImplementation(async ({ data }) => ({ id: "op-1", ...data }));
+    opTx.operation.findFirst.mockReset();
+    opTx.charge.createMany.mockReset();
+  });
 
+  it("charges each unit's owner and creates the upload's operation once", async () => {
     const result = await importProprietorCharges([
       row(),
       row({ plaque: 999 }),
       row({ title: "" }),
+      row({ amount: 1000.5 }),
+      row({ amount: 3_000_000_000 }),
     ]);
 
     expect(result).toEqual({
       addedShops: 1,
-      failedShops: 2,
-      processed: 3,
-      message: "Chunk processed: 1 added, 2 failed out of 3.",
-    });
-    expect(db.operation.create).toHaveBeenCalledTimes(1);
-    expect((db.charge.create as jest.Mock).mock.calls[0][0].data).toMatchObject({
-      amount: 5_000_000,
-      personId: "o1",
-      proprietor: true,
+      failedShops: 4,
+      processed: 5,
       operationId: "op-1",
-      daysCount: 0,
+      message: "Chunk processed: 1 added, 4 failed out of 5.",
     });
+    expect(opTx.operation.create).toHaveBeenCalledTimes(1);
+    expect(opTx.charge.createMany.mock.calls[0][0].data).toEqual([
+      expect.objectContaining({
+        amount: 5_000_000,
+        personId: "o1",
+        proprietor: true,
+        operationId: "op-1",
+        operationName: "شارژ مالکانه سال 1404",
+        daysCount: 0,
+      }),
+    ]);
+  });
+
+  it("puts a later chunk into the operation the first one created", async () => {
+    opTx.operation.findFirst.mockResolvedValue({ id: "op-1", title: "شارژ مالکانه سال 1404" });
+
+    const result = await importProprietorCharges([row()], "op-1");
+
+    expect(opTx.operation.create).not.toHaveBeenCalled();
+    expect(opTx.operation.findFirst).toHaveBeenCalledWith({
+      where: { id: "op-1", deleted: false },
+    });
+    expect(opTx.charge.createMany.mock.calls[0][0].data[0].operationId).toBe("op-1");
+    expect(result.operationId).toBe("op-1");
+  });
+
+  it("creates no operation for a chunk that writes nothing", async () => {
+    const result = await importProprietorCharges([row({ plaque: 999 })]);
+
+    expect(result).toMatchObject({ addedShops: 0, failedShops: 1, operationId: undefined });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("stops if the upload's operation was deleted meanwhile", async () => {
+    opTx.operation.findFirst.mockResolvedValue(null);
+
+    await expect(importProprietorCharges([row()], "op-gone")).rejects.toThrow(
+      "عملیات این بارگذاری حذف شده است"
+    );
+    expect(opTx.charge.createMany).not.toHaveBeenCalled();
   });
 });
 
