@@ -16,22 +16,8 @@ import {
   withCurrentPersonNames,
 } from "@/utils/personNames";
 import { Charge, Payment, Shop, ShopType } from "@prisma/client";
+import { assertCanViewShop } from "@/server/shops/access";
 import { lastBankTransactionDate } from "./statement";
-
-/** A unit's ledger is visible to its owner, its renter, and staff. */
-export function assertCanViewShop(
-  shop: Pick<Shop, "ownerId" | "renterId">,
-  viewer: SafePerson
-) {
-  if (
-    shop.ownerId !== viewer.id &&
-    shop.renterId !== viewer.id &&
-    viewer.role !== "ADMIN" &&
-    viewer.role !== "MANAGER"
-  ) {
-    throw new Error(errorMSG.unauthorized);
-  }
-}
 
 const sumAmounts = (rows: { amount: number }[]) =>
   rows.reduce((total, row) => total + row.amount, 0);

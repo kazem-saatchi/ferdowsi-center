@@ -6,6 +6,7 @@
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { AddKioskData, AddPersonsShopsData } from "@/schema/importSchema";
+import { createStartingHistory } from "@/server/shops/history";
 import { hashPassword } from "@/utils/hashPassword";
 import { Operation, Person, Prisma, Shop, ShopType } from "@prisma/client";
 
@@ -18,9 +19,6 @@ export interface InitialImportResult {
 
 export type AddPersonsShopsResponse = InitialImportResult;
 export type AddKioskResponse = InitialImportResult;
-
-/** Every imported unit's history starts here. */
-const HISTORY_START = "2024-01-01T00:00:00.000Z";
 
 const OPENING_BALANCE_DESCRIPTION =
   "این مبلغ از سیستم حسابداری قبلی وارد شده است.";
@@ -82,36 +80,6 @@ function createOpeningBalance(
       personName: fullName(person),
     },
   });
-}
-
-/** Ownership by the owner, and occupancy by the renter — or, with none, the
- *  `vacant` state — both from HISTORY_START. */
-function createStartingHistory(
-  tx: Prisma.TransactionClient,
-  shop: Shop,
-  vacant: "ActiveByOwner" | "InActive",
-) {
-  const entries: Prisma.ShopHistoryCreateManyInput[] = [
-    {
-      shopId: shop.id,
-      plaque: shop.plaque,
-      personId: shop.ownerId,
-      personName: shop.ownerName,
-      type: "Ownership",
-      startDate: HISTORY_START,
-      shopType: shop.type,
-    },
-    {
-      shopId: shop.id,
-      plaque: shop.plaque,
-      personId: shop.renterId || shop.ownerId,
-      personName: shop.renterName || shop.ownerName,
-      type: shop.renterId ? "ActiveByRenter" : vacant,
-      startDate: HISTORY_START,
-      shopType: shop.type,
-    },
-  ];
-  return tx.shopHistory.createMany({ data: entries });
 }
 
 //------------------------------------------------------------------------------
