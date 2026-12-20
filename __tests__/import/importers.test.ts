@@ -307,6 +307,25 @@ describe("importKiosks", () => {
     ]);
   });
 
+  it("creates the complex's account with a password nobody can guess", async () => {
+    (db.person.findUnique as jest.Mock).mockResolvedValue(null);
+    (db.person.create as jest.Mock).mockImplementation(async ({ data }) => ({ id: "complex", ...data }));
+    const { hashPassword } = jest.requireMock("@/utils/hashPassword");
+
+    await importKiosks([]);
+    await importKiosks([]);
+
+    const passwords = (hashPassword as jest.Mock).mock.calls.map(([p]) => p);
+    expect(passwords).toHaveLength(2);
+    expect(passwords[0]).not.toBe("0000000000");
+    expect(passwords[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(passwords[1]).not.toBe(passwords[0]);
+    expect((db.person.create as jest.Mock).mock.calls[0][0].data).toMatchObject({
+      IdNumber: "0000000000",
+      firstName: "مجتمع فردوسی",
+    });
+  });
+
   it("creates an inactive unit on its own, with the vacant history", async () => {
     const result = await importKiosks([
       { ...row, isActive: false, renterPhoneOne: null, renterIdNumber: null },

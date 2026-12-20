@@ -3,6 +3,7 @@
 // app/api/actions/import, which add the session and role check. Each call
 // handles one chunk of the file.
 
+import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { AddKioskData, AddPersonsShopsData } from "@/schema/importSchema";
 import { hashPassword } from "@/utils/hashPassword";
@@ -239,13 +240,15 @@ export async function importPersonsAndShops(
 
 //------------------------------------------------------------------------------
 
-/** The complex itself, which owns every kiosk. */
+/** The complex itself, which owns every kiosk. Its national id is a
+ *  placeholder that anyone can guess, so the account is created with a random
+ *  password nobody knows: it exists to own units, not to sign in. An admin can
+ *  set a real password later if the complex ever needs to log in. */
 const COMPLEX_OWNER = {
   IdNumber: "0000000000",
   firstName: "مجتمع فردوسی",
   lastName: "آبادگران",
   phoneOne: "0000000000",
-  password: "0000000000",
 };
 
 /** Kiosks, parking, boards and storage, owned by the complex: an inactive unit
@@ -279,7 +282,7 @@ export async function importKiosks(
         phoneOne: COMPLEX_OWNER.phoneOne,
         phoneTwo: null,
         address: "",
-        password: await hashPassword(COMPLEX_OWNER.password),
+        password: await hashPassword(randomBytes(32).toString("hex")),
       },
     });
   }
