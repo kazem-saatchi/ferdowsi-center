@@ -7,6 +7,7 @@ import {
 } from "@/server/charges/generate";
 import { db } from "@/lib/db";
 import { errorMSG } from "@/utils/messages";
+import { chargeAmountSchema } from "@/schema/chargeSchema";
 
 jest.mock("@/lib/db", () => ({
   db: {
@@ -220,5 +221,32 @@ describe("a charge run that succeeds", () => {
       personId: "owner-1",
       proprietor: true,
     });
+  });
+});
+
+describe("charge amounts typed by the admin", () => {
+  const shopListCharge = (amount: number) =>
+    createChargeByAmountForShops({
+      date: d("2025-08-01"),
+      amount,
+      title: TITLE,
+      shopIdList: ["shop-1"],
+      proprietor: false,
+      description: "",
+    });
+
+  it.each([1500.5, 0.1, 3_000_000_000, -3_000_000_000, NaN])(
+    "rejects %p before touching the database",
+    async (amount) => {
+      await expect(shopListCharge(amount)).rejects.toThrow(
+        errorMSG.invalidAmount
+      );
+      expect(db.shop.findMany).not.toHaveBeenCalled();
+      expect(db.$transaction).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([500_000, -250_000, 2_147_483_647])("accepts %p", (amount) => {
+    expect(chargeAmountSchema.safeParse(amount).success).toBe(true);
   });
 });

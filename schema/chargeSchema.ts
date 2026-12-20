@@ -1,4 +1,15 @@
 import { z } from "zod";
+import { INT4_MAX } from "@/utils/bankAmount";
+import { errorMSG } from "@/utils/messages";
+
+/** A charge amount typed by the admin: whole Rials (there is no sub-unit)
+ *  that fit Charge.amount, an INT4 column. A fraction or a larger number used
+ *  to get past validation and fail at the database with an unclear error. */
+export const chargeAmountSchema = z
+  .number({ invalid_type_error: errorMSG.invalidAmount })
+  .int(errorMSG.invalidAmount)
+  .min(-INT4_MAX, errorMSG.invalidAmount)
+  .max(INT4_MAX, errorMSG.invalidAmount);
 
 //--------------------------------------------------------------------------------------
 export const addChargeByShopSchema = z.object({
@@ -12,7 +23,7 @@ export type AddChargeByShopData = z.infer<typeof addChargeByShopSchema>;
 //--------------------------------------------------------------------------------------
 export const addChargeByAmountSchema = z.object({
   date: z.date(),
-  amount: z.number(),
+  amount: chargeAmountSchema,
   title: z.string(),
   shopId: z.string(),
   personId: z.string(),
@@ -24,7 +35,7 @@ export type AddChargeByAmountData = z.infer<typeof addChargeByAmountSchema>;
 //--------------------------------------------------------------------------------------
 export const addChargeByAmountToShopListSchema = z.object({
   date: z.date(),
-  amount: z.number(),
+  amount: chargeAmountSchema,
   title: z.string(),
   shopIdList: z.array(z.string()),
   proprietor: z.boolean(),
