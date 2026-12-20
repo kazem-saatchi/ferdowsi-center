@@ -71,6 +71,17 @@ export async function changeShopOwner(
     throw new Error(errorMSG.invalidEndDate);
   }
 
+  // An owner-occupied or inactive period is closed at newStartDate below, so
+  // it must have started by then — the same guard the renter change has. A
+  // rental is left alone and needs none. Without it, an owner change dated
+  // before a renter left closed the owner's period before it began.
+  if (
+    activeHistory.type !== "ActiveByRenter" &&
+    newStartDate < new Date(activeHistory.startDate)
+  ) {
+    throw new Error(errorMSG.invalidEndDate);
+  }
+
   await db.$transaction(async (prisma) => {
     const updatedShop = await prisma.shop.update({
       where: { id: input.shopId },

@@ -120,6 +120,10 @@ describe("changeShopOwner", () => {
 
   it.each([
     ["a unit with no occupancy period", { Ownership: { id: "h-own", type: "Ownership", startDate: d("2024-01-01") } }, errorMSG.noActiveOwnership],
+    ["a date before the owner-occupied period it would close", {
+      Ownership: { id: "h-own", type: "Ownership", startDate: d("2024-01-01") },
+      ActiveByOwner: { id: "h-occ", type: "ActiveByOwner", startDate: d("2025-07-01") },
+    }, errorMSG.invalidEndDate],
     ["a date before the current ownership", {
       Ownership: { id: "h-own", type: "Ownership", startDate: d("2025-07-01") },
       ActiveByOwner: { id: "h-occ", type: "ActiveByOwner", startDate: d("2025-07-01") },
