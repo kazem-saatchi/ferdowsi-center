@@ -249,3 +249,43 @@ describe("manual payment entry", () => {
     expect(db.payment.create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("manual payment amount", () => {
+  const form = {
+    shopId: "shop-1",
+    personId: "person-1",
+    date: new Date("2025-08-05T00:00:00Z"),
+    description: "",
+    type: "CASH",
+    proprietor: true,
+    receiptImageUrl: "",
+  };
+
+  it.each([
+    ["past the database limit", 2_147_483_648],
+    ["a fraction", 1000.5],
+    ["zero", 0],
+    ["negative", -5],
+  ])("refuses an amount %s with a readable message", async (_label, amount) => {
+    await expect(createPayment({ ...form, amount })).rejects.toThrow(
+      errorMSG.invalidAmount
+    );
+    await expect(
+      createPaymentFromBankRow({ ...form, amount, bankTransactionId: "bank-1" })
+    ).rejects.toThrow(errorMSG.invalidAmount);
+    expect(db.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("takes the largest amount the column holds", async () => {
+    (db.person.findUnique as jest.Mock).mockResolvedValue({
+      id: "person-1",
+      firstName: "علی",
+      lastName: "رضایی",
+    });
+    (db.shop.findUnique as jest.Mock).mockResolvedValue(shop);
+
+    await createPayment({ ...form, amount: 2_147_483_647 });
+
+    expect(db.payment.create).toHaveBeenCalledTimes(1);
+  });
+});
