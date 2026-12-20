@@ -17,7 +17,6 @@ import {
 import { toPersianDigits } from "@/utils/formatNumber";
 import { errorMSG, successMSG } from "@/utils/messages";
 import {
-  Operation,
   Prisma,
   ShopChargeReference,
   ShopHistory,
@@ -58,9 +57,12 @@ async function loadWindowHistories(window: BillingWindow, shopId?: string) {
   return { histories: data, totalDays };
 }
 
-function createOperation(title: string, date: string) {
-  return db.operation.create({ data: { date, title } });
-}
+/** A charge row before its operation exists: the operation is created in the
+ *  same transaction as the rows, so a run that fails leaves neither behind. */
+type DraftCharge = Omit<
+  Prisma.ChargeCreateManyInput,
+  "operationId" | "operationName"
+>;
 
 /**
  * One shop's charge rows for a window: its total split over its own spans by
@@ -71,20 +73,18 @@ function prorateShopCharges(
   window: BillingWindow,
   totalAmount: number,
   totalDays: number,
-  operation: Operation,
+  title: string,
   kind: ChargeKind
-): Prisma.ChargeCreateManyInput[] {
+): DraftCharge[] {
   return prorateWindow(histories, window, totalAmount, totalDays).map(
     ({ span: history, days, startDate, amount }) => ({
-      title: operation.title,
+      title,
       amount,
       shopId: history.shopId,
       plaque: history.plaque,
       personId: history.personId,
       personName: history.personName,
       date: startDate,
-      operationId: operation.id,
-      operationName: operation.title,
       daysCount: days,
       ...kind,
     })
@@ -102,10 +102,10 @@ function prorateAcrossShops(
   references: ShopChargeReference[],
   window: BillingWindow,
   totalDays: number,
-  operation: Operation,
+  title: string,
   kind: ChargeKind,
   missingReferenceWarning: (shopId: string) => string
-): Prisma.ChargeCreateManyInput[] {
+): DraftCharge[] {
   const historiesByShop = histories.reduce<Map<string, ShopHistory[]>>(
     (acc, history) => {
       const list = acc.get(history.shopId) ?? [];
@@ -116,7 +116,7 @@ function prorateAcrossShops(
     new Map()
   );
 
-  const charges: Prisma.ChargeCreateManyInput[] = [];
+  const charges: DraftCharge[] = [];
 
   for (const [shopId, shopHistories] of Array.from(historiesByShop.entries())) {
     const reference = references.find((ref) => ref.shopId === shopId);
@@ -132,7 +132,7 @@ function prorateAcrossShops(
         window,
         reference.totalAmount,
         totalDays,
-        operation,
+        title,
         kind
       )
     );
@@ -141,13 +141,27 @@ function prorateAcrossShops(
   return charges;
 }
 
-async function insertCharges(charges: Prisma.ChargeCreateManyInput[]) {
+/**
+ * Create the operation and its charge rows together, or neither. Refuses an
+ * empty batch before anything is written.
+ */
+async function insertChargesWithOperation(
+  operationData: { title: string; date: string },
+  charges: DraftCharge[]
+) {
   if (!charges.length) {
     throw new Error(errorMSG.noChargeGenerated);
   }
 
   await db.$transaction(async (prisma) => {
-    await prisma.charge.createMany({ data: charges });
+    const operation = await prisma.operation.create({ data: operationData });
+    await prisma.charge.createMany({
+      data: charges.map((charge) => ({
+        ...charge,
+        operationId: operation.id,
+        operationName: operation.title,
+      })),
+    });
   });
 }
 
@@ -171,15 +185,14 @@ export async function createChargeByShop(
     throw new Error(errorMSG.shopChargeReferenceNotFound);
   }
 
-  const operation = await createOperation(title, new Date().toISOString());
-
-  await insertCharges(
+  await insertChargesWithOperation(
+    { title, date: new Date().toISOString() },
     prorateShopCharges(
       histories,
       window,
       reference.totalAmount,
       totalDays,
-      operation,
+      title,
       { proprietor: false }
     )
   );
@@ -199,8 +212,6 @@ export async function createMonthlyChargesForAllShops(
 
   const { histories, totalDays } = await loadWindowHistories(window);
 
-  const operation = await createOperation(title, new Date().toISOString());
-
   const references = await db.shopChargeReference.findMany({
     where: { proprietor: false },
   });
@@ -209,13 +220,14 @@ export async function createMonthlyChargesForAllShops(
     throw new Error(MISSING_REFERENCE_LIST);
   }
 
-  await insertCharges(
+  await insertChargesWithOperation(
+    { title, date: new Date().toISOString() },
     prorateAcrossShops(
       histories,
       references,
       window,
       totalDays,
-      operation,
+      title,
       { proprietor: false },
       (shopId) => `No monthly charge found for shop ${shopId}`
     )
@@ -239,8 +251,6 @@ export async function createRentChargesForRentableUnits(
 
   const { histories, totalDays } = await loadWindowHistories(window);
 
-  const operation = await createOperation(title, new Date().toISOString());
-
   const references = await db.shopChargeReference.findMany({
     where: { proprietor: true, forRent: true },
   });
@@ -249,13 +259,14 @@ export async function createRentChargesForRentableUnits(
     throw new Error(MISSING_REFERENCE_LIST);
   }
 
-  await insertCharges(
+  await insertChargesWithOperation(
+    { title, date: new Date().toISOString() },
     prorateAcrossShops(
       histories.filter(isRentBillableHistory),
       references,
       window,
       totalDays,
-      operation,
+      title,
       { proprietor: true, forRent: true },
       (shopId) => `*** No Rent Reference found for shop ${shopId} ***`
     )
@@ -271,7 +282,6 @@ export async function createAnnualProprietorCharges(
   const { year, title } = parseOrThrow(addAnnualChargeAllShopsSchema, data);
 
   const currentTime = new Date().toISOString();
-  const operation = await createOperation(title, currentTime);
 
   const shops = await db.shop.findMany({
     where: { OR: [{ type: "OFFICE" }, { type: "STORE" }] },
@@ -288,7 +298,7 @@ export async function createAnnualProprietorCharges(
     {} as Record<string, ShopChargeReference>
   );
 
-  const charges = shops.map<Prisma.ChargeCreateManyInput>((shop) => ({
+  const charges = shops.map<DraftCharge>((shop) => ({
     title: `شارژ مالکانه ${toPersianDigits(year)}`,
     amount: referenceByShop[shop.id]?.totalAmount,
     shopId: shop.id,
@@ -296,13 +306,11 @@ export async function createAnnualProprietorCharges(
     personId: shop.ownerId,
     personName: shop.ownerName,
     date: currentTime,
-    operationId: operation.id,
-    operationName: operation.title,
     daysCount: 365,
     proprietor: true,
   }));
 
-  await insertCharges(charges);
+  await insertChargesWithOperation({ title, date: currentTime }, charges);
 
   return { success: true, message: successMSG.chargesCreated };
 }
@@ -329,28 +337,20 @@ export async function createChargeByAmount(
 
   const isoDate = date.toISOString();
 
-  await db.$transaction(async (prisma) => {
-    const operation = await prisma.operation.create({
-      data: { date: isoDate, title },
-    });
-
-    await prisma.charge.create({
-      data: {
-        amount,
-        date: isoDate,
-        daysCount: 0,
-        title,
-        operationName: operation.title,
-        plaque: shop.plaque,
-        shopId: shop.id,
-        personId: person.id,
-        personName: `${person.firstName} ${person.lastName}`,
-        operationId: operation.id,
-        proprietor,
-        description,
-      },
-    });
-  });
+  await insertChargesWithOperation({ title, date: isoDate }, [
+    {
+      amount,
+      date: isoDate,
+      daysCount: 0,
+      title,
+      plaque: shop.plaque,
+      shopId: shop.id,
+      personId: person.id,
+      personName: `${person.firstName} ${person.lastName}`,
+      proprietor,
+      description,
+    },
+  ]);
 
   return { success: true, message: successMSG.chargesCreated };
 }
@@ -364,34 +364,27 @@ export async function createChargeByAmountForShops(
 
   const isoDate = date.toISOString();
 
-  const operation = await createOperation(title, isoDate);
-
   const shops = await db.shop.findMany({ where: { id: { in: shopIdList } } });
 
   if (shops.length !== shopIdList.length) {
     throw new Error(errorMSG.shopNotFound);
   }
 
-  const chargeData = shops.map((shop) => ({
-    amount,
-    date: isoDate,
-    daysCount: 0,
-    title,
-    operationName: operation.title,
-    plaque: shop.plaque,
-    shopId: shop.id,
-    personId: shop.ownerId,
-    personName: shop.ownerName,
-    operationId: operation.id,
-    proprietor,
-    description,
-  }));
-
-  const charges = await db.charge.createMany({ data: chargeData });
-
-  if (charges.count !== chargeData.length) {
-    throw new Error(errorMSG.chargeCreationFailed);
-  }
+  await insertChargesWithOperation(
+    { title, date: isoDate },
+    shops.map((shop) => ({
+      amount,
+      date: isoDate,
+      daysCount: 0,
+      title,
+      plaque: shop.plaque,
+      shopId: shop.id,
+      personId: shop.ownerId,
+      personName: shop.ownerName,
+      proprietor,
+      description,
+    }))
+  );
 
   return { success: true, message: successMSG.chargesCreated };
 }

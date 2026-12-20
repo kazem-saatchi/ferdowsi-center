@@ -188,6 +188,8 @@ describe("addChargeByShop", () => {
 
       expect(result.success).toBe(false);
       expect(db.charge.createMany).not.toHaveBeenCalled();
+      // Nor an operation with no charges under it.
+      expect(db.operation.create).not.toHaveBeenCalled();
     });
   });
 });
