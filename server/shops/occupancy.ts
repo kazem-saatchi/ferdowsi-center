@@ -54,9 +54,13 @@ export async function changeShopOwner(
     throw new Error(errorMSG.noActiveOwnership);
   }
 
+  // The occupancy period open now. An inactive unit's owner can change too:
+  // leaving InActive out of this search used to refuse it with "no active
+  // ownership".
   const activeHistory = await findOpenHistory(input.shopId, [
     "ActiveByOwner",
     "ActiveByRenter",
+    "InActive",
   ]);
   if (!activeHistory) {
     throw new Error(errorMSG.noActiveOwnership);
@@ -80,13 +84,22 @@ export async function changeShopOwner(
     });
     await openHistory(prisma, updatedShop, owner, "Ownership", newStartDate);
 
-    // An owner-occupied unit is now occupied by the new owner. A rented one
-    // keeps its renter.
+    // An owner-occupied unit is now occupied by the new owner, and an
+    // inactive one is held inactive by the new owner (InActive periods carry
+    // the owner, as taking a unit out of use writes them). A rented one keeps
+    // its renter.
     if (activeHistory.type === "ActiveByOwner") {
       await closeHistory(prisma, activeHistory.id, newStartDate, {
         deactivate: false,
       });
       await openHistory(prisma, updatedShop, owner, "ActiveByOwner", newStartDate);
+    } else if (activeHistory.type === "InActive") {
+      await closeHistory(prisma, activeHistory.id, newStartDate, {
+        deactivate: true,
+      });
+      await openHistory(prisma, updatedShop, owner, "InActive", newStartDate, {
+        isActive: false,
+      });
     }
   });
 

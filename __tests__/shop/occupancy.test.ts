@@ -104,8 +104,22 @@ describe("changeShopOwner", () => {
     ]);
   });
 
+  it("moves an inactive unit to the new owner and keeps it inactive", async () => {
+    open = {
+      Ownership: { id: "h-own", type: "Ownership", startDate: d("2024-01-01") },
+      InActive: { id: "h-off", type: "InActive", startDate: d("2024-01-01") },
+    };
+
+    await changeShopOwner(change);
+
+    expect(writes().slice(3)).toEqual([
+      ["history.update", { where: { id: "h-off" }, data: { endDate: change.startDate, isActive: false } }],
+      ["history.create", { data: { shopId: "s1", plaque: 101, personId: "o2", personName: "نفر o2", type: "InActive", startDate: change.startDate, isActive: false, shopType: "STORE" } }],
+    ]);
+  });
+
   it.each([
-    ["an inactive unit", { Ownership: { id: "h-own", type: "Ownership", startDate: d("2024-01-01") } }, errorMSG.noActiveOwnership],
+    ["a unit with no occupancy period", { Ownership: { id: "h-own", type: "Ownership", startDate: d("2024-01-01") } }, errorMSG.noActiveOwnership],
     ["a date before the current ownership", {
       Ownership: { id: "h-own", type: "Ownership", startDate: d("2025-07-01") },
       ActiveByOwner: { id: "h-occ", type: "ActiveByOwner", startDate: d("2025-07-01") },
