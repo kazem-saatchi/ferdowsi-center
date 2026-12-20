@@ -298,9 +298,19 @@ export async function createAnnualProprietorCharges(
     {} as Record<string, ShopChargeReference>
   );
 
-  const charges = shops.map<DraftCharge>((shop) => ({
+  // A shop with no positive annual reference cannot be billed. It used to put
+  // `amount: undefined` in the batch, and Prisma rejected the whole run.
+  const billable = shops.filter(
+    (shop) => (referenceByShop[shop.id]?.totalAmount ?? 0) > 0
+  );
+  const skippedPlaques = shops
+    .filter((shop) => !billable.includes(shop))
+    .map((shop) => shop.plaque)
+    .sort((a, b) => a - b);
+
+  const charges = billable.map<DraftCharge>((shop) => ({
     title: `شارژ مالکانه ${toPersianDigits(year)}`,
-    amount: referenceByShop[shop.id]?.totalAmount,
+    amount: referenceByShop[shop.id].totalAmount,
     shopId: shop.id,
     plaque: shop.plaque,
     personId: shop.ownerId,
@@ -312,7 +322,19 @@ export async function createAnnualProprietorCharges(
 
   await insertChargesWithOperation({ title, date: currentTime }, charges);
 
-  return { success: true, message: successMSG.chargesCreated };
+  return {
+    success: true,
+    message: skippedPlaques.length
+      ? `${successMSG.chargesCreated} ${annualSkippedMessage(skippedPlaques)}`
+      : successMSG.chargesCreated,
+  };
+}
+
+/** Tells the admin which shops the annual run left out, so none is missed. */
+export function annualSkippedMessage(plaques: number[]): string {
+  return `برای این پلاک‌ها مرجع شارژ مالکانه پیدا نشد و شارژی ثبت نشد: ${plaques
+    .map((plaque) => toPersianDigits(plaque))
+    .join("، ")}`;
 }
 
 /** One charge of a set amount on one shop, billed to the chosen person. */

@@ -1,5 +1,6 @@
 import { Prisma, ShopHistory } from "@prisma/client";
 import {
+  annualSkippedMessage,
   createAnnualProprietorCharges,
   createChargeByAmountForShops,
   createMonthlyChargesForAllShops,
@@ -152,6 +153,48 @@ describe("a charge run that succeeds", () => {
     expect(created.every((c) => c.operationId === "op-1")).toBe(true);
     expect(created.every((c) => c.operationName === TITLE)).toBe(true);
     expect(created.map((c) => c.amount)).toEqual([3_100_000, 6_200_000]);
+  });
+
+  it("annual run skips shops without a reference and names them", async () => {
+    (db.shop.findMany as jest.Mock).mockResolvedValue([
+      { id: "shop-1", plaque: 101, ownerId: "owner-1", ownerName: "مالک ۱" },
+      { id: "shop-12", plaque: 12, ownerId: "owner-2", ownerName: "مالک ۲" },
+      { id: "shop-3", plaque: 3, ownerId: "owner-3", ownerName: "مالک ۳" },
+    ]);
+    (db.shopChargeReference.findMany as jest.Mock).mockResolvedValue([
+      { ...reference("shop-1", 9_000_000), proprietor: true },
+      { ...reference("shop-3", 0), proprietor: true },
+    ]);
+
+    const result = await createAnnualProprietorCharges({
+      year: "1404",
+      title: TITLE,
+      storeMetric: 0,
+      officeMetric: 0,
+    });
+
+    expect(created).toHaveLength(1);
+    expect(created[0].shopId).toBe("shop-1");
+    expect(created.every((c) => typeof c.amount === "number")).toBe(true);
+    expect(result.message).toContain(annualSkippedMessage([3, 12]));
+  });
+
+  it("annual run with no billable shop writes nothing", async () => {
+    (db.shop.findMany as jest.Mock).mockResolvedValue([
+      { id: "shop-1", plaque: 101, ownerId: "owner-1", ownerName: "مالک" },
+    ]);
+    (db.shopChargeReference.findMany as jest.Mock).mockResolvedValue([]);
+
+    await expect(
+      createAnnualProprietorCharges({
+        year: "1404",
+        title: TITLE,
+        storeMetric: 0,
+        officeMetric: 0,
+      })
+    ).rejects.toThrow(errorMSG.noChargeGenerated);
+
+    expect(tx.operation.create).not.toHaveBeenCalled();
   });
 
   it("annual run writes the operation and rows together", async () => {
