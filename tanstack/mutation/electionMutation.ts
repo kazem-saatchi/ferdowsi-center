@@ -25,6 +25,7 @@ import exportSmsLinks from "@/app/api/actions/election/exportSmsLinks";
 import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 import castOfficeVote from "@/app/api/actions/election/castOfficeVote";
 import closeElection from "@/app/api/actions/election/closeElection";
+import viewSuspiciousReport from "@/app/api/actions/election/viewSuspiciousReport";
 
 //------------------ELECTION--------------------
 
@@ -86,3 +87,23 @@ export const useExportSmsLinks = () => useElectionWrite(exportSmsLinks, { quiet:
 /** ELEC-08: an in-person or proxy vote on the office device. Quiet: the
  *  dialog shows the outcome itself (the receipt code, or the refusal). */
 export const useCastOfficeVote = () => useElectionWrite(castOfficeVote, { quiet: true });
+
+/** Shows the suspicious-activity report. Each view is logged, so it runs only
+ *  on a click (a mutation, not a query that refetches on its own), and then
+ *  refreshes the log, where the view now shows. */
+export function useViewSuspiciousReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (electionId: string) => await viewSuspiciousReport(electionId),
+    onSuccess: (response, electionId) => {
+      if (response.success) {
+        queryClient.invalidateQueries({ queryKey: electionKeys.log(electionId) });
+      } else {
+        toast.error(response.message);
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}

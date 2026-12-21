@@ -30,9 +30,9 @@ import InspectorsTab from "@/components/election/admin/InspectorsTab";
 import VotersTab from "@/components/election/admin/VotersTab";
 import LinksTab from "@/components/election/admin/LinksTab";
 import ResultsTab from "@/components/election/admin/ResultsTab";
+import LogTab from "@/components/election/admin/LogTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import CloseElectionDialog from "@/components/election/admin/CloseElectionDialog";
-import ComingSoon from "@/components/election/admin/ComingSoon";
 import { useElection } from "@/tanstack/query/electionQuery";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
@@ -50,10 +50,6 @@ const TABS = [
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];
-
-const COMING: Partial<Record<Tab, string>> = {
-  log: "گزارش همه‌ی رویدادهای این انتخابات.",
-};
 
 export default function ElectionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -153,7 +149,7 @@ export default function ElectionDetailPage() {
         )}
         {tab === "links" && <LinksTab election={election} />}
         {tab === "results" && <ResultsTab election={election} />}
-        {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
+        {tab === "log" && <LogTab election={election} />}
       </PageBody>
       {closing && (
         <CloseElectionDialog

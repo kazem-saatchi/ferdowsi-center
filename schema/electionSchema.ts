@@ -227,6 +227,21 @@ export const smsExportSchema = z.object({
 export type SmsExportData = z.input<typeof smsExportSchema>;
 
 //--------------------------------------------------------------------------------------
+// The log (ELEC-12)
+
+/** One page of the Log tab. Every filter is optional; `voter` is a name or a
+ *  plaque, `voterId` one voter (from the voter record). */
+export const electionLogSchema = z.object({
+  electionId: id,
+  event: z.string().trim().max(40).optional(),
+  actorId: z.string().trim().max(80).optional(),
+  voter: z.string().trim().max(80).optional(),
+  voterId: z.string().trim().max(80).optional(),
+  page: z.number().int().min(1).max(100_000).default(1),
+});
+export type ElectionLogData = z.input<typeof electionLogSchema>;
+
+//--------------------------------------------------------------------------------------
 // Voting (ELEC-07, ELEC-08)
 
 /** What the browser reports from script (time zone, screen size), for the

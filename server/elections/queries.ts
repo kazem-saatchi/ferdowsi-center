@@ -1,6 +1,6 @@
-// Election reads for the admin pages (ELEC-02 to ELEC-05) and the inspector
-// page (ELEC-04). Kept apart from the modules that write, like the other
-// domains' queries.ts, so the read actions stay plain reads. The admin ones
+// Election reads for the admin pages (ELEC-02 to ELEC-05, the log of ELEC-12)
+// and the inspector page (ELEC-04). Kept apart from the modules that write,
+// like the other domains' queries.ts, so the read actions stay plain reads. The admin ones
 // are ADMIN only (electionAdminReadAction); the inspector ones say so.
 
 import { db } from "@/lib/db";
@@ -16,6 +16,9 @@ import { normalizeForSearch } from "@/utils/formatNumber";
 import { errorMSG } from "@/utils/messages";
 import { normalizeMobile } from "@/server/persons/phone";
 import { LinkStatus, linkStatus } from "@/lib/election/linkStatus";
+import { describeLogMeta } from "@/lib/election/logEvents";
+import { ElectionLogData, electionLogSchema } from "@/schema/electionSchema";
+import { parseOrThrow } from "@/server/validation";
 import { OpenChecks, openChecks } from "./openChecks";
 import {
   buildRoll,
@@ -633,5 +636,167 @@ export async function getInspectorElection(
     ...rest,
     me: { inspectorId: me.id, personName: me.personName, keySetAt: me.keySetAt },
     inspectors: inspectors.map((i) => ({ ...i, isMe: i.id === inspectorId })),
+  };
+}
+
+//------------------------------------------------------------------------------
+// Log tab (ELEC-12)
+
+export const LOG_PAGE_SIZE = 50;
+
+export interface LogRow {
+  id: string;
+  at: Date;
+  event: string;
+  actorId: string | null;
+  actorName: string | null;
+  /** The actor is an inspector of this election (otherwise an admin). */
+  actorIsInspector: boolean;
+  voterId: string | null;
+  voterName: string | null;
+  voterPlaques: number[];
+  ip: string | null;
+  country: string | null;
+  city: string | null;
+  /** "Android 13 · Chrome · SM-A525F", and the screen size when known. */
+  device: string | null;
+  userAgent: string | null;
+  /** One line from the row's meta (lib/election/logEvents.ts). The meta
+   *  itself never leaves the server: it can hold sealed evidence. */
+  details: string;
+}
+
+export interface ElectionLogPage {
+  rows: LogRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** For the filters: the events in this election's log, with counts, and
+   *  everyone who acted in it. */
+  events: { event: string; count: number }[];
+  actors: { id: string; name: string; inspector: boolean }[];
+}
+
+const metaOf = (meta: Prisma.JsonValue): Record<string, unknown> =>
+  meta && typeof meta === "object" && !Array.isArray(meta) ? (meta as Record<string, unknown>) : {};
+const metaText = (meta: Record<string, unknown>, key: string): string | null =>
+  typeof meta[key] === "string" && (meta[key] as string).trim() ? (meta[key] as string) : null;
+
+/** One page of an election's log, newest first, filtered by event, actor
+ *  (admin or inspector) and voter (one id, or a name or plaque). */
+export async function listElectionLog(data: ElectionLogData): Promise<ElectionLogPage> {
+  const input = parseOrThrow(electionLogSchema, data);
+  const { electionId } = input;
+  const election = await db.election.findUnique({ where: { id: electionId }, select: { id: true } });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+
+  let voterIds: string[] | null = null;
+  if (input.voter) {
+    const word = normalizeForSearch(input.voter).trim();
+    const plaque = /^\d+$/.test(word) && Number(word) <= 2_147_483_647 ? Number(word) : null;
+    const arabic = word.replace(/ی/g, "ي").replace(/ک/g, "ك");
+    const matches = await db.electionVoter.findMany({
+      where: {
+        electionId,
+        OR: [
+          { personName: { contains: word, mode: "insensitive" } },
+          { personName: { contains: arabic, mode: "insensitive" } },
+          ...(plaque !== null ? [{ plaques: { has: plaque } }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    voterIds = matches.map((m) => m.id);
+  }
+
+  const where: Prisma.ElectionAccessLogWhereInput = {
+    electionId,
+    ...(input.event ? { event: input.event } : {}),
+    ...(input.actorId ? { actorId: input.actorId } : {}),
+    ...(input.voterId || voterIds
+      ? {
+          AND: [
+            ...(input.voterId ? [{ voterId: input.voterId }] : []),
+            ...(voterIds ? [{ voterId: { in: voterIds } }] : []),
+          ],
+        }
+      : {}),
+  };
+
+  const [total, rows, events, actorRows, inspectors] = await Promise.all([
+    db.electionAccessLog.count({ where }),
+    db.electionAccessLog.findMany({
+      where,
+      orderBy: [{ at: "desc" }, { id: "desc" }],
+      skip: (input.page - 1) * LOG_PAGE_SIZE,
+      take: LOG_PAGE_SIZE,
+    }),
+    db.electionAccessLog.groupBy({
+      by: ["event"],
+      where: { electionId },
+      _count: { _all: true },
+    }),
+    db.electionAccessLog.findMany({
+      where: { electionId, actorId: { not: null } },
+      distinct: ["actorId"],
+      select: { actorId: true, meta: true },
+      orderBy: { at: "desc" },
+    }),
+    db.electionInspector.findMany({ where: { electionId }, select: { personId: true } }),
+  ]);
+
+  const rowVoterIds = Array.from(
+    new Set(rows.map((row) => row.voterId).filter((id): id is string => !!id))
+  );
+  const voters = rowVoterIds.length
+    ? await db.electionVoter.findMany({
+        where: { id: { in: rowVoterIds } },
+        select: { id: true, personName: true, plaques: true },
+      })
+    : [];
+  const voterBy = new Map(voters.map((v) => [v.id, v]));
+  const inspectorIds = new Set(inspectors.map((i) => i.personId));
+
+  return {
+    rows: rows.map((row) => {
+      const meta = metaOf(row.meta);
+      const voter = row.voterId ? voterBy.get(row.voterId) : undefined;
+      const device = [metaText(meta, "device"), metaText(meta, "screen")]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        id: row.id,
+        at: row.at,
+        event: row.event,
+        actorId: row.actorId,
+        actorName: metaText(meta, "actorName"),
+        actorIsInspector: !!row.actorId && inspectorIds.has(row.actorId),
+        voterId: row.voterId,
+        // A row about a voter names them in meta too (personName); other rows'
+        // personName is someone else (an inspector, a candidate).
+        voterName: row.voterId ? voter?.personName ?? metaText(meta, "personName") : null,
+        voterPlaques: voter?.plaques ?? [],
+        ip: row.ip,
+        country: row.country,
+        city: row.city,
+        device: device || null,
+        userAgent: row.userAgent,
+        details: describeLogMeta(row.event, meta),
+      };
+    }),
+    total,
+    page: input.page,
+    pageSize: LOG_PAGE_SIZE,
+    events: events
+      .map((e) => ({ event: e.event, count: e._count._all }))
+      .sort((a, b) => b.count - a.count || a.event.localeCompare(b.event)),
+    actors: actorRows
+      .filter((a): a is typeof a & { actorId: string } => !!a.actorId)
+      .map((a) => ({
+        id: a.actorId,
+        name: metaText(metaOf(a.meta), "actorName") ?? a.actorId,
+        inspector: inspectorIds.has(a.actorId),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "fa")),
   };
 }

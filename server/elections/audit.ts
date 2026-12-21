@@ -1,11 +1,13 @@
-// Writes to ElectionAccessLog, the append-only election log. The report and
-// the voter record (ELEC-12, ELEC-14) read it back. Rows are never updated or
-// deleted.
+// Writes to ElectionAccessLog, the append-only election log, and the
+// suspicious-activity report that reads it back (ELEC-12; the voter record of
+// ELEC-14 will too). Rows are never updated or deleted.
 
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { SafePerson } from "@/schema/personSchema";
+import { errorMSG } from "@/utils/messages";
 import { BrowserInfo, deviceMeta, RequestDevice } from "./device";
+import { buildReport, REPORT_EVENTS, ReportEvent, SuspiciousReport } from "./suspicious";
 
 /** Events the admin pages write. The voting and inspector events
  *  (LINK_OPENED, BALLOT_CAST, VOTE_ANNULLED, …) come with their tickets. */
@@ -30,6 +32,7 @@ export type AdminLogEvent =
   | "LINK_WHATSAPP"
   | "LINK_REISSUED"
   | "LINKS_EXPORTED"
+  | "REPORT_VIEWED"
   // By an inspector on their own page, not an admin; same shape of row.
   | "INSPECTOR_KEY_SET";
 
@@ -104,4 +107,78 @@ export function logVoterEvent(
       } as Prisma.InputJsonValue,
     },
   });
+}
+
+//------------------------------------------------------------------------------
+// The suspicious-activity report (ELEC-12)
+
+const text = (meta: Record<string, unknown>, key: string): string | null =>
+  typeof meta[key] === "string" ? (meta[key] as string) : null;
+
+/** The report, available from opening on (during voting too, so cheating can
+ *  be caught in time). Every view is logged as REPORT_VIEWED with who viewed
+ *  it, before the report is returned. Reads the log's own columns and a few
+ *  named fields of its meta, never the sealed ones. */
+export async function viewSuspiciousReport(
+  electionId: string,
+  actor: Pick<SafePerson, "id" | "firstName" | "lastName">
+): Promise<SuspiciousReport & { flags: number }> {
+  const election = await db.election.findUnique({
+    where: { id: electionId },
+    select: { id: true, status: true },
+  });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  if (election.status === "DRAFT") throw new Error(errorMSG.electionNotStarted);
+
+  const [rows, voters] = await Promise.all([
+    db.electionAccessLog.findMany({
+      where: { electionId, event: { in: [...REPORT_EVENTS] } },
+      select: {
+        voterId: true,
+        event: true,
+        at: true,
+        ip: true,
+        userAgent: true,
+        country: true,
+        city: true,
+        meta: true,
+      },
+      orderBy: { at: "asc" },
+    }),
+    db.electionVoter.findMany({
+      where: { electionId },
+      select: { id: true, personName: true, plaques: true, votedAt: true, annulledAt: true },
+    }),
+  ]);
+
+  const events: ReportEvent[] = rows.map((row) => {
+    const meta =
+      row.meta && typeof row.meta === "object" && !Array.isArray(row.meta)
+        ? (row.meta as Record<string, unknown>)
+        : {};
+    return {
+      voterId: row.voterId,
+      event: row.event,
+      at: row.at,
+      ip: row.ip,
+      userAgent: row.userAgent,
+      country: row.country,
+      city: row.city,
+      actorName: text(meta, "actorName"),
+      channel: text(meta, "channel"),
+      device: text(meta, "device"),
+      reason: text(meta, "reason"),
+    };
+  });
+  const report = buildReport(events, voters);
+  const flags =
+    report.sameDevice.length + report.afterCopy.length + report.repeated.length + report.abroad.length;
+
+  await logAdminEvent(db, {
+    electionId,
+    event: "REPORT_VIEWED",
+    actor,
+    meta: { flags },
+  });
+  return { ...report, flags };
 }

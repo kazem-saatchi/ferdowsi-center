@@ -11,6 +11,8 @@ import getLinkVoters from "@/app/api/actions/election/getLinkVoters";
 import getMyInspections from "@/app/api/actions/election/getMyInspections";
 import getInspectorElection from "@/app/api/actions/election/getInspectorElection";
 import getElectionResults from "@/app/api/actions/election/getElectionResults";
+import getElectionLog from "@/app/api/actions/election/getElectionLog";
+import type { ElectionLogData } from "@/schema/electionSchema";
 
 //------------------ELECTION--------------------
 // Every key starts with "election", so one invalidation after a write
@@ -26,6 +28,7 @@ export const electionKeys = {
   roll: (id: string) => ["election", "roll", id] as const,
   links: (id: string) => ["election", "links", id] as const,
   results: (id: string) => ["election", "results", id] as const,
+  log: (id: string) => ["election", "log", id] as const,
   myInspections: ["election", "my-inspections"] as const,
   inspectorElection: (id: string) => ["election", "inspector", id] as const,
 };
@@ -123,5 +126,15 @@ export function useElectionResults(id: string, enabled: boolean) {
     queryKey: electionKeys.results(id),
     queryFn: async () => await getElectionResults(id),
     enabled,
+  });
+}
+
+/** One page of the Log tab; the previous page stays on screen while the next
+ *  loads. */
+export function useElectionLog(filters: ElectionLogData) {
+  return useQuery({
+    queryKey: [...electionKeys.log(filters.electionId), filters] as const,
+    queryFn: async () => await getElectionLog(filters),
+    placeholderData: keepPreviousData,
   });
 }
