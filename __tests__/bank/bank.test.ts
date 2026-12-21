@@ -198,7 +198,7 @@ describe("costs and income", () => {
     expect(mock.cost.create).toHaveBeenCalledWith({ data: { ...cost, bankTransactionId: "b1" } });
     expect(mock.bankTransaction.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", registered: false },
-      data: { registered: true, referenceId: "c1", referenceType: "COST", category: "YEARLY" },
+      data: { registered: true, referenceId: "c1", referenceType: "COST", category: cost.category },
     });
   });
 

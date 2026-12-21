@@ -12,7 +12,12 @@ import {
 import { parseOrThrow } from "@/server/validation";
 import { claimBankTransaction } from "@/utils/bankRegistration";
 import { errorMSG, successMSG } from "@/utils/messages";
-import { CostCategory } from "@prisma/client";
+import { CostCategory, TransactionCategory } from "@prisma/client";
+
+/** A CostCategory value is a TransactionCategory value: adding a cost category
+ *  the bank enum lacks fails to compile here. */
+const costCategoryOnBank = (category: CostCategory): TransactionCategory =>
+  category;
 
 /** Largest value Postgres INT4 (Cost.amount) can hold. */
 const MAX_COST_AMOUNT = 2_147_483_647;
@@ -83,7 +88,10 @@ export async function createCostFromBank(
       bankTransactionId: input.bankTransactionId,
       referenceId: newCost.id,
       referenceType: "COST",
-      category: input.proprietor ? "YEARLY" : "MONTHLY",
+      // Every cost category is also a payment category of the bank report,
+      // under the same name; the type checker holds that true. MONTHLY/YEARLY
+      // here put the withdrawal on the report's income side.
+      category: costCategoryOnBank(input.category as CostCategory),
     });
 
     return newCost;

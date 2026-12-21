@@ -74,27 +74,26 @@ export function groupTransactionsByCategory(
     transactionCount: 0,
   };
 
-  // Process each transaction
+  // The direction of the money decides the side; the category only picks the
+  // line within it. A withdrawal tagged with an income category (a bounced
+  // charge payment carries MONTHLY or YEARLY) is money out, so it goes under
+  // uncategorized payments rather than adding to that income line.
   transactions.forEach((transaction) => {
-    if (!transaction.category) {
-      // Handle uncategorized - split by transaction type
-      if (transaction.type === "INCOME") {
-        uncategorizedIncome.transactions.push(transaction);
-        uncategorizedIncome.totalAmount += transaction.amount;
-        uncategorizedIncome.transactionCount += 1;
-      } else if (transaction.type === "PAYMENT") {
-        uncategorizedPayment.transactions.push(transaction);
-        uncategorizedPayment.totalAmount += transaction.amount;
-        uncategorizedPayment.transactionCount += 1;
-      }
-    } else {
-      const categoryData = categoryMap.get(transaction.category);
-      if (categoryData) {
-        categoryData.transactions.push(transaction);
-        categoryData.totalAmount += transaction.amount;
-        categoryData.transactionCount += 1;
-      }
-    }
+    const named = transaction.category
+      ? categoryMap.get(transaction.category)
+      : undefined;
+    const bucket =
+      named?.type === transaction.type
+        ? named
+        : transaction.type === "INCOME"
+          ? uncategorizedIncome
+          : transaction.type === "PAYMENT"
+            ? uncategorizedPayment
+            : undefined;
+    if (!bucket) return;
+    bucket.transactions.push(transaction);
+    bucket.totalAmount += transaction.amount;
+    bucket.transactionCount += 1;
   });
 
   // Convert map to array and add uncategorized if they have transactions
