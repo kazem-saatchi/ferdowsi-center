@@ -4,7 +4,7 @@ import path from "path";
 // Server actions go through the permission wrappers, which the permission
 // test checks. A route handler under app/api goes through none of that, so
 // each one must be listed here on purpose.
-const ALLOWED_ROUTES: string[] = ["set-date"];
+const ALLOWED_ROUTES: string[] = [];
 
 function routeHandlers(dir: string, base = dir): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
