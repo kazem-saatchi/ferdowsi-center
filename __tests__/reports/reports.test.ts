@@ -120,7 +120,8 @@ describe("the bank report", () => {
 
     expect(result.data).toEqual([{ ...stored, amount: 5_000_000_000, balance: 9_000_000_000 }]);
     expect(mock.bankTransaction.findMany).toHaveBeenCalledWith({
-      where: { date: { gte: start, lte: end }, registerAble: true },
+      // Rows taken off the work lists are real deposits and stay in.
+      where: { date: { gte: start, lte: end } },
       orderBy: { date: "desc" },
       select: {
         id: true, recieverAccount: true, senderAccount: true, amount: true, balance: true, type: true, category: true,
