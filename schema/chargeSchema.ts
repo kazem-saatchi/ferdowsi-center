@@ -55,19 +55,29 @@ export type AddChargeAllShopsData = z.infer<typeof addChargeAllShopsSchema>;
 export const addRentAllKiosksSchema = addChargeAllShopsSchema;
 export type AddRentAllKiosksData = z.infer<typeof addRentAllKiosksSchema>;
 //--------------------------------------------------------------------------------------
+/** A reference's constant or per-metre amount: whole Rials from 0, as the
+ *  Int columns store them. A fraction used to pass and fail at the database;
+ *  a negative one priced units below nothing. */
+const referenceAmountSchema = z
+  .number({ invalid_type_error: errorMSG.invalidReferenceAmount })
+  .int(errorMSG.invalidReferenceAmount)
+  .min(0, errorMSG.invalidReferenceAmount)
+  .max(INT4_MAX, errorMSG.invalidReferenceAmount);
+
 export const ShopChargeReferenceSchema = z.object({
-  storeConst: z.number(),
-  storeMetric: z.number(),
-  officeConst: z.number(),
-  officeMetric: z.number(),
+  storeConst: referenceAmountSchema,
+  storeMetric: referenceAmountSchema,
+  officeConst: referenceAmountSchema,
+  officeMetric: referenceAmountSchema,
+  // Not stored, only applied: a fraction is fine.
   savingPercent: z.number(),
 });
 
 export type ShopChargeReferenceData = z.infer<typeof ShopChargeReferenceSchema>;
 //--------------------------------------------------------------------------------------
 export const ShopAnnualChargeReferenceSchema = z.object({
-  storeMetric: z.number(),
-  officeMetric: z.number(),
+  storeMetric: referenceAmountSchema,
+  officeMetric: referenceAmountSchema,
 });
 
 export type ShopAnnualChargeReferenceData = z.infer<

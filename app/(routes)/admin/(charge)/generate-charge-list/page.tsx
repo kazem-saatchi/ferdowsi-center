@@ -96,7 +96,6 @@ export default function GenerateShopChargeReferencePage() {
                 name="storeConst"
                 value={formData.storeConst}
                 onChange={(value) => setField("storeConst", value)}
-                allowDecimal
                 required
               />
             </div>
@@ -107,7 +106,6 @@ export default function GenerateShopChargeReferencePage() {
                 name="storeMetric"
                 value={formData.storeMetric}
                 onChange={(value) => setField("storeMetric", value)}
-                allowDecimal
                 required
               />
             </div>
@@ -118,7 +116,6 @@ export default function GenerateShopChargeReferencePage() {
                 name="officeConst"
                 value={formData.officeConst}
                 onChange={(value) => setField("officeConst", value)}
-                allowDecimal
                 required
               />
             </div>
@@ -130,7 +127,6 @@ export default function GenerateShopChargeReferencePage() {
                 name="officeMetric"
                 value={formData.officeMetric}
                 onChange={(value) => setField("officeMetric", value)}
-                allowDecimal
                 required
               />
             </div>

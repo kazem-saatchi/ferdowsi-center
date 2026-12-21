@@ -2,6 +2,7 @@ import findAllChargesReference from "@/app/api/actions/reference/getAllChargesRe
 import generateShopChargeReferenceList from "@/app/api/actions/reference/shopChargeReference";
 import generateAnnualShopChargeReferenceList from "@/app/api/actions/reference/shopAnnualChargeReference";
 import { db } from "@/lib/db";
+import { errorMSG } from "@/utils/messages";
 
 jest.mock("@/lib/db", () => {
   const model = () => ({ findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() });
@@ -104,6 +105,19 @@ describe("building the monthly and rent references", () => {
     expect(mock.shopChargeReference.deleteMany).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a fraction", { storeMetric: 230_000.5 }],
+    ["a negative amount", { officeConst: -1 }],
+  ])("refuses %s, which the whole-number columns cannot hold", async (_label, change) => {
+    const result = await generateShopChargeReferenceList({ ...form, ...change });
+    expect(result).toEqual({ success: false, message: errorMSG.invalidReferenceAmount });
+    expect(mock.shopChargeReference.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("takes a fractional saving percent", async () => {
+    expect((await generateShopChargeReferenceList({ ...form, savingPercent: 2.5 })).success).toBe(true);
+  });
+
   it("refuses a form that is not numbers", async () => {
     const result = await generateShopChargeReferenceList({ ...form, storeConst: "x" as never });
     expect(result.success).toBe(false);
@@ -130,6 +144,13 @@ describe("building the annual references", () => {
       ],
     });
   });
+
+  it.each([[{ storeMetric: 1.5, officeMetric: 1 }], [{ storeMetric: 1, officeMetric: -5 }]])(
+    "refuses %p", async (form) => {
+      expect(await generateAnnualShopChargeReferenceList(form)).toEqual({ success: false, message: errorMSG.invalidReferenceAmount });
+      expect(mock.shopChargeReference.createMany).not.toHaveBeenCalled();
+    }
+  );
 
   it("refuses when there is no store or office", async () => {
     mock.shop.findMany.mockResolvedValue([]);

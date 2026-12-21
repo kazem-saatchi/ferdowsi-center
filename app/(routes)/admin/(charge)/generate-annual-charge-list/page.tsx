@@ -78,7 +78,6 @@ export default function GenerateShopAnnualChargeReferencePage() {
                 name="storeMetric"
                 value={formData.storeMetric}
                 onChange={(value) => setField("storeMetric", value)}
-                allowDecimal
                 required
               />
             </div>
@@ -89,7 +88,6 @@ export default function GenerateShopAnnualChargeReferencePage() {
                 name="officeMetric"
                 value={formData.officeMetric}
                 onChange={(value) => setField("officeMetric", value)}
-                allowDecimal
                 required
               />
             </div>

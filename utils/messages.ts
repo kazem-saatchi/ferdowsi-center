@@ -38,6 +38,7 @@ export const errorMSG = {
   chargeCreationFailed: "ایجاد هزینه ناموفق بود.",
 
   invalidAmount: "مقدار وارد شده نامعتبر است.",
+  invalidReferenceAmount: "مبلغ‌های مرجع باید عدد صحیح و نامنفی (به ریال) باشند.",
   invalidBankId: "کد تراکنش نامعتبر است",
   txAlreadyExist:"تراکنش قبلا ثبت شده است",
   bankTxNotFound: "تراکنش بانکی یافت نشد.",
