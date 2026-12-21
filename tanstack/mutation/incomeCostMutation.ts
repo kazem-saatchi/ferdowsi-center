@@ -82,10 +82,11 @@ export function useSetRegisterAble() {
     mutationFn: async (id: string) => await setRegisterAbleAction(id),
     onSuccess: (data) => {
       if (data.data?.success) {
-        queryClient.invalidateQueries({
-          queryKey: ["cardTransfer"],
-          refetchType: "active",
-        });
+        // The button sits on all three work lists; refresh each, or the row
+        // stays on screen on the other two.
+        for (const list of ["cardTransfer", "failedCardTransfer", "incomeTransfer"]) {
+          queryClient.invalidateQueries({ queryKey: [list], refetchType: "active" });
+        }
         toast.success(data.data?.message);
       } else {
         toast.error(data.data?.message || data.message);

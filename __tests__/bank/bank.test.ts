@@ -121,17 +121,25 @@ describe("one bank row", () => {
     expect(mock.bankTransaction.findUnique).toHaveBeenCalledWith({ where: { id: "b1" } });
   });
 
-  it.each([
-    [true, false, "با موفقیت حذف شد"],
-    [false, true, "با موفقیت اضافه شد"],
-  ])("toggles registerAble from %p", async (from, to, message) => {
-    mock.bankTransaction.findUnique.mockResolvedValue(row("b1", { registerAble: from }));
+  it("takes a row off the lists", async () => {
+    mock.bankTransaction.updateMany.mockResolvedValue({ count: 1 });
 
-    expect((await setRegisterAbleAction("b1")).data).toEqual({ success: true, message });
-    expect(mock.bankTransaction.update).toHaveBeenCalledWith({ where: { id: "b1" }, data: { registerAble: to } });
+    expect((await setRegisterAbleAction("b1")).data).toEqual({ success: true, message: "با موفقیت حذف شد" });
+    expect(mock.bankTransaction.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", registerAble: true }, data: { registerAble: false },
+    });
+  });
+
+  it("leaves a row that is already off the lists off them", async () => {
+    mock.bankTransaction.findUnique.mockResolvedValue(row("b1", { registerAble: false }));
+    mock.bankTransaction.updateMany.mockResolvedValue({ count: 0 });
+
+    expect((await setRegisterAbleAction("b1")).data).toEqual({ success: true, message: "این تراکنش قبلاً از لیست حذف شده بود" });
+    expect(mock.bankTransaction.update).not.toHaveBeenCalled();
   });
 
   it("reports an unknown row", async () => {
+    mock.bankTransaction.updateMany.mockResolvedValue({ count: 0 });
     mock.bankTransaction.findUnique.mockResolvedValue(null);
     expect((await setRegisterAbleAction("b1")).data).toEqual({ success: false, message: "تراکنش یافت نشد" });
   });
