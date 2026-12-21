@@ -14,7 +14,7 @@ import { errorMSG, successMSG } from "@/utils/messages";
 import {
   getPersonNameMap,
   withCurrentPersonNames,
-} from "@/utils/personNames";
+} from "@/server/persons/names";
 import { Charge, Payment, Shop, ShopType } from "@prisma/client";
 import { assertCanViewShop } from "@/server/shops/access";
 import { lastBankTransactionDate } from "./statement";
