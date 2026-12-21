@@ -142,6 +142,7 @@ export const errorMSG = {
   invalidNewMobile: "شماره‌ی موبایل جدید درست نیست (مثلاً ۰۹۱۲۳۴۵۶۷۸۹).",
   siteUrlMissing:
     "نشانی سایت (NEXT_PUBLIC_SITE_URL) در تنظیمات سرور نیست یا درست نیست؛ بدون آن لینک رأی ساخته نمی‌شود.",
+  smsExportEmpty: "در این فهرست کسی با موبایل معتبر نیست.",
 };
 
 export const successMSG = {
@@ -196,6 +197,7 @@ export const successMSG = {
   inspectorKeySet: "نیمه‌ی عمومی کلید شما ذخیره شد.",
   linkCopied: "پیام کپی شد. این کپی با نام شما در گزارش ثبت شد.",
   linkReissued: "لینک جدید ساخته شد. لینک قبلی دیگر کار نمی‌کند.",
+  linksExported: "فایل ساخته شد. این خروجی با نام شما در گزارش ثبت شد.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

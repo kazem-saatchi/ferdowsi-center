@@ -27,6 +27,7 @@ export type AdminLogEvent =
   | "LINK_COPIED"
   | "LINK_WHATSAPP"
   | "LINK_REISSUED"
+  | "LINKS_EXPORTED"
   // By an inspector on their own page, not an admin; same shape of row.
   | "INSPECTOR_KEY_SET";
 

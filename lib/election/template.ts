@@ -1,6 +1,6 @@
 // The link message (SMS, WhatsApp, copy). Plain functions with no imports
-// from the server, so the settings page previews exactly what the server
-// writes (ELEC-05).
+// from the server, so the settings page and the export dialog preview exactly
+// what the server writes (ELEC-05, ELEC-06).
 
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { plaqueList } from "./plaques";
@@ -14,6 +14,14 @@ export const DEFAULT_MESSAGE_TEMPLATE =
   "{link}\n" +
   "مهلت رأی: {closesAt}\n" +
   "این لینک فقط مال شماست؛ آن را برای کسی نفرستید.";
+
+/** The reminder for the sms.ir export (ELEC-06). Not stored on the election:
+ *  the admin edits it in the export dialog each time. */
+export const DEFAULT_REMINDER_TEMPLATE =
+  "{name} عزیز، تا پایان رأی‌گیری انتخابات هیئت مدیره کمتر از یک روز مانده است.\n" +
+  "لینک شخصی شما:\n" +
+  "{link}\n" +
+  "مهلت: {closesAt}";
 
 export const MESSAGE_TEMPLATE_MAX = 1000;
 

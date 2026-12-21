@@ -1,8 +1,8 @@
-// Sending the voting links by hand (ELEC-05).
+// Sending the voting links by hand (ELEC-05) and the sms.ir file (ELEC-06).
 //
 // A link exists in plain text only as the result of one of these calls: the
 // pages never get it otherwise, and every call that reveals one is logged with
-// the admin's name (copy, WhatsApp). A new link (reissue) ends the old
+// the admin's name (copy, WhatsApp, export). A new link (reissue) ends the old
 // one at once: its hash no longer matches, and tokenVersion + 1 ends any
 // voting cookie the old link opened.
 
@@ -11,6 +11,8 @@ import { Election, ElectionVoter } from "@prisma/client";
 import {
   ReissueLinkData,
   reissueLinkSchema,
+  SmsExportData,
+  smsExportSchema,
   VoterIdData,
   voterIdSchema,
 } from "@/schema/electionSchema";
@@ -20,11 +22,13 @@ import { internationalMobile, normalizeMobile } from "@/server/persons/phone";
 import {
   DEFAULT_MESSAGE_TEMPLATE,
   linkMessage,
+  smsParts,
   votingLink,
 } from "@/lib/election/template";
-import { hasVoted } from "@/lib/election/linkStatus";
+import { hasVoted, inSmsExport, SmsExportFilter } from "@/lib/election/linkStatus";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { logAdminEvent } from "./audit";
+import { findElectionOrThrow } from "./elections";
 import { decryptToken, encryptToken, hashToken, newToken } from "./tokens";
 
 type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
@@ -193,4 +197,109 @@ export async function reissueLink(
     });
   });
   return { message: successMSG.linkReissued };
+}
+
+//------------------------------------------------------------------------------
+// The sms.ir file (ELEC-06)
+
+export interface SmsRow {
+  /** 09XXXXXXXXX */
+  mobile: string;
+  message: string;
+  name: string;
+  plaques: number[];
+}
+
+export interface SmsExport {
+  rows: SmsRow[];
+  /** Voters the filter picked but who have no usable mobile. */
+  skipped: number;
+  longest: { name: string; chars: number; parts: number } | null;
+  message: string;
+}
+
+type ExportVoter = Pick<
+  ElectionVoter,
+  | "personName"
+  | "plaques"
+  | "phone"
+  | "tokenCipher"
+  | "lastSentAt"
+  | "firstOpenedAt"
+  | "votedAt"
+  | "annulledAt"
+  | "revoteAllowed"
+>;
+
+/** The rows of the file, from the voters' current tokens (never new ones,
+ *  so the SMS link and the WhatsApp link of an owner are the same link). */
+export function smsExportRows(
+  voters: ExportVoter[],
+  filter: SmsExportFilter,
+  template: string,
+  election: Pick<Election, "closesAt">,
+  base: string
+): Omit<SmsExport, "message"> {
+  const rows: SmsRow[] = [];
+  let skipped = 0;
+  let longest: SmsExport["longest"] = null;
+  for (const voter of voters) {
+    if (!inSmsExport(voter, filter)) continue;
+    const mobile = normalizeMobile(voter.phone);
+    if (!mobile) {
+      skipped += 1;
+      continue;
+    }
+    const message = messageFor(voter, election, template, base);
+    rows.push({ mobile, message, name: voter.personName, plaques: voter.plaques });
+    const size = smsParts(message);
+    if (!longest || size.chars > longest.chars) {
+      longest = { name: voter.personName, ...size };
+    }
+  }
+  return { rows, skipped, longest };
+}
+
+/** Everyone the filter picks, with a usable mobile, and their message: the
+ *  election's own link message, or the reminder typed in the dialog. Logs
+ *  LINKS_EXPORTED with the filter and the count. Sent fields are left alone:
+ *  making the file is not sending it. */
+export async function exportSmsLinks(data: SmsExportData, actor: Actor): Promise<SmsExport> {
+  const input = parseOrThrow(smsExportSchema, data);
+  const election = await findElectionOrThrow(input.electionId);
+  assertOpen(election);
+  const base = siteUrl();
+
+  const voters = await db.electionVoter.findMany({
+    where: { electionId: election.id },
+    select: {
+      personName: true,
+      plaques: true,
+      phone: true,
+      tokenCipher: true,
+      lastSentAt: true,
+      firstOpenedAt: true,
+      votedAt: true,
+      annulledAt: true,
+      revoteAllowed: true,
+    },
+    orderBy: { personName: "asc" },
+  });
+  const template =
+    input.reminderTemplate || election.messageTemplate || DEFAULT_MESSAGE_TEMPLATE;
+  const result = smsExportRows(voters, input.filter, template, election, base);
+  if (result.rows.length === 0) throw new Error(errorMSG.smsExportEmpty);
+
+  await logAdminEvent(db, {
+    electionId: election.id,
+    event: "LINKS_EXPORTED",
+    actor,
+    meta: {
+      filter: input.filter,
+      count: result.rows.length,
+      skipped: result.skipped,
+      reminder: input.reminderTemplate !== null,
+    },
+  });
+  return { ...result, message: successMSG.linksExported };
 }

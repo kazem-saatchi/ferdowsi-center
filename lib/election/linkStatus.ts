@@ -1,5 +1,6 @@
 // Where each voter's link stands, derived from the voter row (ELEC-05). Shared
-// by the Send links tab, its filters and, later, the inspector's voter list. Type-only Prisma imports: client-safe.
+// by the Send links tab, its filters, the sms.ir export and, later, the
+// inspector's voter list. Type-only Prisma imports: client-safe.
 
 export type LinkStatus = "NOT_SENT" | "SENT" | "OPENED" | "VOTED" | "ANNULLED";
 
@@ -12,8 +13,8 @@ export interface LinkStatusFields {
 }
 
 /** Whether the voter has a vote that counts, or an annulled one with no
- *  second chance: either way a link would be of no use, so copy, WhatsApp
- *  and a new link all refuse them. */
+ *  second chance: either way a link would be of no use, so copy, WhatsApp,
+ *  a new link and the export all skip them. */
 export function hasVoted(voter: Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllowed">): boolean {
   if (voter.annulledAt) return !voter.revoteAllowed;
   return voter.votedAt !== null;
@@ -57,3 +58,21 @@ export const LINK_FILTERS = [
 ] as const;
 
 export type LinkFilter = (typeof LINK_FILTERS)[number]["key"];
+
+/** Who goes into the sms.ir file (ELEC-06). */
+export const SMS_EXPORT_FILTERS = ["ALL", "NOT_SENT", "NOT_VOTED"] as const;
+export type SmsExportFilter = (typeof SMS_EXPORT_FILTERS)[number];
+
+export const SMS_EXPORT_FILTER_LABEL: Record<SmsExportFilter, string> = {
+  ALL: "همه‌ی رأی‌دهندگان",
+  NOT_SENT: "فقط ارسال‌نشده‌ها",
+  NOT_VOTED: "فقط کسانی که رأی نداده‌اند ـ یادآوری",
+};
+
+/** Whether a voter belongs in the export for `filter`: everyone, those whose
+ *  link nobody has sent yet, or those who still have a vote to cast. */
+export function inSmsExport(voter: LinkStatusFields, filter: SmsExportFilter): boolean {
+  if (filter === "ALL") return true;
+  if (filter === "NOT_SENT") return linkStatus(voter) === "NOT_SENT";
+  return !hasVoted(voter);
+}

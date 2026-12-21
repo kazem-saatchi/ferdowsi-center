@@ -21,6 +21,7 @@ import openElection from "@/app/api/actions/election/openElection";
 import copyLink from "@/app/api/actions/election/copyLink";
 import whatsappLink from "@/app/api/actions/election/whatsappLink";
 import reissueLink from "@/app/api/actions/election/reissueLink";
+import exportSmsLinks from "@/app/api/actions/election/exportSmsLinks";
 import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 
 //------------------ELECTION--------------------
@@ -77,3 +78,4 @@ export const useSetInspectorKey = () => useElectionWrite(setInspectorKey);
 // come first, then its own toast.
 export const useCopyLink = () => useElectionWrite(copyLink, { quiet: true });
 export const useWhatsappLink = () => useElectionWrite(whatsappLink, { quiet: true });
+export const useExportSmsLinks = () => useElectionWrite(exportSmsLinks, { quiet: true });

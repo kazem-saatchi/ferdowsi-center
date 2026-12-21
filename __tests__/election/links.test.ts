@@ -1,10 +1,17 @@
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
-import { reissueLink, revealLink, siteUrl } from "@/server/elections/links";
+import {
+  exportSmsLinks,
+  reissueLink,
+  revealLink,
+  siteUrl,
+  smsExportRows,
+} from "@/server/elections/links";
 import { listLinkVoters } from "@/server/elections/queries";
 import { decryptToken, encryptToken, hashToken } from "@/server/elections/tokens";
 import { internationalMobile, normalizeMobile } from "@/server/persons/phone";
 import { linkStatus } from "@/lib/election/linkStatus";
+import { smsParts } from "@/lib/election/template";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { errorMSG } from "@/utils/messages";
 import type { DbMock } from "./dbMock";
@@ -268,6 +275,86 @@ describe("a new link", () => {
     await expect(reissueLink({ voterId: "v1", reason: "احتمال افشا" }, actor)).rejects.toThrow(
       errorMSG.linkChanged
     );
+    expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("the sms.ir export", () => {
+  const voters = [
+    voter({ personName: "الف", plaques: [1], phone: "09121111111", tokenCipher: encryptToken("A".repeat(22)) }),
+    voter({ personName: "ب", plaques: [2], phone: "09122222222", lastSentAt: now, tokenCipher: encryptToken("B".repeat(22)) }),
+    voter({ personName: "پ", plaques: [3], phone: "09123333333", votedAt: now, tokenCipher: encryptToken("C".repeat(22)) }),
+    voter({ personName: "ت", plaques: [4], phone: "", tokenCipher: encryptToken("D".repeat(22)) }),
+  ];
+  const base = "https://ferdowsi-center.ir";
+
+  it("uses the current tokens, one row per voter with a mobile", () => {
+    const { rows, skipped } = smsExportRows(voters, "ALL", "{name} {link}", election, base);
+    expect(rows.map((r) => r.mobile)).toEqual(["09121111111", "09122222222", "09123333333"]);
+    expect(rows[0]).toEqual({
+      mobile: "09121111111",
+      message: `الف ${base}/v/${"A".repeat(22)}`,
+      name: "الف",
+      plaques: [1],
+    });
+    expect(skipped).toBe(1);
+  });
+
+  it("filters: not sent, and not voted for reminders", () => {
+    const names = (filter: "NOT_SENT" | "NOT_VOTED") =>
+      smsExportRows(voters, filter, "{name}", election, base).rows.map((r) => r.name);
+    expect(names("NOT_SENT")).toEqual(["الف"]);
+    expect(names("NOT_VOTED")).toEqual(["الف", "ب"]);
+  });
+
+  it("reports the longest message with its SMS parts", () => {
+    const { longest } = smsExportRows(voters, "ALL", "{name} {link}", election, base);
+    expect(longest).toEqual({ name: "الف", ...smsParts(`الف ${base}/v/${"A".repeat(22)}`) });
+  });
+
+  it("counts Persian SMS parts: 70 in one, 67 per part beyond", () => {
+    expect(smsParts("س".repeat(70))).toEqual({ chars: 70, parts: 1 });
+    expect(smsParts("س".repeat(71))).toEqual({ chars: 71, parts: 2 });
+    expect(smsParts("س".repeat(134))).toEqual({ chars: 134, parts: 2 });
+    expect(smsParts("س".repeat(135))).toEqual({ chars: 135, parts: 3 });
+  });
+
+  it("uses the reminder typed in the dialog, logs LINKS_EXPORTED and leaves the sent fields alone", async () => {
+    mockDb.election.findUnique.mockResolvedValue(election);
+    mockDb.electionVoter.findMany.mockResolvedValue(voters);
+    const result = await exportSmsLinks(
+      { electionId: "e1", filter: "NOT_VOTED", reminderTemplate: "یادآوری {name}: {link}" },
+      actor
+    );
+    expect(result.rows.map((r) => r.message)).toEqual([
+      `یادآوری الف: ${base}/v/${"A".repeat(22)}`,
+      `یادآوری ب: ${base}/v/${"B".repeat(22)}`,
+    ]);
+    expect(mockDb.electionAccessLog.create.mock.calls[0][0].data).toMatchObject({
+      event: "LINKS_EXPORTED",
+      actorId: "admin-1",
+      meta: { filter: "NOT_VOTED", count: 2, skipped: 1, reminder: true },
+    });
+    expect(mockDb.electionVoter.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("uses the election's message without a reminder", async () => {
+    mockDb.election.findUnique.mockResolvedValue(election);
+    mockDb.electionVoter.findMany.mockResolvedValue([voters[0]]);
+    const result = await exportSmsLinks({ electionId: "e1", filter: "ALL", reminderTemplate: null }, actor);
+    expect(result.rows[0].message).toContain("الف، واحد ۱:");
+  });
+
+  it("refuses an empty file and a closed election", async () => {
+    mockDb.election.findUnique.mockResolvedValue(election);
+    mockDb.electionVoter.findMany.mockResolvedValue([voters[3]]);
+    await expect(
+      exportSmsLinks({ electionId: "e1", filter: "ALL", reminderTemplate: null }, actor)
+    ).rejects.toThrow(errorMSG.smsExportEmpty);
+    mockDb.election.findUnique.mockResolvedValue({ ...election, status: "CLOSED" });
+    await expect(
+      exportSmsLinks({ electionId: "e1", filter: "ALL", reminderTemplate: null }, actor)
+    ).rejects.toThrow(errorMSG.linksOnlyOpen);
     expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
   });
 });

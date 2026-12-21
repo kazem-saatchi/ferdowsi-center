@@ -9,6 +9,7 @@ import {
   CANDIDATE_STATEMENT_MAX,
 } from "@/lib/election/labels";
 import { MESSAGE_TEMPLATE_MAX } from "@/lib/election/template";
+import { SMS_EXPORT_FILTERS } from "@/lib/election/linkStatus";
 
 /** Persian and Arabic digits to Latin, so a national ID or phone typed on a
  *  Persian keyboard matches the one on file. */
@@ -214,3 +215,12 @@ export const reissueLinkSchema = z.object({
   newPhone: z.string().trim().max(30).optional(),
 });
 export type ReissueLinkData = z.input<typeof reissueLinkSchema>;
+
+export const smsExportSchema = z.object({
+  electionId: id,
+  filter: z.enum(SMS_EXPORT_FILTERS),
+  /** The reminder text, typed in the dialog; null sends the election's own
+   *  link message. */
+  reminderTemplate: z.string().trim().min(1).max(MESSAGE_TEMPLATE_MAX).nullable(),
+});
+export type SmsExportData = z.input<typeof smsExportSchema>;

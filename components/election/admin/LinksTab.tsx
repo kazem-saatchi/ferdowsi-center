@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Copy,
   EyeOff,
+  FileSpreadsheet,
   Link2Off,
   MessageCircle,
   RefreshCw,
@@ -46,6 +47,7 @@ import { normalizeForSearch, toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
 import ReissueLinkDialog from "./ReissueLinkDialog";
+import SmsExportDialog from "./SmsExportDialog";
 
 const COUNTED: LinkStatus[] = ["NOT_SENT", "SENT", "OPENED", "VOTED", "ANNULLED"];
 const COUNT_LABEL: Record<LinkStatus, string> = {
@@ -130,6 +132,7 @@ export default function LinksTab({ election }: { election: ElectionDetail }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [reissuing, setReissuing] = useState<LinkRow | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [fallback, setFallback] = useState<{ title: string; text: string; url?: string } | null>(
     null
   );
@@ -260,6 +263,12 @@ export default function LinksTab({ election }: { election: ElectionDetail }) {
             </Button>
           ))}
         </div>
+        <span className="flex-1" />
+        {open && (
+          <Button variant="outline" onClick={() => setExporting(true)}>
+            <FileSpreadsheet className="me-1 h-4 w-4" /> خروجی برای پیامک (sms.ir)
+          </Button>
+        )}
       </div>
 
       {shown.length === 0 ? (
@@ -349,6 +358,9 @@ export default function LinksTab({ election }: { election: ElectionDetail }) {
       </p>
 
       {reissuing && <ReissueLinkDialog voter={reissuing} onClose={() => setReissuing(null)} />}
+      {exporting && (
+        <SmsExportDialog election={election} rows={rows} onClose={() => setExporting(false)} />
+      )}
       {fallback && <Fallback fallback={fallback} onClose={() => setFallback(null)} />}
     </div>
   );
