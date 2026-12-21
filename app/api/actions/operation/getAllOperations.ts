@@ -1,27 +1,11 @@
 "use server";
 
-import { db } from "@/lib/db";
-
 import { adminReadAction } from "@/utils/handleServerAction";
-import { Operation, Person } from "@prisma/client";
-
-interface AllOperationResponse {
-  success: boolean;
-  operations: Operation[];
-}
-
-async function getAllOperationsInternal(
-  person: Person
-): Promise<AllOperationResponse> {
-  const allOperations = await db.operation.findMany({
-    orderBy: { createdAt: "desc" },
-  });
-
-  return { success: true, operations: allOperations };
-}
+import {
+  listOperations,
+  type AllOperationResponse,
+} from "@/server/operations/queries";
 
 export default async function getAllOperations() {
-  return adminReadAction<AllOperationResponse>(async (person) =>
-    getAllOperationsInternal(person)
-  );
+  return adminReadAction<AllOperationResponse>(async () => listOperations());
 }
