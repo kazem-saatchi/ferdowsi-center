@@ -31,3 +31,6 @@ export const WEIGHTING_HELP: Record<VoteWeighting, string> = {
     "وزن هر مالک = مجموع متراژ واحدهای تجاری و اداری او (مترمربع). مالک ۱۲۰ متر وزنی چهار برابر مالک ۳۰ متر دارد.",
 };
 
+/** Lengths the candidate texts are held to, on the form and on the server. */
+export const CANDIDATE_BIO_MAX = 500;
+export const CANDIDATE_STATEMENT_MAX = 800;

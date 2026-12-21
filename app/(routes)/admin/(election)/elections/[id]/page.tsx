@@ -23,6 +23,7 @@ import ErrorComponent from "@/components/ErrorComponent";
 import ElectionStatusBadge from "@/components/election/ElectionStatusBadge";
 import SettingsTab from "@/components/election/admin/SettingsTab";
 import RacesTab from "@/components/election/admin/RacesTab";
+import CandidatesTab from "@/components/election/admin/CandidatesTab";
 import InspectorsTab from "@/components/election/admin/InspectorsTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import ComingSoon from "@/components/election/admin/ComingSoon";
@@ -45,7 +46,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const COMING: Partial<Record<Tab, string>> = {
-  candidates: "ثبت نامزدها، نماینده‌ها و پیش‌نمایش کارت.",
   voters: "پیش‌نمایش فهرست رأی‌دهندگان و شروع انتخابات.",
   links: "ارسال لینک‌ها با کپی، واتس‌اپ و فایل پیامک.",
   results: "شمارش آرا پس از پایان رأی‌گیری.",
@@ -120,6 +120,7 @@ export default function ElectionDetailPage() {
       <PageBody role="tabpanel">
         {tab === "settings" && <SettingsTab election={election} />}
         {tab === "races" && <RacesTab election={election} />}
+        {tab === "candidates" && <CandidatesTab election={election} />}
         {tab === "inspectors" && <InspectorsTab election={election} />}
         {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
       </PageBody>

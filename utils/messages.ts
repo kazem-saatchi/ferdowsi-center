@@ -100,6 +100,29 @@ export const errorMSG = {
     "رمز عبور این شخص هنوز رمز پیش‌فرض (شماره‌ی موبایلش) است. اول باید وارد حساب شود و رمزش را عوض کند؛ بعد دوباره اضافه‌اش کنید.",
   inspectorInactive: "حساب این شخص غیرفعال است.",
   inspectorNotFound: "بازرس یافت نشد.",
+  candidateNotFound: "نامزد یافت نشد.",
+  candidateOwnerNotVoter:
+    "این شخص مالک هیچ واحد فعال تجاری یا اداری نیست.",
+  candidateDuplicateOwner:
+    "این مالک در این بخش نامزد دارد. هر مالک در هر بخش فقط یک نامزد دارد.",
+  candidateIsInspector:
+    "این شخص بازرس همین انتخابات است و نمی‌تواند نامزد یا نماینده باشد.",
+  candidateOwnerIsInspector:
+    "این مالک بازرس همین انتخابات است و نمی‌تواند نامزدی معرفی کند.",
+  candidatePersonInRace: "این شخص همین حالا در این بخش نامزد است.",
+  representativeTaken:
+    "این شخص در این انتخابات نماینده‌ی مالک دیگری است. هر نماینده فقط یک مالک را نمایندگی می‌کند.",
+  representativeIsOwner:
+    "نماینده نمی‌تواند خود مالک باشد؛ «خود مالک» را انتخاب کنید.",
+  representativeRequired: "نماینده را انتخاب کنید یا شخص جدید وارد کنید.",
+  mandateRequired:
+    "تاریخ و امضاکننده‌ی نامه‌ی نمایندگی را وارد کنید.",
+  mandateNotArchived: "اصل نامه را بایگانی کنید و تیک بزنید.",
+  representativeIdExists:
+    "شخصی با این کد ملی وجود دارد؛ او را از «شخص موجود» انتخاب کنید.",
+  candidateAlreadyWithdrawn: "این نامزد قبلاً انصراف داده است.",
+  withdrawOnlyOpen: "انصراف نامزد فقط وقتی انتخابات در جریان است ممکن است.",
+  withdrawReasonRequired: "دلیل انصراف را بنویسید.",
 };
 
 export const successMSG = {
@@ -146,6 +169,10 @@ export const successMSG = {
   orderSaved: "ترتیب ذخیره شد.",
   inspectorAdded: "بازرس اضافه شد.",
   inspectorRemoved: "بازرس حذف شد.",
+  candidateAdded: "نامزد ثبت شد.",
+  candidateUpdated: "اطلاعات نامزد ذخیره شد.",
+  candidateDeleted: "نامزد حذف شد.",
+  candidateWithdrawn: "انصراف نامزد ثبت شد.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

@@ -1,4 +1,5 @@
 import { fillTemplate, smsParts } from "@/lib/election/template";
+import { describeMandate, parseMandate, serializeMandate } from "@/lib/election/mandate";
 import { initials } from "@/lib/election/initials";
 
 describe("message template", () => {
@@ -17,6 +18,22 @@ describe("message template", () => {
     expect(smsParts("ا".repeat(70))).toEqual({ chars: 70, parts: 1 });
     expect(smsParts("ا".repeat(71))).toEqual({ chars: 71, parts: 2 });
     expect(smsParts("ا".repeat(135))).toEqual({ chars: 135, parts: 3 });
+  });
+});
+
+describe("mandate details", () => {
+  it("round-trips and reads", () => {
+    const text = serializeMandate({ date: "۱۰ دی ۱۴۰۵", signer: "حسین کاویانی", archived: true });
+    expect(parseMandate(text)).toEqual({
+      date: "۱۰ دی ۱۴۰۵",
+      signer: "حسین کاویانی",
+      number: undefined,
+      archived: true,
+    });
+    expect(describeMandate(parseMandate(text)!)).toBe(
+      "نامه · ۱۰ دی ۱۴۰۵ · امضای حسین کاویانی · بایگانی شد"
+    );
+    expect(parseMandate(null)).toBeNull();
   });
 });
 

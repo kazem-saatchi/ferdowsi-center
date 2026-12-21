@@ -4,6 +4,10 @@
 
 import { z } from "zod";
 import { errorMSG } from "@/utils/messages";
+import {
+  CANDIDATE_BIO_MAX,
+  CANDIDATE_STATEMENT_MAX,
+} from "@/lib/election/labels";
 import { MESSAGE_TEMPLATE_MAX } from "@/lib/election/template";
 
 /** Persian and Arabic digits to Latin, so a national ID or phone typed on a
@@ -99,3 +103,90 @@ export const searchSchema = z.object({
   query: z.string().trim().min(2, "دست‌کم دو حرف بنویسید.").max(60),
 });
 export type SearchData = z.input<typeof searchSchema>;
+
+//--------------------------------------------------------------------------------------
+// Candidates
+
+export const mandateSchema = z.object({
+  date: text(40),
+  signer: text(100),
+  number: text(40).optional(),
+  archived: z.boolean(),
+});
+export type MandateData = z.input<typeof mandateSchema>;
+
+export const newRepresentativeSchema = z.object({
+  firstName: text(60).min(1, "نام نماینده را بنویسید."),
+  lastName: text(60).min(1, "نام خانوادگی نماینده را بنویسید."),
+  IdNumber: digits.pipe(
+    z.string().min(5, "کد ملی نماینده را درست وارد کنید.").max(20)
+  ),
+  phoneOne: digits.pipe(
+    z.string().regex(/^0?9\d{9}$/, "شماره‌ی موبایل نماینده را درست وارد کنید.")
+  ),
+});
+export type NewRepresentativeData = z.input<typeof newRepresentativeSchema>;
+
+const candidateTexts = {
+  bio: text(CANDIDATE_BIO_MAX).default(""),
+  statement: text(CANDIDATE_STATEMENT_MAX).default(""),
+};
+
+/** Refuses a representative without complete mandate details. Shared by add
+ *  and update so the rule cannot drift between them. */
+function checkMandate(
+  mandate: z.infer<typeof mandateSchema> | undefined,
+  ctx: z.RefinementCtx
+) {
+  if (!mandate || !mandate.date || !mandate.signer) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.mandateRequired });
+  } else if (!mandate.archived) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.mandateNotArchived });
+  }
+}
+
+export const addCandidateSchema = z
+  .object({
+    raceId: id,
+    ownerId: id,
+    kind: z.enum(["OWNER", "REPRESENTATIVE"]),
+    /** An existing Person as representative… */
+    representativeId: id.optional(),
+    /** …or a new one, created with the candidate. */
+    newRepresentative: newRepresentativeSchema.optional(),
+    mandate: mandateSchema.optional(),
+    ...candidateTexts,
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind !== "REPRESENTATIVE") return;
+    if (!value.representativeId === !value.newRepresentative) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: errorMSG.representativeRequired,
+      });
+    }
+    checkMandate(value.mandate, ctx);
+  });
+export type AddCandidateData = z.input<typeof addCandidateSchema>;
+
+export const updateCandidateSchema = z.object({
+  id,
+  ...candidateTexts,
+  /** Required, and checked on the server, when the candidate is a
+   *  representative; ignored for an owner. */
+  mandate: mandateSchema.optional(),
+});
+export type UpdateCandidateData = z.input<typeof updateCandidateSchema>;
+
+/** For the server: the update rule for a representative's mandate. */
+export const representativeMandateSchema = z
+  .object({ mandate: mandateSchema.optional() })
+  .superRefine((value, ctx) => checkMandate(value.mandate, ctx));
+
+export const candidateIdSchema = z.object({ id });
+
+export const withdrawCandidateSchema = z.object({
+  id,
+  reason: text(500).min(3, errorMSG.withdrawReasonRequired),
+});
+export type WithdrawCandidateData = z.input<typeof withdrawCandidateSchema>;

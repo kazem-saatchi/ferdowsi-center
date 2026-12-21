@@ -3,7 +3,9 @@ import getElections from "@/app/api/actions/election/getElections";
 import getElection from "@/app/api/actions/election/getElection";
 import getRollWeights from "@/app/api/actions/election/getRollWeights";
 import getInspectors from "@/app/api/actions/election/getInspectors";
+import getCandidates from "@/app/api/actions/election/getCandidates";
 import searchPersons from "@/app/api/actions/election/searchPersons";
+import searchOwners from "@/app/api/actions/election/searchOwners";
 
 //------------------ELECTION--------------------
 // Every key starts with "election", so one invalidation after a write
@@ -15,6 +17,7 @@ export const electionKeys = {
   detail: (id: string) => ["election", "detail", id] as const,
   weights: (id: string) => ["election", "weights", id] as const,
   inspectors: (id: string) => ["election", "inspectors", id] as const,
+  candidates: (id: string) => ["election", "candidates", id] as const,
 };
 
 export function useElections() {
@@ -46,12 +49,29 @@ export function useElectionInspectors(id: string) {
   });
 }
 
+export function useElectionCandidates(id: string) {
+  return useQuery({
+    queryKey: electionKeys.candidates(id),
+    queryFn: async () => await getCandidates(id),
+  });
+}
+
 /** Searches start at two characters; the caller debounces `query`. */
 export function useSearchPersons(query: string) {
   const trimmed = query.trim();
   return useQuery({
     queryKey: ["election-person-search", trimmed],
     queryFn: async () => await searchPersons({ query: trimmed }),
+    enabled: trimmed.length >= 2,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSearchOwners(query: string) {
+  const trimmed = query.trim();
+  return useQuery({
+    queryKey: ["election-owner-search", trimmed],
+    queryFn: async () => await searchOwners({ query: trimmed }),
     enabled: trimmed.length >= 2,
     placeholderData: keepPreviousData,
   });

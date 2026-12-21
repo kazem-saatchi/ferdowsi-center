@@ -11,6 +11,12 @@ import deleteRace from "@/app/api/actions/election/deleteRace";
 import reorderRaces from "@/app/api/actions/election/reorderRaces";
 import addInspector from "@/app/api/actions/election/addInspector";
 import removeInspector from "@/app/api/actions/election/removeInspector";
+import addCandidate from "@/app/api/actions/election/addCandidate";
+import updateCandidate from "@/app/api/actions/election/updateCandidate";
+import deleteCandidate from "@/app/api/actions/election/deleteCandidate";
+import reorderCandidates from "@/app/api/actions/election/reorderCandidates";
+import sortCandidatesAlphabetically from "@/app/api/actions/election/sortCandidatesAlphabetically";
+import withdrawCandidate from "@/app/api/actions/election/withdrawCandidate";
 
 //------------------ELECTION--------------------
 
@@ -50,3 +56,10 @@ export const useReorderRaces = () => useElectionWrite(reorderRaces, { quiet: tru
 export const useAddInspector = () => useElectionWrite(addInspector);
 export const useRemoveInspector = () => useElectionWrite(removeInspector);
 
+export const useAddCandidate = () => useElectionWrite(addCandidate);
+export const useUpdateCandidate = () => useElectionWrite(updateCandidate);
+export const useDeleteCandidate = () => useElectionWrite(deleteCandidate);
+export const useReorderCandidates = () => useElectionWrite(reorderCandidates, { quiet: true });
+export const useSortCandidatesAlphabetically = () =>
+  useElectionWrite(sortCandidatesAlphabetically);
+export const useWithdrawCandidate = () => useElectionWrite(withdrawCandidate);

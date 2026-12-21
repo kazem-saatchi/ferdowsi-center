@@ -3,9 +3,12 @@
 // stay plain reads. Every one of them is ADMIN only (electionAdminReadAction).
 
 import { db } from "@/lib/db";
-import { ElectionStatus } from "@prisma/client";
+import { ElectionCandidate, ElectionStatus, Prisma } from "@prisma/client";
+import { normalizeForSearch } from "@/utils/formatNumber";
 import { errorMSG } from "@/utils/messages";
-import { previewRollWeights, RollSummary } from "./roll";
+import { previewRollWeights, RollSummary, VOTING_UNIT_TYPES } from "./roll";
+
+const votingUnits = { isActive: true, type: { in: [...VOTING_UNIT_TYPES] } };
 
 //------------------------------------------------------------------------------
 // Elections
@@ -150,3 +153,139 @@ export async function listInspectors(electionId: string): Promise<InspectorRow[]
     addedAt: addedBy.get(inspector.personId) ?? null,
   }));
 }
+
+//------------------------------------------------------------------------------
+// Candidates
+
+
+/** Candidates in the order voters see them: sortOrder, then name. */
+export function byBallotOrder<T extends { sortOrder: number; personName: string }>(
+  rows: T[]
+): T[] {
+  return [...rows].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.personName.localeCompare(b.personName, "fa")
+  );
+}
+export type CandidateRow = Pick<
+  ElectionCandidate,
+  | "id"
+  | "raceId"
+  | "ownerId"
+  | "ownerName"
+  | "personId"
+  | "personName"
+  | "isRepresentative"
+  | "plaques"
+  | "mandateInfo"
+  | "bio"
+  | "statement"
+  | "withdrawn"
+  | "withdrawnAt"
+  | "sortOrder"
+>;
+
+const candidateSelect = {
+  id: true,
+  raceId: true,
+  ownerId: true,
+  ownerName: true,
+  personId: true,
+  personName: true,
+  isRepresentative: true,
+  plaques: true,
+  mandateInfo: true,
+  bio: true,
+  statement: true,
+  withdrawn: true,
+  withdrawnAt: true,
+  sortOrder: true,
+} satisfies Prisma.ElectionCandidateSelect;
+
+/** Every race of the election with its candidates in ballot order. */
+export async function listCandidates(electionId: string) {
+  const races = await db.electionRace.findMany({
+    where: { electionId },
+    orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+    select: {
+      id: true,
+      title: true,
+      seats: true,
+      maxChoices: true,
+      candidates: { select: candidateSelect },
+    },
+  });
+  return races.map((race) => ({
+    ...race,
+    candidates: byBallotOrder<CandidateRow>(race.candidates),
+  }));
+}
+
+export interface OwnerOption {
+  ownerId: string;
+  ownerName: string;
+  units: { plaque: number; type: string; area: number }[];
+  /** Last four digits of the national ID, enough to tell namesakes apart. */
+  idTail: string;
+}
+
+/** Owners of active STORE and OFFICE units matching a name, a plaque or a
+ *  national ID, each with all their voting units. */
+export async function searchOwners(query: string, limit = 20): Promise<OwnerOption[]> {
+  const word = normalizeForSearch(query).trim();
+  if (!word) return [];
+  const words = word.split(/\s+/);
+  const arabic = (w: string) => w.replace(/ی/g, "ي").replace(/ک/g, "ك");
+  const plaque = /^\d+$/.test(word) ? Number(word) : null;
+
+  const matches = await db.shop.findMany({
+    where: {
+      ...votingUnits,
+      OR: [
+        {
+          AND: words.map((w) => ({
+            OR: [
+              { ownerName: { contains: w, mode: "insensitive" as const } },
+              { ownerName: { contains: arabic(w), mode: "insensitive" as const } },
+            ],
+          })),
+        },
+        { owner: { IdNumber: { contains: word } } },
+        ...(plaque !== null && plaque <= 2_147_483_647 ? [{ plaque }] : []),
+      ],
+    },
+    select: { ownerId: true },
+    distinct: ["ownerId"],
+    take: limit,
+  });
+  const ownerIds = matches.map((m) => m.ownerId);
+  if (ownerIds.length === 0) return [];
+
+  const units = await db.shop.findMany({
+    where: { ...votingUnits, ownerId: { in: ownerIds } },
+    select: {
+      ownerId: true,
+      ownerName: true,
+      plaque: true,
+      type: true,
+      area: true,
+      owner: { select: { IdNumber: true } },
+    },
+    orderBy: { plaque: "asc" },
+  });
+
+  const owners = new Map<string, OwnerOption>();
+  for (const unit of units) {
+    const owner = owners.get(unit.ownerId) ?? {
+      ownerId: unit.ownerId,
+      ownerName: unit.ownerName,
+      units: [],
+      idTail: unit.owner.IdNumber.slice(-4),
+    };
+    owner.units.push({ plaque: unit.plaque, type: unit.type, area: unit.area });
+    owners.set(unit.ownerId, owner);
+  }
+  return Array.from(owners.values()).sort((a, b) =>
+    a.ownerName.localeCompare(b.ownerName, "fa")
+  );
+}
+
