@@ -366,3 +366,218 @@ enum TransactionCategory {
   TAX // مالیات
   OTHER_PAYMENT // سایر خدمات
 }
+
+// ---------------------------------------------------------------------------
+// Board of Directors election (انتخابات هیئت مدیره). See docs/election.
+//
+// Person names are copied onto the rows (ownerName, personName) like the rest
+// of the schema, so lists need no join. There is no foreign key to Person on
+// purpose: an election is a record of what was true when it ran.
+// ---------------------------------------------------------------------------
+
+model Election {
+  id              String         @id @default(uuid())
+  title           String
+  description     String?
+  status          ElectionStatus @default(DRAFT)
+  weighting       VoteWeighting  @default(PER_UNIT)
+  opensAt         DateTime
+  closesAt        DateTime
+  quorumPercent   Int            @default(50)
+  messageTemplate String? // SMS/WhatsApp text with {name} {plaques} {link} {closesAt}
+  createdBy       String
+  createdAt       DateTime       @default(now())
+  openedAt        DateTime?
+  openedBy        String?
+  closedAt        DateTime?
+  closedBy        String?
+  publishedAt     DateTime?
+
+  races      ElectionRace[]
+  voters     ElectionVoter[]
+  ballots    Ballot[]
+  inspectors ElectionInspector[]
+}
+
+enum ElectionStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  PUBLISHED
+  CANCELLED
+}
+
+enum VoteWeighting {
+  PER_UNIT // هر واحد یک رأی
+  BY_AREA // بر اساس متراژ
+}
+
+// بازرس: one or more per election, each with their own account and key pair.
+// Only an inspector's private key opens the sealed ballot link and identity
+// evidence, so admins alone can never tell how anyone voted.
+model ElectionInspector {
+  id         String    @id @default(uuid())
+  electionId String
+  personId   String
+  personName String
+  publicKey  String? // JWK, set by the inspector in their own browser; the private half never reaches the server
+  keySetAt   DateTime?
+  addedBy    String
+  election   Election  @relation(fields: [electionId], references: [id])
+
+  @@unique([electionId, personId])
+  @@index([personId]) // "which elections do I inspect" for the inspector page
+}
+
+model ElectionRace {
+  id         String              @id @default(uuid())
+  electionId String
+  title      String // هیئت مدیره، بازرس
+  seats      Int
+  alternates Int                 @default(0) // علی‌البدل
+  maxChoices Int
+  sortOrder  Int                 @default(0)
+  election   Election            @relation(fields: [electionId], references: [id])
+  candidates ElectionCandidate[]
+  tallies    ElectionTally[]
+
+  @@index([electionId])
+}
+
+model ElectionCandidate {
+  id               String         @id @default(uuid())
+  raceId           String
+  ownerId          String // the owner putting the candidate forward
+  ownerName        String
+  personId         String // the candidate: the owner, or their representative
+  personName       String
+  isRepresentative Boolean        @default(false)
+  plaques          Int[]
+  mandateInfo      String? // نمایندگی letter details, typed in (number, date, who signed); paper kept in the office
+  mandateKey       String? // later: scan in the bucket, once one is set up
+  photoKey         String? // later: photo in the bucket; until then cards show initials
+  bio              String?
+  statement        String?
+  withdrawn        Boolean        @default(false)
+  withdrawnAt      DateTime?
+  sortOrder        Int            @default(0)
+  race             ElectionRace   @relation(fields: [raceId], references: [id])
+  choices          BallotChoice[]
+
+  @@unique([raceId, ownerId])
+  @@index([raceId])
+}
+
+// One row per owner on the voter roll, snapshotted when the election opens.
+// Nothing here points to the voter's Ballot: the link exists only sealed to
+// the inspectors' keys (sealedBallot), and ballotCheck lets the server confirm
+// a link an inspector opened without being able to find it itself.
+model ElectionVoter {
+  id            String       @id @default(uuid())
+  electionId    String
+  personId      String
+  personName    String
+  phone         String
+  plaques       Int[]
+  unitCount     Int
+  area          Float
+  weight        Float // unitCount or area, by Election.weighting, fixed at opening
+  evidence      Json? // {inspectorId: sealed {nationalId, birthDate, declaredAt}}: what the voter entered, one copy per inspector key
+  evidenceAt    DateTime?
+  referredAt    DateTime? // an admin referred this voter to the inspectors
+  referredBy    String?
+  referNote     String?
+  tokenHash     String       @unique // SHA-256 of the token, used for lookup
+  tokenCipher   String // AES-256-GCM of the token, so admins can copy the link again
+  tokenVersion  Int          @default(1)
+  firstSentAt   DateTime?
+  lastSentAt    DateTime?
+  sendCount     Int          @default(0)
+  firstOpenedAt DateTime?
+  votedAt       DateTime?
+  channel       VoteChannel?
+  proxyPersonId String?
+  proxyName     String?
+  proxyDocInfo  String? // وکالت‌نامه details, typed in: number, date, notary office (دفترخانه)
+  proxyDocKey   String? // later: scan in the bucket, once one is set up
+  castIp        String?
+  castUa        String?
+  castCountry   String?
+  castCity      String?
+  castDevice    String? // parsed: browser, OS, Android model (from Sec-CH-UA-Model)
+  sealedBallot  Json? // {inspectorId: sealed {ballotId, nonce}}, one copy per inspector key
+  ballotCheck   String? // SHA-256(voterId|ballotId|nonce): proves a decrypted ballot id is this voter's
+  annulledAt    DateTime?
+  annulledBy    String? // ElectionInspector.id
+  annulReason   String?
+  revoteAllowed Boolean      @default(false)
+  election      Election     @relation(fields: [electionId], references: [id])
+
+  @@unique([electionId, personId])
+  @@index([electionId])
+}
+
+enum VoteChannel {
+  ONLINE
+  IN_PERSON
+  PROXY
+}
+
+// Append-only. No foreign keys, so a log row can never block or be lost with
+// the row it describes, and nothing is ever deleted from here.
+model ElectionAccessLog {
+  id         String   @id @default(uuid())
+  electionId String
+  voterId    String?
+  event      String // LINK_OPENED IDENTITY_SUBMITTED BALLOT_CAST LINK_COPIED LINK_WHATSAPP LINK_REISSUED LINKS_EXPORTED VOTER_REFERRED INSPECTOR_ADDED INSPECTOR_KEY_SET EVIDENCE_OPENED EVIDENCE_REVIEWED VOTE_ANNULLED VOTE_RESTORED ELECTION_OPENED ELECTION_CLOSED RESULTS_PUBLISHED …
+  actorId    String? // admin or inspector who did it; null for the voter
+  ip         String?
+  userAgent  String?
+  country    String?
+  city       String?
+  meta       Json? // accept-language, timezone, screen size
+  at         DateTime @default(now())
+
+  @@index([electionId, at])
+  @@index([voterId])
+}
+
+// Secret ballot: no voter id, no timestamp, and no weight. Do not add them.
+// A voter id or a time (matched against ElectionVoter.votedAt) points straight
+// to the voter. A weight (7 units, 37.4 m²) is close to unique and would point
+// to the voter too, so weighted totals live in ElectionTally instead.
+// The id is a random uuid (v4), not a cuid, because a cuid carries a time.
+model Ballot {
+  id          String         @id @default(uuid())
+  electionId  String
+  receiptCode String         @unique // 8 chars, shown to the voter
+  blank       Boolean        @default(false)
+  annulled    Boolean        @default(false) // no date or reason here: those live on the voter row
+  election    Election       @relation(fields: [electionId], references: [id])
+  choices     BallotChoice[]
+
+  @@index([electionId])
+}
+
+model BallotChoice {
+  ballotId    String
+  candidateId String
+  ballot      Ballot            @relation(fields: [ballotId], references: [id])
+  candidate   ElectionCandidate @relation(fields: [candidateId], references: [id])
+
+  @@id([ballotId, candidateId])
+  @@index([candidateId]) // the per-candidate cross-check counts choices by candidate
+}
+
+// Weighted running totals, updated in the same transaction as each ballot.
+// key = candidate id, or "BLANK" for a voter who chose nobody in this race,
+// so there is no foreign key on key.
+model ElectionTally {
+  raceId  String
+  key     String
+  weight  Float        @default(0)
+  ballots Int          @default(0)
+  race    ElectionRace @relation(fields: [raceId], references: [id])
+
+  @@id([raceId, key])
+}
