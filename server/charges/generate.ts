@@ -22,6 +22,7 @@ import {
   ShopHistory,
 } from "@prisma/client";
 import { parseOrThrow } from "@/server/validation";
+import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { getRelatedHistories, isRentBillableHistory } from "./histories";
 import { BillingWindow, prorateWindow } from "./proration";
 
@@ -95,7 +96,8 @@ function prorateShopCharges(
  * Charge rows for every shop that has spans in the window. Each shop's total
  * is split only among that shop's own spans, so the per-shop slices always sum
  * back to that shop's reference total. Shops without a positive reference are
- * skipped.
+ * skipped, and those `expectsReference` says should have had one come back as
+ * plaques, so the run can name them instead of leaving them out unseen.
  */
 function prorateAcrossShops(
   histories: ShopHistory[],
@@ -104,8 +106,8 @@ function prorateAcrossShops(
   totalDays: number,
   title: string,
   kind: ChargeKind,
-  missingReferenceWarning: (shopId: string) => string
-): DraftCharge[] {
+  expectsReference: (history: ShopHistory) => boolean
+): { charges: DraftCharge[]; skippedPlaques: number[] } {
   const historiesByShop = histories.reduce<Map<string, ShopHistory[]>>(
     (acc, history) => {
       const list = acc.get(history.shopId) ?? [];
@@ -117,12 +119,15 @@ function prorateAcrossShops(
   );
 
   const charges: DraftCharge[] = [];
+  const skipped = new Set<number>();
 
   for (const [shopId, shopHistories] of Array.from(historiesByShop.entries())) {
     const reference = references.find((ref) => ref.shopId === shopId);
 
     if (!reference || reference.totalAmount <= 0) {
-      console.warn(missingReferenceWarning(shopId));
+      if (shopHistories.some(expectsReference)) {
+        skipped.add(shopHistories[0].plaque);
+      }
       continue;
     }
 
@@ -138,7 +143,21 @@ function prorateAcrossShops(
     );
   }
 
-  return charges;
+  return {
+    charges,
+    skippedPlaques: Array.from(skipped).sort((a, b) => a - b),
+  };
+}
+
+/** The run's success message, naming the units it left out for want of a
+ *  reference. */
+function withSkipped(
+  plaques: number[],
+  describe: (plaques: number[]) => string
+): string {
+  return plaques.length
+    ? `${successMSG.chargesCreated} ${describe(plaques)}`
+    : successMSG.chargesCreated;
 }
 
 /**
@@ -220,20 +239,26 @@ export async function createMonthlyChargesForAllShops(
     throw new Error(MISSING_REFERENCE_LIST);
   }
 
-  await insertChargesWithOperation(
-    { title, date: new Date().toISOString() },
-    prorateAcrossShops(
-      histories,
-      references,
-      window,
-      totalDays,
-      title,
-      { proprietor: false },
-      (shopId) => `No monthly charge found for shop ${shopId}`
-    )
+  const { charges, skippedPlaques } = prorateAcrossShops(
+    histories,
+    references,
+    window,
+    totalDays,
+    title,
+    { proprietor: false },
+    // Parking, board and storage have no monthly charge: not a gap.
+    (history) => hasMonthlyBucket(history.shopType)
   );
 
-  return { success: true, message: successMSG.chargesCreated };
+  await insertChargesWithOperation(
+    { title, date: new Date().toISOString() },
+    charges
+  );
+
+  return {
+    success: true,
+    message: withSkipped(skippedPlaques, monthlySkippedMessage),
+  };
 }
 
 /**
@@ -259,20 +284,26 @@ export async function createRentChargesForRentableUnits(
     throw new Error(MISSING_REFERENCE_LIST);
   }
 
-  await insertChargesWithOperation(
-    { title, date: new Date().toISOString() },
-    prorateAcrossShops(
-      histories.filter(isRentBillableHistory),
-      references,
-      window,
-      totalDays,
-      title,
-      { proprietor: true, forRent: true },
-      (shopId) => `*** No Rent Reference found for shop ${shopId} ***`
-    )
+  const { charges, skippedPlaques } = prorateAcrossShops(
+    histories.filter(isRentBillableHistory),
+    references,
+    window,
+    totalDays,
+    title,
+    { proprietor: true, forRent: true },
+    // Only renter spans of rentable units are left, and each should be billed.
+    () => true
   );
 
-  return { success: true, message: successMSG.chargesCreated };
+  await insertChargesWithOperation(
+    { title, date: new Date().toISOString() },
+    charges
+  );
+
+  return {
+    success: true,
+    message: withSkipped(skippedPlaques, rentSkippedMessage),
+  };
 }
 
 /** The annual مالکانه charge of every office and store, billed to the owner. */
@@ -324,18 +355,20 @@ export async function createAnnualProprietorCharges(
 
   return {
     success: true,
-    message: skippedPlaques.length
-      ? `${successMSG.chargesCreated} ${annualSkippedMessage(skippedPlaques)}`
-      : successMSG.chargesCreated,
+    message: withSkipped(skippedPlaques, annualSkippedMessage),
   };
 }
 
-/** Tells the admin which shops the annual run left out, so none is missed. */
-export function annualSkippedMessage(plaques: number[]): string {
-  return `برای این پلاک‌ها مرجع شارژ مالکانه پیدا نشد و شارژی ثبت نشد: ${plaques
+/** Tells the admin which shops a run left out, so none is missed. */
+const skippedMessage = (reference: string) => (plaques: number[]): string =>
+  `برای این پلاک‌ها ${reference} پیدا نشد و شارژی ثبت نشد: ${plaques
     .map((plaque) => toPersianDigits(plaque))
     .join("، ")}`;
-}
+
+export const annualSkippedMessage = skippedMessage("مرجع شارژ مالکانه");
+export const monthlySkippedMessage = skippedMessage("مرجع شارژ ماهانه");
+/** A rented unit with no rent reference, or a rent amount of 0. */
+export const rentSkippedMessage = skippedMessage("مرجع اجاره");
 
 /** One charge of a set amount on one shop, billed to the chosen person. */
 export async function createChargeByAmount(

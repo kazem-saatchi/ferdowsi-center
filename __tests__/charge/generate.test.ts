@@ -4,6 +4,9 @@ import {
   createAnnualProprietorCharges,
   createChargeByAmountForShops,
   createMonthlyChargesForAllShops,
+  createRentChargesForRentableUnits,
+  monthlySkippedMessage,
+  rentSkippedMessage,
 } from "@/server/charges/generate";
 import { db } from "@/lib/db";
 import { errorMSG } from "@/utils/messages";
@@ -154,6 +157,53 @@ describe("a charge run that succeeds", () => {
     expect(created.every((c) => c.operationId === "op-1")).toBe(true);
     expect(created.every((c) => c.operationName === TITLE)).toBe(true);
     expect(created.map((c) => c.amount)).toEqual([3_100_000, 6_200_000]);
+  });
+
+  it("monthly run names the units it skipped for want of a reference", async () => {
+    (db.shopHistory.findMany as jest.Mock).mockResolvedValue([
+      history({ shopId: "shop-1", plaque: 101 }),
+      history({ shopId: "shop-2", plaque: 102, shopType: "KIOSK" }),
+      history({ shopId: "shop-3", plaque: 103 }),
+      // Parking has no monthly charge, so no reference is expected.
+      history({ shopId: "shop-4", plaque: 2001, shopType: "PARKING" }),
+    ]);
+    (db.shopChargeReference.findMany as jest.Mock).mockResolvedValue([
+      reference("shop-1", 3_100_000),
+      reference("shop-3", 0),
+    ]);
+
+    const result = await createMonthlyChargesForAllShops({ ...WINDOW, title: TITLE });
+
+    expect(created.map((c) => c.shopId)).toEqual(["shop-1"]);
+    expect(result.message).toContain(monthlySkippedMessage([102, 103]));
+    expect(result.message).not.toContain("۲۰۰۱");
+  });
+
+  it("monthly run with nothing skipped says only that it succeeded", async () => {
+    (db.shopChargeReference.findMany as jest.Mock).mockResolvedValue([
+      reference("shop-1", 3_100_000),
+      reference("shop-2", 6_200_000),
+    ]);
+    const result = await createMonthlyChargesForAllShops({ ...WINDOW, title: TITLE });
+    expect(result.message).not.toContain("پیدا نشد");
+  });
+
+  it("rent run names a rented unit with no rent reference", async () => {
+    (db.shopHistory.findMany as jest.Mock).mockResolvedValue([
+      history({ shopId: "board", plaque: 1020, shopType: "BOARD", type: "ActiveByRenter", personId: "r1" }),
+      history({ shopId: "kiosk", plaque: 154, shopType: "KIOSK", type: "ActiveByRenter", personId: "r2" }),
+      // Not rented: never billed rent, so not reported either.
+      history({ shopId: "parking", plaque: 2002, shopType: "PARKING", type: "ActiveByOwner" }),
+    ]);
+    (db.shopChargeReference.findMany as jest.Mock).mockResolvedValue([
+      { ...reference("board", 1_000_000), proprietor: true, forRent: true },
+    ]);
+
+    const result = await createRentChargesForRentableUnits({ ...WINDOW, title: TITLE });
+
+    expect(created.map((c) => c.shopId)).toEqual(["board"]);
+    expect(result.message).toContain(rentSkippedMessage([154]));
+    expect(result.message).not.toContain("۲۰۰۲");
   });
 
   it("annual run skips shops without a reference and names them", async () => {
