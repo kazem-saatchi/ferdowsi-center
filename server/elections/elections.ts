@@ -15,6 +15,8 @@ import {
   cancelElectionSchema,
   CreateElectionData,
   createElectionSchema,
+  ElectionIdData,
+  electionIdSchema,
   ElectionSettingsData,
   electionSettingsSchema,
   ReorderData,
@@ -27,6 +29,9 @@ import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
 import { logAdminEvent } from "./audit";
+import { openChecks } from "./openChecks";
+import { buildRoll, findRollUnits, summarizeWeights } from "./roll";
+import { encryptToken, hashToken, newToken } from "./tokens";
 
 
 type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
@@ -132,8 +137,10 @@ export async function updateElectionSettings(
 
   if (election.status === "DRAFT") {
     await db.$transaction([
+      // The status in the where clause: an election opened meanwhile is not
+      // rewritten under its frozen roll (the update throws instead).
       db.election.update({
-        where: { id: election.id },
+        where: { id: election.id, status: "DRAFT" },
         data: {
           title: input.title,
           description,
@@ -229,6 +236,126 @@ export async function cancelElection(
   });
 
   return { message: successMSG.electionCancelled };
+}
+
+//------------------------------------------------------------------------------
+// Opening (ELEC-04)
+
+/** Rows per createMany: a few hundred owners fit in one, but a bound keeps a
+ *  single statement well under Postgres' parameter limit whatever the size. */
+const VOTER_BATCH = 500;
+
+/** How long the opening transaction may run. Prisma's default is 5 s, and
+ *  Supabase from Vercel can spend a good part of that on round trips alone;
+ *  a few hundred voters with their tokens take far less than this. */
+export const OPEN_TRANSACTION = { maxWait: 10_000, timeout: 60_000 } as const;
+
+/** Opens a DRAFT election: freezes the voter roll and makes every voter's
+ *  link, in one transaction.
+ *
+ *  1. The status flips with a conditional update first, so a second open, or
+ *     any write that checks for DRAFT, cannot slip in: exactly one row must
+ *     change, otherwise nothing happens.
+ *  2. Then, inside the same transaction, the races, the close time and the
+ *     inspectors' keys are checked again (the Voters tab showed them, but a
+ *     page can be stale).
+ *  3. One ElectionVoter per owner of active STORE or OFFICE units, with a
+ *     snapshot of name, phone, plaques, unit count, area and weight. A unit
+ *     sold later does not change it.
+ *  4. Each voter gets a fresh token, stored only as its hash (lookup) and its
+ *     encrypted copy (so an admin can send the same link again). The token
+ *     itself is never stored.
+ *  5. openedAt / openedBy, and ELECTION_OPENED in the log. */
+export async function openElection(
+  data: ElectionIdData,
+  actor: Actor,
+  now: Date = new Date()
+): Promise<{ message: string; voters: number; warnings: string[] }> {
+  const input = parseOrThrow(electionIdSchema, data);
+  // Fail fast, outside the transaction, on the common mistake.
+  assertDraft(await findElectionOrThrow(input.id));
+
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.election.updateMany({
+      where: { id: input.id, status: "DRAFT" },
+      data: { status: "OPEN", openedAt: now, openedBy: actor.id },
+    });
+    if (count !== 1) throw new Error(errorMSG.electionNotDraft);
+
+    const election = await findElectionOrThrow(input.id, tx);
+    const [races, inspectors, units] = await Promise.all([
+      tx.electionRace.findMany({
+        where: { electionId: election.id },
+        select: {
+          title: true,
+          seats: true,
+          candidates: { where: { withdrawn: false }, select: { id: true } },
+        },
+      }),
+      tx.electionInspector.findMany({
+        where: { electionId: election.id },
+        select: { personName: true, publicKey: true },
+        orderBy: { personName: "asc" },
+      }),
+      findRollUnits(tx),
+    ]);
+    const owners = buildRoll(units, election.weighting);
+
+    const checks = openChecks({
+      races: races.map((race) => ({
+        title: race.title,
+        seats: race.seats,
+        candidates: race.candidates.length,
+      })),
+      closesAt: election.closesAt,
+      inspectors: inspectors.map((i) => ({ personName: i.personName, hasKey: !!i.publicKey })),
+      voters: owners.length,
+      now,
+    });
+    // Throwing rolls the status back too.
+    if (checks.blocking.length) throw new Error(checks.blocking[0]);
+
+    const rows = owners.map((owner) => {
+      const token = newToken();
+      return {
+        electionId: election.id,
+        personId: owner.ownerId,
+        personName: owner.ownerName,
+        phone: owner.phone?.trim() ?? "",
+        plaques: owner.plaques,
+        unitCount: owner.unitCount,
+        area: owner.area,
+        weight: owner.weight,
+        tokenHash: hashToken(token),
+        tokenCipher: encryptToken(token),
+      };
+    });
+    for (let i = 0; i < rows.length; i += VOTER_BATCH) {
+      await tx.electionVoter.createMany({ data: rows.slice(i, i + VOTER_BATCH) });
+    }
+
+    const weights = summarizeWeights(owners, election.weighting, election.quorumPercent);
+    await logAdminEvent(tx, {
+      electionId: election.id,
+      event: "ELECTION_OPENED",
+      actor,
+      meta: {
+        voters: owners.length,
+        units: owners.reduce((sum, owner) => sum + owner.unitCount, 0),
+        weighting: election.weighting,
+        totalWeight: weights.totalWeight,
+        quorumWeight: weights.quorumWeight,
+        inspectors: inspectors.map((i) => i.personName),
+        warnings: checks.warnings,
+      },
+    });
+
+    return {
+      message: successMSG.electionOpened,
+      voters: owners.length,
+      warnings: checks.warnings,
+    };
+  }, OPEN_TRANSACTION);
 }
 
 //------------------------------------------------------------------------------

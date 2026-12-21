@@ -1,6 +1,7 @@
 import { fillTemplate, smsParts } from "@/lib/election/template";
 import { describeMandate, parseMandate, serializeMandate } from "@/lib/election/mandate";
 import { initials } from "@/lib/election/initials";
+import { formatTehranDate, formatTehranDateTime } from "@/utils/localeDate";
 
 describe("message template", () => {
   it("fills the known placeholders and leaves a typo visible", () => {
@@ -42,5 +43,14 @@ describe("initials", () => {
     expect(initials("حسین کاویانی")).toBe("ح.ک");
     expect(initials("سید محمد علوی")).toBe("س.ع");
     expect(initials("مهناز")).toBe("م");
+  });
+});
+
+describe("Tehran time", () => {
+  it("reads a moment on the Tehran clock, whatever the machine's zone", () => {
+    // 16:30 UTC is 20:00 in Tehran (UTC+3:30), on 22 Dey 1405.
+    expect(formatTehranDateTime(new Date("2027-01-12T16:30:00Z"))).toBe("۱۴۰۵/۱۰/۲۲ ۲۰:۰۰");
+    // 21:00 UTC is already the next day in Tehran.
+    expect(formatTehranDate(new Date("2027-01-12T21:00:00Z"))).toBe("۱۴۰۵/۱۰/۲۳");
   });
 });

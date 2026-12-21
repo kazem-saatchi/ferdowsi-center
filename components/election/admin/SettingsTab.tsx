@@ -20,7 +20,7 @@ import {
   smsParts,
 } from "@/lib/election/template";
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
-import { formatJalaliDateTime } from "@/utils/localeDate";
+import { formatTehranDateTime } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
 import DateTimeField from "./DateTimeField";
 
@@ -83,7 +83,7 @@ export default function SettingsTab({ election }: { election: ElectionDetail }) 
         name: SAMPLE_NAME,
         plaques: SAMPLE_PLAQUES,
         link: `${origin}/v/${SAMPLE_TOKEN}`,
-        closesAt: closesAt ? formatJalaliDateTime(closesAt) : "…",
+        closesAt: closesAt ? formatTehranDateTime(closesAt) : "…",
       }),
     [template, origin, closesAt]
   );

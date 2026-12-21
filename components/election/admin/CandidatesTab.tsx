@@ -39,7 +39,7 @@ import {
 } from "@/tanstack/mutation/electionMutation";
 import { describeMandate, parseMandate } from "@/lib/election/mandate";
 import { toPersianDigits } from "@/utils/formatNumber";
-import { formatJalaliDate } from "@/utils/localeDate";
+import { formatTehranDate } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
 import CandidateDialog from "./CandidateDialog";
 import { moved } from "./RacesTab";
@@ -265,7 +265,7 @@ export default function CandidatesTab({ election }: { election: ElectionDetail }
                         {c.withdrawn ? (
                           <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
                             انصراف داده
-                            {c.withdrawnAt ? ` · ${formatJalaliDate(c.withdrawnAt)}` : ""}
+                            {c.withdrawnAt ? ` · ${formatTehranDate(c.withdrawnAt)}` : ""}
                           </span>
                         ) : draft ? (
                           <div className="flex justify-end gap-1">

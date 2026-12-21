@@ -22,7 +22,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useElectionInspectors, useSearchPersons } from "@/tanstack/query/electionQuery";
 import { useAddInspector, useRemoveInspector } from "@/tanstack/mutation/electionMutation";
 import { toPersianDigits } from "@/utils/formatNumber";
-import { formatJalaliDate, formatJalaliDateTime } from "@/utils/localeDate";
+import { formatTehranDate, formatTehranDateTime } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
 
 export function KeyStatus({ keySetAt }: { keySetAt: Date | null }) {
@@ -33,7 +33,7 @@ export function KeyStatus({ keySetAt }: { keySetAt: Date | null }) {
         keySetAt ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
       )}
     >
-      {keySetAt ? `کلید ساخته شده در ${formatJalaliDateTime(keySetAt)}` : "هنوز کلید نساخته"}
+      {keySetAt ? `کلید ساخته شده در ${formatTehranDateTime(keySetAt)}` : "هنوز کلید نساخته"}
     </span>
   );
 }
@@ -160,7 +160,7 @@ export default function InspectorsTab({ election }: { election: ElectionDetail }
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             فهرست بازرسان
-            {election.openedAt ? ` در ${formatJalaliDate(election.openedAt)}` : ""} ثابت شد. هر
+            {election.openedAt ? ` در ${formatTehranDate(election.openedAt)}` : ""} ثابت شد. هر
             رأی و شواهد هویتش جداگانه برای همین {toPersianDigits(inspectors.length)} بازرس مهر و
             موم شده است.
           </span>
@@ -201,7 +201,7 @@ export default function InspectorsTab({ election }: { election: ElectionDetail }
                   <KeyStatus keySetAt={inspector.keySetAt} />
                 </TableCell>
                 <TableCell className="hidden text-center md:table-cell">
-                  {inspector.addedAt ? formatJalaliDate(inspector.addedAt) : "—"}
+                  {inspector.addedAt ? formatTehranDate(inspector.addedAt) : "—"}
                 </TableCell>
                 {draft && (
                   <TableCell className="text-center">

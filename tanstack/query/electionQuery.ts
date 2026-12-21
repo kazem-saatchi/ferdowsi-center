@@ -6,6 +6,7 @@ import getInspectors from "@/app/api/actions/election/getInspectors";
 import getCandidates from "@/app/api/actions/election/getCandidates";
 import searchPersons from "@/app/api/actions/election/searchPersons";
 import searchOwners from "@/app/api/actions/election/searchOwners";
+import getVoterRoll from "@/app/api/actions/election/getVoterRoll";
 
 //------------------ELECTION--------------------
 // Every key starts with "election", so one invalidation after a write
@@ -18,6 +19,7 @@ export const electionKeys = {
   weights: (id: string) => ["election", "weights", id] as const,
   inspectors: (id: string) => ["election", "inspectors", id] as const,
   candidates: (id: string) => ["election", "candidates", id] as const,
+  roll: (id: string) => ["election", "roll", id] as const,
 };
 
 export function useElections() {
@@ -53,6 +55,13 @@ export function useElectionCandidates(id: string) {
   return useQuery({
     queryKey: electionKeys.candidates(id),
     queryFn: async () => await getCandidates(id),
+  });
+}
+
+export function useVoterRoll(id: string) {
+  return useQuery({
+    queryKey: electionKeys.roll(id),
+    queryFn: async () => await getVoterRoll(id),
   });
 }
 

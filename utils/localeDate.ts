@@ -45,3 +45,34 @@ export function jalaliYearOf(date: Date | string | number): number {
 export function jalaliYearsOf(dates: (Date | string | number)[]): number[] {
   return Array.from(new Set(dates.map(jalaliYearOf))).sort((a, b) => b - a);
 }
+
+const tehranDateTime = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+  timeZone: "Asia/Tehran",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function tehranParts(date: Date | string | number): Record<string, string> {
+  return Object.fromEntries(
+    tehranDateTime.formatToParts(new Date(date)).map((part) => [part.type, part.value])
+  );
+}
+
+/** Jalali date on the Tehran clock, "۱۴۰۵/۱۰/۲۲", whatever zone the browser
+ *  or the server (UTC on Vercel) is in. For moments that must read the same
+ *  for everyone, such as an election's voting window or a message the server
+ *  writes. */
+export function formatTehranDate(date: Date | string | number): string {
+  const p = tehranParts(date);
+  return toPersianDigits(`${p.year}/${p.month}/${p.day}`);
+}
+
+/** Jalali date and time on the Tehran clock, "۱۴۰۵/۱۰/۲۲ ۲۰:۰۰". */
+export function formatTehranDateTime(date: Date | string | number): string {
+  const p = tehranParts(date);
+  return toPersianDigits(`${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`);
+}

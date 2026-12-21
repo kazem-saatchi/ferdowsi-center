@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toPersianDigits } from "@/utils/formatNumber";
+import { plaqueList } from "@/lib/election/plaques";
 import CandidateAvatar from "./CandidateAvatar";
 
 /** What a card needs, whoever draws it: the admin preview (ELEC-03), the
@@ -19,12 +19,7 @@ export interface CandidateCardData {
   withdrawn: boolean;
 }
 
-/** "۲۱۲"، "۲۱۲ و ۲۱۴"، "۲۱۲، ۲۱۳ و ۲۱۴" */
-export function plaqueList(plaques: number[]): string {
-  const fa = plaques.map((p) => toPersianDigits(p));
-  if (fa.length <= 1) return fa.join("");
-  return `${fa.slice(0, -1).join("، ")} و ${fa[fa.length - 1]}`;
-}
+export { plaqueList };
 
 /** One candidate as voters see them. In "ballot" mode the card is a checkbox;
  *  a withdrawn candidate stays on it, greyed out, and cannot be chosen. */

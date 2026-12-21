@@ -123,6 +123,11 @@ export const errorMSG = {
   candidateAlreadyWithdrawn: "این نامزد قبلاً انصراف داده است.",
   withdrawOnlyOpen: "انصراف نامزد فقط وقتی انتخابات در جریان است ممکن است.",
   withdrawReasonRequired: "دلیل انصراف را بنویسید.",
+  electionNoRaces: "این انتخابات هیچ بخشی ندارد؛ پیش از شروع دست‌کم یک بخش بسازید.",
+  electionClosesInPast:
+    "زمان پایان رأی‌گیری گذشته است؛ پیش از شروع آن را در «تنظیمات» عوض کنید.",
+  electionNoVoters:
+    "هیچ مالک واحد فعال تجاری یا اداری پیدا نشد؛ فهرست رأی‌دهندگان خالی است.",
 };
 
 export const successMSG = {
@@ -173,6 +178,7 @@ export const successMSG = {
   candidateUpdated: "اطلاعات نامزد ذخیره شد.",
   candidateDeleted: "نامزد حذف شد.",
   candidateWithdrawn: "انصراف نامزد ثبت شد.",
+  electionOpened: "انتخابات شروع شد و لینک‌های شخصی ساخته شدند.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

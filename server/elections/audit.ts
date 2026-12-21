@@ -22,7 +22,8 @@ export type AdminLogEvent =
   | "CANDIDATE_ADDED"
   | "CANDIDATE_UPDATED"
   | "CANDIDATE_DELETED"
-  | "CANDIDATE_WITHDRAWN";
+  | "CANDIDATE_WITHDRAWN"
+  | "ELECTION_OPENED";
 
 type Client = Prisma.TransactionClient | typeof db;
 

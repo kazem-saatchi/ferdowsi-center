@@ -1,4 +1,4 @@
-// Input of the election admin actions (ELEC-02, ELEC-03), parsed on the server
+// Input of the election actions (ELEC-02 to ELEC-06), parsed on the server
 // with parseOrThrow from server/validation.ts. Zod only and type-only Prisma
 // imports, so the forms can share the types and limits.
 
@@ -190,3 +190,9 @@ export const withdrawCandidateSchema = z.object({
   reason: text(500).min(3, errorMSG.withdrawReasonRequired),
 });
 export type WithdrawCandidateData = z.input<typeof withdrawCandidateSchema>;
+
+//--------------------------------------------------------------------------------------
+// Opening, inspector keys and links (ELEC-04, ELEC-05, ELEC-06)
+
+export const electionIdSchema = z.object({ id });
+export type ElectionIdData = z.input<typeof electionIdSchema>;

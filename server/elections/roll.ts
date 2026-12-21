@@ -5,7 +5,7 @@
 // all count the same way.
 
 import { db } from "@/lib/db";
-import type { ShopType, VoteWeighting } from "@prisma/client";
+import type { Prisma, ShopType, VoteWeighting } from "@prisma/client";
 
 /** Unit types that carry a vote. PARKING, BOARD, STORAGE and KIOSK
  *  (مشاعات) give none. */
@@ -136,9 +136,12 @@ export function summarizeRoll(units: RollUnit[], quorumPercent: number): RollSum
 
 /** Active STORE and OFFICE units with their owner, as the roll needs them.
  *  The owner's name is the denormalized Shop.ownerName; the phone needs the
- *  join, which one query per preview can afford. */
-export async function findRollUnits(): Promise<RollUnit[]> {
-  const shops = await db.shop.findMany({
+ *  join, which one query per preview can afford. Opening an election passes
+ *  its transaction, so the snapshot is read in the same transaction. */
+export async function findRollUnits(
+  client: Prisma.TransactionClient | typeof db = db
+): Promise<RollUnit[]> {
+  const shops = await client.shop.findMany({
     where: { isActive: true, type: { in: [...VOTING_UNIT_TYPES] } },
     select: {
       ownerId: true,

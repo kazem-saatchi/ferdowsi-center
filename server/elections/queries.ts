@@ -1,12 +1,29 @@
-// Election reads for the admin pages (ELEC-02, ELEC-03). Kept apart from the
-// modules that write, like the other domains' queries.ts, so the read actions
-// stay plain reads. Every one of them is ADMIN only (electionAdminReadAction).
+// Election reads for the admin pages (ELEC-02 to ELEC-05) and the inspector
+// page (ELEC-04). Kept apart from the modules that write, like the other
+// domains' queries.ts, so the read actions stay plain reads. The admin ones
+// are ADMIN only (electionAdminReadAction); the inspector ones say so.
 
 import { db } from "@/lib/db";
-import { ElectionCandidate, ElectionStatus, Prisma } from "@prisma/client";
+import {
+  ElectionCandidate,
+  ElectionStatus,
+  Prisma,
+  ShopType,
+  VoteChannel,
+  VoteWeighting,
+} from "@prisma/client";
 import { normalizeForSearch } from "@/utils/formatNumber";
 import { errorMSG } from "@/utils/messages";
-import { previewRollWeights, RollSummary, VOTING_UNIT_TYPES } from "./roll";
+import { normalizeMobile } from "@/server/persons/phone";
+import { OpenChecks, openChecks } from "./openChecks";
+import {
+  buildRoll,
+  findRollUnits,
+  previewRollWeights,
+  RollSummary,
+  summarizeWeights,
+  VOTING_UNIT_TYPES,
+} from "./roll";
 
 const votingUnits = { isActive: true, type: { in: [...VOTING_UNIT_TYPES] } };
 
@@ -289,3 +306,176 @@ export async function searchOwners(query: string, limit = 20): Promise<OwnerOpti
   );
 }
 
+
+//------------------------------------------------------------------------------
+// Voters tab (ELEC-04)
+
+export interface RollRow {
+  /** ElectionVoter.id once open; the owner's person id in the live preview. */
+  id: string;
+  personName: string;
+  plaques: number[];
+  unitCount: number;
+  area: number;
+  weight: number;
+  phone: string | null;
+  /** False when the phone is missing or is not an Iranian mobile: no
+   *  WhatsApp or SMS for this owner. */
+  phoneOk: boolean;
+  /** After opening only: whether and how they voted (participation, never
+   *  the choice). */
+  channel: VoteChannel | null;
+  voted: boolean;
+  annulled: boolean;
+}
+
+export interface VoterRoll {
+  /** False while DRAFT (live preview), true once the roll is frozen. */
+  frozen: boolean;
+  weighting: VoteWeighting;
+  quorumPercent: number;
+  rows: RollRow[];
+  totals: {
+    voters: number;
+    units: number;
+    unitsByType: Partial<Record<ShopType, number>>;
+    totalWeight: number;
+    quorumWeight: number;
+    badPhones: number;
+  };
+  /** DRAFT only: what stands in the way of opening, and the warnings. */
+  checks: OpenChecks | null;
+  /** Once frozen: when, by whom, and the inspectors of that moment. */
+  opened: { at: Date | null; by: string | null; inspectors: string[] } | null;
+}
+
+/** The roll for the Voters tab: while DRAFT, the live roll weighted the
+ *  election's way, with the checks opening will run; once open, the frozen
+ *  ElectionVoter rows. */
+export async function getVoterRoll(electionId: string, now: Date = new Date()): Promise<VoterRoll> {
+  const election = await db.election.findUnique({ where: { id: electionId } });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  const { weighting, quorumPercent } = election;
+
+  if (election.status === "DRAFT") {
+    const [units, races, inspectors] = await Promise.all([
+      findRollUnits(),
+      db.electionRace.findMany({
+        where: { electionId },
+        select: {
+          title: true,
+          seats: true,
+          candidates: { where: { withdrawn: false }, select: { id: true } },
+        },
+      }),
+      db.electionInspector.findMany({
+        where: { electionId },
+        select: { personName: true, keySetAt: true },
+      }),
+    ]);
+    const owners = buildRoll(units, weighting);
+    const rows: RollRow[] = owners.map((owner) => ({
+      id: owner.ownerId,
+      personName: owner.ownerName,
+      plaques: owner.plaques,
+      unitCount: owner.unitCount,
+      area: owner.area,
+      weight: owner.weight,
+      phone: owner.phone,
+      phoneOk: normalizeMobile(owner.phone) !== null,
+      channel: null,
+      voted: false,
+      annulled: false,
+    }));
+    const unitsByType: Partial<Record<ShopType, number>> = {};
+    for (const unit of units) {
+      if (!unit.isActive || !VOTING_UNIT_TYPES.includes(unit.type)) continue;
+      unitsByType[unit.type] = (unitsByType[unit.type] ?? 0) + 1;
+    }
+    const weights = summarizeWeights(owners, weighting, quorumPercent);
+    return {
+      frozen: false,
+      weighting,
+      quorumPercent,
+      rows,
+      totals: {
+        voters: rows.length,
+        units: rows.reduce((sum, row) => sum + row.unitCount, 0),
+        unitsByType,
+        totalWeight: weights.totalWeight,
+        quorumWeight: weights.quorumWeight,
+        badPhones: rows.filter((row) => !row.phoneOk).length,
+      },
+      checks: openChecks({
+        races: races.map((race) => ({
+          title: race.title,
+          seats: race.seats,
+          candidates: race.candidates.length,
+        })),
+        closesAt: election.closesAt,
+        inspectors: inspectors.map((i) => ({ personName: i.personName, hasKey: !!i.keySetAt })),
+        voters: rows.length,
+        now,
+      }),
+      opened: null,
+    };
+  }
+
+  const [voters, openedLog] = await Promise.all([
+    db.electionVoter.findMany({
+      where: { electionId },
+      select: {
+        id: true,
+        personName: true,
+        plaques: true,
+        unitCount: true,
+        area: true,
+        weight: true,
+        phone: true,
+        channel: true,
+        votedAt: true,
+        annulledAt: true,
+      },
+      orderBy: { personName: "asc" },
+    }),
+    db.electionAccessLog.findFirst({
+      where: { electionId, event: "ELECTION_OPENED" },
+      select: { meta: true },
+    }),
+  ]);
+  const rows: RollRow[] = voters.map((voter) => ({
+    id: voter.id,
+    personName: voter.personName,
+    plaques: voter.plaques,
+    unitCount: voter.unitCount,
+    area: voter.area,
+    weight: voter.weight,
+    phone: voter.phone || null,
+    phoneOk: normalizeMobile(voter.phone) !== null,
+    channel: voter.channel,
+    voted: voter.votedAt !== null && voter.annulledAt === null,
+    annulled: voter.annulledAt !== null,
+  }));
+  const totalWeight = Math.round(rows.reduce((sum, row) => sum + row.weight, 0) * 100) / 100;
+  const meta = (openedLog?.meta ?? {}) as { actorName?: unknown; inspectors?: unknown };
+  return {
+    frozen: true,
+    weighting,
+    quorumPercent,
+    rows,
+    totals: {
+      voters: rows.length,
+      units: rows.reduce((sum, row) => sum + row.unitCount, 0),
+      unitsByType: {},
+      totalWeight,
+      quorumWeight: Math.round(totalWeight * quorumPercent) / 100,
+      badPhones: rows.filter((row) => !row.phoneOk).length,
+    },
+    checks: null,
+    opened: {
+      at: election.openedAt,
+      by: typeof meta.actorName === "string" ? meta.actorName : null,
+      inspectors: Array.isArray(meta.inspectors) ? meta.inspectors.map(String) : [],
+    },
+  };
+}

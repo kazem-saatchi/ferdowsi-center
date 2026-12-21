@@ -7,6 +7,7 @@ const methods = [
   "findFirst",
   "findMany",
   "create",
+  "createMany",
   "update",
   "updateMany",
   "delete",

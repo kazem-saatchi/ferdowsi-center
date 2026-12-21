@@ -9,6 +9,7 @@ import {
   CalendarClock,
   ChartColumn,
   Layers,
+  Play,
   ScrollText,
   Send,
   Settings,
@@ -25,10 +26,11 @@ import SettingsTab from "@/components/election/admin/SettingsTab";
 import RacesTab from "@/components/election/admin/RacesTab";
 import CandidatesTab from "@/components/election/admin/CandidatesTab";
 import InspectorsTab from "@/components/election/admin/InspectorsTab";
+import VotersTab from "@/components/election/admin/VotersTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import ComingSoon from "@/components/election/admin/ComingSoon";
 import { useElection } from "@/tanstack/query/electionQuery";
-import { formatJalaliDateTime } from "@/utils/localeDate";
+import { formatTehranDateTime } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +48,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const COMING: Partial<Record<Tab, string>> = {
-  voters: "پیش‌نمایش فهرست رأی‌دهندگان و شروع انتخابات.",
   links: "ارسال لینک‌ها با کپی، واتس‌اپ و فایل پیامک.",
   results: "شمارش آرا پس از پایان رأی‌گیری.",
   log: "گزارش همه‌ی رویدادهای این انتخابات.",
@@ -88,14 +89,21 @@ export default function ElectionDetailPage() {
             </div>
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
               <CalendarClock className="h-4 w-4" />
-              {formatJalaliDateTime(election.opensAt)} تا {formatJalaliDateTime(election.closesAt)}
+              {formatTehranDateTime(election.opensAt)} تا {formatTehranDateTime(election.closesAt)}
             </p>
           </div>
-          {cancellable && (
-            <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
-              <Ban className="me-1 h-4 w-4" /> لغو انتخابات
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {election.status === "DRAFT" && tab !== "voters" && (
+              <Button onClick={() => setTab("voters")}>
+                <Play className="me-1 h-4 w-4" /> بررسی فهرست و شروع
+              </Button>
+            )}
+            {cancellable && (
+              <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
+                <Ban className="me-1 h-4 w-4" /> لغو انتخابات
+              </Button>
+            )}
+          </div>
         </div>
         <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1 no-scrollbar" role="tablist">
           {TABS.map(({ key, label, icon: Icon }) => (
@@ -122,6 +130,9 @@ export default function ElectionDetailPage() {
         {tab === "races" && <RacesTab election={election} />}
         {tab === "candidates" && <CandidatesTab election={election} />}
         {tab === "inspectors" && <InspectorsTab election={election} />}
+        {tab === "voters" && (
+          <VotersTab election={election} onShowInspectors={() => setTab("inspectors")} />
+        )}
         {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
       </PageBody>
       {cancelling && (

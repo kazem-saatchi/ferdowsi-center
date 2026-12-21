@@ -21,7 +21,7 @@ import EmptyState from "@/components/EmptyState";
 import ElectionStatusBadge from "@/components/election/ElectionStatusBadge";
 import NewElectionDialog from "@/components/election/admin/NewElectionDialog";
 import { useElections } from "@/tanstack/query/electionQuery";
-import { formatJalaliDate } from "@/utils/localeDate";
+import { formatTehranDate } from "@/utils/localeDate";
 import { normalizeForSearch, toPersianDigits } from "@/utils/formatNumber";
 import { labels } from "@/utils/label";
 import { cn } from "@/lib/utils";
@@ -144,7 +144,7 @@ export default function ElectionsPage() {
                         <ElectionStatusBadge status={row.status} />
                       </TableCell>
                       <TableCell className="hidden text-center md:table-cell">
-                        {formatJalaliDate(row.opensAt)} تا {formatJalaliDate(row.closesAt)}
+                        {formatTehranDate(row.opensAt)} تا {formatTehranDate(row.closesAt)}
                       </TableCell>
                       <TableCell className="hidden text-center lg:table-cell">
                         {row.races.length
