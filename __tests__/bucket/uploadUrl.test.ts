@@ -2,14 +2,14 @@ import { verifyToken } from "@/utils/auth";
 import { errorMSG } from "@/utils/messages";
 
 const S3Client = jest.fn();
-const getSignedUrl = jest.fn();
+const createPresignedPost = jest.fn();
 jest.mock("@aws-sdk/client-s3", () => ({
   S3Client: function (opts: unknown) { S3Client(opts); return { client: true }; },
-  PutObjectCommand: function (input: unknown) { return { put: input }; },
 }));
-jest.mock("@aws-sdk/s3-request-presigner", () => ({
-  getSignedUrl: (...args: unknown[]) => getSignedUrl(...args),
+jest.mock("@aws-sdk/s3-presigned-post", () => ({
+  createPresignedPost: (...args: unknown[]) => createPresignedPost(...args),
 }));
+const SIGNED = { url: "https://storage.example/receipts", fields: { key: "k", Policy: "p" } };
 jest.mock("@/utils/auth", () => ({ verifyToken: jest.fn() }));
 jest.mock("crypto", () => ({ ...jest.requireActual("crypto"), randomUUID: () => "0f8b3c2e-uuid" }));
 
@@ -30,7 +30,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers().setSystemTime(NOW);
   (verifyToken as jest.Mock).mockResolvedValue({ success: true, person: { id: "admin", role: "ADMIN" } });
-  getSignedUrl.mockResolvedValue("https://signed.example/put");
+  createPresignedPost.mockResolvedValue(SIGNED);
 });
 afterEach(() => jest.useRealTimers());
 
@@ -40,18 +40,25 @@ describe("a signed upload link", () => {
 
     expect(result).toEqual({
       success: true,
-      uploadUrl: "https://signed.example/put",
+      upload: SIGNED,
       publicUrl: "https://storage.example/receipts/payment-image/0f8b3c2e-uuid.png",
       message: "آدرس بارگذاری ساخته شد.",
     });
     expect(S3Client).toHaveBeenCalledWith({
       credentials: { accessKeyId: "key", secretAccessKey: "secret" }, endpoint: "https://storage.example", forcePathStyle: true, region: "us-east-1", requestChecksumCalculation: "WHEN_REQUIRED",
     });
-    expect(getSignedUrl).toHaveBeenCalledWith(
-      { client: true },
-      { put: { Bucket: "receipts", Key: "payment-image/0f8b3c2e-uuid.png", ContentType: "image/png", ACL: "public-read" } },
-      { expiresIn: 3600 }
-    );
+    expect(createPresignedPost).toHaveBeenCalledWith({ client: true }, {
+      Bucket: "receipts",
+      Key: "payment-image/0f8b3c2e-uuid.png",
+      Conditions: [
+        // The storage service itself refuses anything over 2 MB.
+        ["content-length-range", 1, 2 * 1024 * 1024],
+        ["eq", "$Content-Type", "image/png"],
+        { acl: "public-read" },
+      ],
+      Fields: { acl: "public-read", "Content-Type": "image/png" },
+      Expires: 3600,
+    });
   });
 
   it("is refused without a session", async () => {
@@ -79,12 +86,12 @@ describe("a signed upload link", () => {
     ["a nested folder", "image/png", "cost-image/x"],
   ])("is refused for %s", async (_label, type, folder) => {
     expect(await generateUploadUrl(type, folder)).toEqual({ success: false, message: errorMSG.invalidInput });
-    expect(getSignedUrl).not.toHaveBeenCalled();
+    expect(createPresignedPost).not.toHaveBeenCalled();
   });
 
   it("reports a signing failure in Persian, keeping the raw error for the log", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
-    getSignedUrl.mockRejectedValue(new Error("no bucket"));
+    createPresignedPost.mockRejectedValue(new Error("no bucket"));
     expect(await generateUploadUrl("image/jpeg", "cost-image")).toEqual({
       success: false, message: "آدرس بارگذاری ساخته نشد. دوباره تلاش کنید.",
     });

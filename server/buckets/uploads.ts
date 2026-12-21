@@ -2,11 +2,11 @@
 // straight into object storage. Called by the action in app/api/actions/bucket,
 // which adds the session and role check.
 
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { S3Client } from "@aws-sdk/client-s3";
+import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { randomUUID } from "crypto";
 import { errorMSG } from "@/utils/messages";
-import { isUploadFolder } from "@/utils/uploadFolders";
+import { MAX_UPLOAD_BYTES, isUploadFolder } from "@/utils/uploadFolders";
 
 const accessKeyId = process.env.LIARA_ACCESS_KEY!;
 const secretAccessKey = process.env.LIARA_SECRET_KEY!;
@@ -26,13 +26,19 @@ const UPLOAD_LINK_FAILED = "آدرس بارگذاری ساخته نشد. دوب�
 
 export interface GenerateUploadUrlResponse {
   success: boolean;
-  uploadUrl?: string;
+  /** Where to POST the picture, and the signed form fields to send with it,
+   *  before the file itself. */
+  upload?: { url: string; fields: Record<string, string> };
   publicUrl?: string;
   message: string;
 }
 
 /**
- * A signed link to put one picture into one of the upload folders.
+ * A signed form to upload one picture into one of the upload folders.
+ *
+ * A signed form rather than a signed PUT link: its policy carries a size
+ * range, so the storage service itself refuses a file over 2 MB. A PUT link
+ * cannot limit size, and took a file of any size for its whole hour.
  *
  * The server names the file: a random id and the type's extension. It used to
  * be named after the form's title, so an empty title refused the upload and a
@@ -64,21 +70,22 @@ export async function createUploadUrl(
       requestChecksumCalculation: "WHEN_REQUIRED",
     });
 
-    // A pre-signed URL for the client to put the file with, valid an hour.
-    const uploadUrl = await getSignedUrl(
-      s3,
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        ContentType: fileType,
-        ACL: "public-read", // Make object public
-      }),
-      { expiresIn: 3600 }
-    );
+    // Valid an hour, for this key, this type and at most MAX_UPLOAD_BYTES.
+    const upload = await createPresignedPost(s3, {
+      Bucket: bucket,
+      Key: key,
+      Conditions: [
+        ["content-length-range", 1, MAX_UPLOAD_BYTES],
+        ["eq", "$Content-Type", fileType],
+        { acl: "public-read" },
+      ],
+      Fields: { acl: "public-read", "Content-Type": fileType }, // Make object public
+      Expires: 3600,
+    });
 
     return {
       success: true,
-      uploadUrl,
+      upload,
       publicUrl: `${endpoint}/${bucket}/${key}`,
       message: "آدرس بارگذاری ساخته شد.",
     };

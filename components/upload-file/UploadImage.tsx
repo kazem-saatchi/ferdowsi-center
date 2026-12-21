@@ -1,7 +1,7 @@
 "use client";
 
 import generateUploadUrl from "@/app/api/actions/bucket/GenerateUrl";
-import type { UploadFolder } from "@/utils/uploadFolders";
+import { MAX_UPLOAD_BYTES, type UploadFolder } from "@/utils/uploadFolders";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -49,8 +49,8 @@ function UploadImage({ setImageUrl, setUploadPage, folderName }: UploadImageProp
       setError(null);
 
       // Check size limit
-      if (file.size > 2 * 1024 * 1024) {
-        // 2 MB limit
+      // The storage service refuses a larger file too; this says why first.
+      if (file.size > MAX_UPLOAD_BYTES) {
         throw new Error("حجم عکس بیشتر از ۲ مگابایت است.");
       }
 
@@ -63,20 +63,23 @@ function UploadImage({ setImageUrl, setUploadPage, folderName }: UploadImageProp
       }
 
       // Get pre-signed URLs from the server
-      const { success, message, publicUrl, uploadUrl } =
+      const { success, message, publicUrl, upload } =
         await generateUploadUrl(file.type, folderName);
 
-      if (!success || !uploadUrl || !publicUrl) {
+      if (!success || !upload || !publicUrl) {
         throw new Error(message);
       }
 
-      // Upload the file directly to S3
-      const uploadResponse = await fetch(uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type,
-        },
+      // Upload the file straight to storage: the signed fields first, the
+      // file last, as the storage service requires.
+      const form = new FormData();
+      Object.entries(upload.fields).forEach(([name, value]) =>
+        form.append(name, value)
+      );
+      form.append("file", file);
+      const uploadResponse = await fetch(upload.url, {
+        method: "POST",
+        body: form,
       });
 
       if (!uploadResponse.ok) {
