@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { comparePassword } from "@/utils/hashPassword";
 import { labels } from "@/utils/label";
 import { Role } from "@prisma/client";
+import { deleteExpiredSessions } from "./session";
 
 export interface LoginData {
   IdNumber: string;
@@ -32,6 +33,9 @@ export async function startSession(data: LoginData): Promise<LoginResult> {
   if (!isPasswordValid) {
     return { success: false, message: labels.invalidPassword };
   }
+
+  // Expired sessions are useless but are otherwise never removed.
+  await deleteExpiredSessions();
 
   const expireAt = Date.now() + SESSION_SECONDS * 1000;
 

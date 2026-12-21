@@ -10,6 +10,7 @@ import updateUserPassword from "@/app/api/actions/user/updatePersonPassword";
 import findAllShopsByPerson from "@/app/api/actions/user/findAllShopsByPerson";
 import findUserQuickState from "@/app/api/actions/user/getUserQuickState";
 import { loginUser } from "@/app/api/actions/auth/loginUser";
+import { logoutUser } from "@/app/api/actions/auth/logoutUser";
 import { db } from "@/lib/db";
 import { errorMSG } from "@/utils/messages";
 import { labels } from "@/utils/label";
@@ -17,7 +18,7 @@ import { labels } from "@/utils/label";
 jest.mock("@/lib/db", () => {
   const model = () => ({
     findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(),
-    updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(), aggregate: jest.fn(),
+    updateMany: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(), count: jest.fn(), aggregate: jest.fn(),
   });
   const m = {
     person: model(), shop: model(), shopHistory: model(), charge: model(), payment: model(), session: model(),
@@ -50,7 +51,16 @@ jest.mock("@/utils/handleServerAction", () => {
 });
 
 const cookieSet = jest.fn();
-jest.mock("next/headers", () => ({ cookies: () => ({ set: cookieSet }) }));
+const cookieDelete = jest.fn();
+let cookieToken: string | undefined;
+jest.mock("next/headers", () => ({
+  cookies: () => ({
+    set: cookieSet,
+    delete: cookieDelete,
+    get: () => (cookieToken ? { value: cookieToken } : undefined),
+  }),
+}));
+jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 
 jest.mock("@/server/balances/shop", () => ({
   calculateShopBalance: jest.fn(async ({ plaque }) => ({ plaque, balance: plaque * 10 })),
@@ -74,6 +84,7 @@ beforeEach(() => {
   mock.person.create.mockImplementation(async ({ data }) => ({ id: "new", ...data }));
   mock.person.update.mockImplementation(async ({ where, data }) => ({ ...personRow(where.id), ...data }));
   mock.person.findUnique.mockResolvedValue(null);
+  cookieToken = undefined;
 });
 
 describe("addPerson", () => {
@@ -288,5 +299,25 @@ describe("loginUser", () => {
     mock.person.findUnique.mockRejectedValue(new Error("db down"));
     jest.spyOn(console, "error").mockImplementation(() => {});
     expect(await loginUser({ IdNumber: "n-u1", password: "x" })).toEqual({ success: false, message: labels.errorOnLogin });
+  });
+});
+
+describe("logoutUser", () => {
+  it("ends the session, not just the cookie", async () => {
+    cookieToken = "sess-1";
+
+    expect((await logoutUser()).success).toBe(true);
+
+    expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { id: "sess-1" } });
+    expect(cookieDelete).toHaveBeenCalledWith("token");
+  });
+
+  it("clears out expired sessions on login", async () => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("u1"), password: "hash:right" });
+    mock.session.create.mockResolvedValue({ id: "sess-2" });
+
+    await loginUser({ IdNumber: "n-u1", password: "right" });
+
+    expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { expireAt: { lt: expect.any(Date) } } });
   });
 });
