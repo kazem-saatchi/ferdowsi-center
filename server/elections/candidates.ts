@@ -25,6 +25,7 @@ import { errorMSG, successMSG } from "@/utils/messages";
 import { serializeMandate } from "@/lib/election/mandate";
 import { logAdminEvent } from "./audit";
 import { assertSameIds, findDraftRace, findElectionOrThrow } from "./elections";
+import { withDraftElection } from "./locks";
 import { byBallotOrder } from "./queries";
 import { VOTING_UNIT_TYPES } from "./roll";
 
@@ -186,7 +187,10 @@ export async function addCandidate(
       })
     : null;
 
-  const candidate = await db.$transaction(async (tx) => {
+  const candidate = await withDraftElection(electionId, async (tx) => {
+    // Again under the lock: an inspector added meanwhile is seen here, and
+    // addInspector checks for candidates under the same lock.
+    await assertNotInspector(tx, electionId, input.ownerId, person.id ?? "");
     const personId = person.id ?? (await tx.person.create({ data: newPerson! })).id;
 
     const current = await tx.electionCandidate.findMany({
@@ -273,18 +277,18 @@ export async function updateCandidate(
     });
   }
 
-  await db.$transaction([
-    db.electionCandidate.update({
+  await withDraftElection(race.electionId, async (tx) => {
+    await tx.electionCandidate.update({
       where: { id: candidate.id },
       data: { bio: input.bio || null, statement: input.statement || null, mandateInfo },
-    }),
-    logAdminEvent(db, {
+    });
+    await logAdminEvent(tx, {
       electionId: race.electionId,
       event: "CANDIDATE_UPDATED",
       actor,
       meta: { candidateId: candidate.id, personName: candidate.personName },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.candidateUpdated };
 }
 
@@ -296,9 +300,9 @@ export async function deleteCandidate(
   const { candidate, race } = await findDraftCandidate(input.id);
 
   // A draft has no ballots, so no BallotChoice points here.
-  await db.$transaction([
-    db.electionCandidate.delete({ where: { id: candidate.id } }),
-    logAdminEvent(db, {
+  await withDraftElection(race.electionId, async (tx) => {
+    await tx.electionCandidate.delete({ where: { id: candidate.id } });
+    await logAdminEvent(tx, {
       electionId: race.electionId,
       event: "CANDIDATE_DELETED",
       actor,
@@ -308,8 +312,8 @@ export async function deleteCandidate(
         personName: candidate.personName,
         ownerName: candidate.ownerName,
       },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.candidateDeleted };
 }
 
@@ -317,28 +321,32 @@ export async function deleteCandidate(
 export async function reorderCandidates(data: ReorderData): Promise<{ message: string }> {
   const input = parseOrThrow(reorderSchema, data);
   const race = await findDraftRace(input.parentId);
-  const current = await db.electionCandidate.findMany({
-    where: { raceId: race.id },
-    select: { id: true },
+  await withDraftElection(race.electionId, async (tx) => {
+    const current = await tx.electionCandidate.findMany({
+      where: { raceId: race.id },
+      select: { id: true },
+    });
+    assertSameIds(
+      current.map((c) => c.id),
+      input.ids
+    );
+    for (const update of renumber(tx, input.ids)) await update;
   });
-  assertSameIds(
-    current.map((c) => c.id),
-    input.ids
-  );
-  await db.$transaction(renumber(db, input.ids));
   return { message: successMSG.orderSaved };
 }
 
 /** Back to the default: alphabetical by surname. */
 export async function sortCandidatesAlphabetically(raceId: string): Promise<{ message: string }> {
   const race = await findDraftRace(raceId);
-  const current = await db.electionCandidate.findMany({
-    where: { raceId: race.id },
-    select: { id: true, personId: true, personName: true },
+  await withDraftElection(race.electionId, async (tx) => {
+    const current = await tx.electionCandidate.findMany({
+      where: { raceId: race.id },
+      select: { id: true, personId: true, personName: true },
+    });
+    if (current.length === 0) return;
+    const order = alphabeticalIds(await surnameKeys(tx, current));
+    for (const update of renumber(tx, order)) await update;
   });
-  if (current.length === 0) return { message: successMSG.orderSaved };
-  const order = alphabeticalIds(await surnameKeys(db, current));
-  await db.$transaction(renumber(db, order));
   return { message: successMSG.orderSaved };
 }
 

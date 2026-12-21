@@ -3,7 +3,7 @@
 // (ELEC-04, ELEC-14). `findInspector` is what `inspectorAction` checks.
 
 import { db } from "@/lib/db";
-import { ElectionInspector } from "@prisma/client";
+import { ElectionInspector, Prisma } from "@prisma/client";
 import {
   AddInspectorData,
   addInspectorSchema,
@@ -18,6 +18,7 @@ import { isDefaultPassword } from "@/server/persons/password";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { logAdminEvent } from "./audit";
 import { assertDraft, findDraftElection, findElectionOrThrow } from "./elections";
+import { withDraftElection } from "./locks";
 import { publicKeyPoint } from "./seal";
 
 type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
@@ -38,8 +39,12 @@ export function findInspector(
  *  candidate (owner or representative) or as the owner who put a
  *  representative forward: an inspector judges the votes, so must have no
  *  stake in them. */
-export async function assertNotCandidate(electionId: string, personId: string) {
-  const stake = await db.electionCandidate.findFirst({
+export async function assertNotCandidate(
+  electionId: string,
+  personId: string,
+  client: Prisma.TransactionClient | typeof db = db
+) {
+  const stake = await client.electionCandidate.findFirst({
     where: {
       race: { electionId },
       OR: [{ personId }, { ownerId: personId }],
@@ -87,22 +92,25 @@ export async function addInspector(
   }
 
   const personName = `${person.firstName} ${person.lastName}`;
-  await db.$transaction([
-    db.electionInspector.create({
+  await withDraftElection(input.electionId, async (tx) => {
+    // Again under the lock, which addCandidate takes too: a candidacy added
+    // meanwhile is seen here.
+    await assertNotCandidate(input.electionId, person.id, tx);
+    await tx.electionInspector.create({
       data: {
         electionId: input.electionId,
         personId: person.id,
         personName,
         addedBy: actor.id,
       },
-    }),
-    logAdminEvent(db, {
+    });
+    await logAdminEvent(tx, {
       electionId: input.electionId,
       event: "INSPECTOR_ADDED",
       actor,
       meta: { personId: person.id, personName },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.inspectorAdded };
 }
 
@@ -117,15 +125,15 @@ export async function removeInspector(
   if (!inspector) throw new Error(errorMSG.inspectorNotFound);
   assertDraft(await findElectionOrThrow(inspector.electionId));
 
-  await db.$transaction([
-    db.electionInspector.delete({ where: { id: inspector.id } }),
-    logAdminEvent(db, {
+  await withDraftElection(inspector.electionId, async (tx) => {
+    await tx.electionInspector.delete({ where: { id: inspector.id } });
+    await logAdminEvent(tx, {
       electionId: inspector.electionId,
       event: "INSPECTOR_REMOVED",
       actor,
       meta: { personId: inspector.personId, personName: inspector.personName },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.inspectorRemoved };
 }
 
@@ -169,14 +177,25 @@ export async function setInspectorKey(
   const election = await findElectionOrThrow(inspector.electionId);
   if (election.status !== "DRAFT") throw new Error(errorMSG.inspectorKeyOnlyDraft);
 
-  await db.$transaction(async (tx) => {
-    // The DRAFT condition again, in the write: an election opened since the
-    // read above keeps the key it was opened with.
+  try {
+    await withDraftElection(inspector.electionId, (tx) => saveKey(tx));
+  } catch (error) {
+    // Opened since the read above: the election keeps the keys it was
+    // opened with, and the inspector gets the message for that.
+    if (error instanceof Error && error.message === errorMSG.electionNotDraft) {
+      throw new Error(errorMSG.inspectorKeyOnlyDraft);
+    }
+    throw error;
+  }
+  return { message: successMSG.inspectorKeySet, keySetAt: now };
+
+  async function saveKey(tx: Prisma.TransactionClient) {
     const { count } = await tx.electionInspector.updateMany({
-      where: { id: inspector.id, election: { status: "DRAFT" } },
+      where: { id: inspector.id },
       data: { publicKey, keySetAt: now },
     });
-    if (count !== 1) throw new Error(errorMSG.inspectorKeyOnlyDraft);
+    // Removed from the election meanwhile.
+    if (count !== 1) throw new Error(errorMSG.notElectionInspector);
     await logAdminEvent(tx, {
       electionId: inspector.electionId,
       event: "INSPECTOR_KEY_SET",
@@ -186,6 +205,5 @@ export async function setInspectorKey(
         replaced: inspector.publicKey !== null,
       },
     });
-  });
-  return { message: successMSG.inspectorKeySet, keySetAt: now };
+  }
 }

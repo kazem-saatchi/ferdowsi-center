@@ -9,6 +9,7 @@ const methods = [
   "create",
   "createMany",
   "update",
+  "upsert",
   "updateMany",
   "delete",
   "deleteMany",
@@ -33,11 +34,18 @@ export function makeDbMock() {
     electionAccessLog: model(),
     person: model(),
     shop: model(),
+    ballot: model(),
+    ballotChoice: model(),
+    electionTally: model(),
     $transaction: jest.fn(),
+    // The election row lock (server/elections/locks.ts). By default the
+    // election is a draft; a test that needs another status says so.
+    $queryRaw: jest.fn(),
   };
   db.$transaction.mockImplementation(async (arg: unknown) =>
     typeof arg === "function" ? arg(db) : Promise.all(arg as Promise<unknown>[])
   );
+  db.$queryRaw.mockImplementation(async () => [{ id: "e1", status: "DRAFT" }]);
   return db;
 }
 

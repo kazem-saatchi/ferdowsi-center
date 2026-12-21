@@ -30,6 +30,7 @@ import { errorMSG, successMSG } from "@/utils/messages";
 import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
 import { logAdminEvent } from "./audit";
 import { openChecks } from "./openChecks";
+import { withDraftElection } from "./locks";
 import { buildRoll, findRollUnits, summarizeWeights } from "./roll";
 import { encryptToken, hashToken, newToken } from "./tokens";
 
@@ -136,11 +137,11 @@ export async function updateElectionSettings(
   const description = input.description || null;
 
   if (election.status === "DRAFT") {
-    await db.$transaction([
-      // The status in the where clause: an election opened meanwhile is not
-      // rewritten under its frozen roll (the update throws instead).
-      db.election.update({
-        where: { id: election.id, status: "DRAFT" },
+    // Locked first: an election opened meanwhile is not rewritten under its
+    // frozen roll.
+    await withDraftElection(election.id, async (tx) => {
+      await tx.election.update({
+        where: { id: election.id },
         data: {
           title: input.title,
           description,
@@ -150,9 +151,9 @@ export async function updateElectionSettings(
           messageTemplate: input.messageTemplate || null,
           weighting: input.weighting,
         },
-      }),
-      logAdminEvent(db, { electionId: election.id, event: "ELECTION_UPDATED", actor }),
-    ]);
+      });
+      await logAdminEvent(tx, { electionId: election.id, event: "ELECTION_UPDATED", actor });
+    });
     return { message: successMSG.electionUpdated };
   }
 
@@ -365,13 +366,12 @@ export async function addRace(data: AddRaceData, actor: Actor): Promise<{ messag
   const input = parseOrThrow(addRaceSchema, data);
   await findDraftElection(input.electionId);
 
-  const last = await db.electionRace.aggregate({
-    where: { electionId: input.electionId },
-    _max: { sortOrder: true },
-  });
-
-  await db.$transaction([
-    db.electionRace.create({
+  await withDraftElection(input.electionId, async (tx) => {
+    const last = await tx.electionRace.aggregate({
+      where: { electionId: input.electionId },
+      _max: { sortOrder: true },
+    });
+    await tx.electionRace.create({
       data: {
         electionId: input.electionId,
         title: input.title,
@@ -380,14 +380,14 @@ export async function addRace(data: AddRaceData, actor: Actor): Promise<{ messag
         maxChoices: input.maxChoices,
         sortOrder: (last._max.sortOrder ?? 0) + 1,
       },
-    }),
-    logAdminEvent(db, {
+    });
+    await logAdminEvent(tx, {
       electionId: input.electionId,
       event: "RACE_ADDED",
       actor,
       meta: { title: input.title },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.raceSaved };
 }
 
@@ -398,8 +398,8 @@ export async function updateRace(
   const input = parseOrThrow(updateRaceSchema, data);
   const race = await findDraftRace(input.id);
 
-  await db.$transaction([
-    db.electionRace.update({
+  await withDraftElection(race.electionId, async (tx) => {
+    await tx.electionRace.update({
       where: { id: race.id },
       data: {
         title: input.title,
@@ -407,14 +407,14 @@ export async function updateRace(
         alternates: input.alternates,
         maxChoices: input.maxChoices,
       },
-    }),
-    logAdminEvent(db, {
+    });
+    await logAdminEvent(tx, {
       electionId: race.electionId,
       event: "RACE_UPDATED",
       actor,
       meta: { raceId: race.id, title: input.title },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.raceSaved };
 }
 
@@ -423,16 +423,16 @@ export async function updateRace(
 export async function deleteRace(raceId: string, actor: Actor): Promise<{ message: string }> {
   const race = await findDraftRace(raceId);
 
-  await db.$transaction([
-    db.electionCandidate.deleteMany({ where: { raceId: race.id } }),
-    db.electionRace.delete({ where: { id: race.id } }),
-    logAdminEvent(db, {
+  await withDraftElection(race.electionId, async (tx) => {
+    await tx.electionCandidate.deleteMany({ where: { raceId: race.id } });
+    await tx.electionRace.delete({ where: { id: race.id } });
+    await logAdminEvent(tx, {
       electionId: race.electionId,
       event: "RACE_DELETED",
       actor,
       meta: { raceId: race.id, title: race.title },
-    }),
-  ]);
+    });
+  });
   return { message: successMSG.raceDeleted };
 }
 
@@ -441,19 +441,21 @@ export async function reorderRaces(data: ReorderData): Promise<{ message: string
   const input = parseOrThrow(reorderSchema, data);
   await findDraftElection(input.parentId);
 
-  const races = await db.electionRace.findMany({
-    where: { electionId: input.parentId },
-    select: { id: true },
+  await withDraftElection(input.parentId, async (tx) => {
+    const races = await tx.electionRace.findMany({
+      where: { electionId: input.parentId },
+      select: { id: true },
+    });
+    assertSameIds(
+      races.map((race) => race.id),
+      input.ids
+    );
+    for (let index = 0; index < input.ids.length; index++) {
+      await tx.electionRace.update({
+        where: { id: input.ids[index] },
+        data: { sortOrder: index + 1 },
+      });
+    }
   });
-  assertSameIds(
-    races.map((race) => race.id),
-    input.ids
-  );
-
-  await db.$transaction(
-    input.ids.map((id, index) =>
-      db.electionRace.update({ where: { id }, data: { sortOrder: index + 1 } })
-    )
-  );
   return { message: successMSG.orderSaved };
 }

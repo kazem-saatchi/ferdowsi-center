@@ -52,7 +52,7 @@ describe("an inspector saving their public key", () => {
     );
     expect(result.keySetAt).toBe(now);
     expect(mockDb.electionInspector.updateMany).toHaveBeenCalledWith({
-      where: { id: "i1", election: { status: "DRAFT" } },
+      where: { id: "i1" },
       data: {
         publicKey: JSON.stringify({ kty: "EC", crv: "P-256", x: pub.x, y: pub.y }),
         keySetAt: now,
@@ -87,11 +87,22 @@ describe("an inspector saving their public key", () => {
   });
 
   it("is refused when the election opened between the read and the write", async () => {
-    mockDb.electionInspector.updateMany.mockResolvedValue({ count: 0 });
+    // The read said DRAFT; the locked row in the transaction says OPEN.
+    mockDb.$queryRaw.mockResolvedValueOnce([{ id: "e1", status: "OPEN" }]);
     const { pub } = jwkPair();
     await expect(
       setInspectorKey({ electionId: "e1", publicKeyJwk: JSON.stringify(pub) }, inspector, inspectorPerson)
     ).rejects.toThrow(errorMSG.inspectorKeyOnlyDraft);
+    expect(mockDb.electionInspector.updateMany).not.toHaveBeenCalled();
+    expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
+  });
+
+  it("is refused when the inspector was removed between the read and the write", async () => {
+    mockDb.electionInspector.updateMany.mockResolvedValue({ count: 0 });
+    const { pub } = jwkPair();
+    await expect(
+      setInspectorKey({ electionId: "e1", publicKeyJwk: JSON.stringify(pub) }, inspector, inspectorPerson)
+    ).rejects.toThrow(errorMSG.notElectionInspector);
     expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
   });
 
