@@ -42,6 +42,9 @@ export function useAddCostFromBank() {
     onSuccess: (data) => {
       if (data.success) {
         queryClient.invalidateQueries({ queryKey: ["all-costs"] });
+        // The booked row leaves the lists of withdrawals still to register.
+        queryClient.invalidateQueries({ queryKey: ["bankTransactions"] });
+        queryClient.invalidateQueries({ queryKey: ["failedCardTransfer"] });
         toast.success(data.data?.message);
       } else {
         toast.error(data.data?.message || data.message);

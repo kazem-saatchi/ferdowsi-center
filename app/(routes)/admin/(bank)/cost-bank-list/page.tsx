@@ -36,7 +36,10 @@ function BankCostListPage() {
     sortBy: "date",
     sortOrder: "desc",
     accountType,
+    // Withdrawals still free to book. A row already registered (a cost, or a
+    // bounced transfer booked as a charge) can only fail here.
     type: "PAYMENT",
+    registered: false,
   });
 
   const transactions = queryResult?.data ?? [];
