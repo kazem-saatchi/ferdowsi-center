@@ -61,6 +61,16 @@ export const errorMSG = {
   monthlyBucketUnavailable:
     "برای این نوع واحد فهرست شارژ ماهانه وجود ندارد و پرداخت باید مالکانه بماند.",
   chargeNotFound: "شارژ یافت نشد.",
+
+  // انتخابات
+  notElectionInspector: "شما بازرس این انتخابات نیستید.",
+  electionHasNoInspectors: "این انتخابات هنوز بازرسی ندارد.",
+  inspectorKeyMissing: "یکی از بازرسان هنوز کلید خود را نساخته است.",
+  invalidInspectorKey: "کلید عمومی بازرس نامعتبر است.",
+  votingLinkInvalid: "این لینک معتبر نیست",
+  votingSessionExpired:
+    "زمان شما به پایان رسیده است. لطفاً لینک رأی‌گیری را دوباره باز کنید.",
+  electionNotAcceptingVotes: "رأی‌گیری در حال حاضر باز نیست.",
 };
 
 export const successMSG = {
