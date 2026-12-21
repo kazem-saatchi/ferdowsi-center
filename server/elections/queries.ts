@@ -15,7 +15,7 @@ import {
 import { normalizeForSearch } from "@/utils/formatNumber";
 import { errorMSG } from "@/utils/messages";
 import { normalizeMobile } from "@/server/persons/phone";
-import { LinkStatus, linkStatus } from "@/lib/election/linkStatus";
+import { hasVoted, LinkStatus, linkStatus, voteCounts } from "@/lib/election/linkStatus";
 import { describeLogMeta } from "@/lib/election/logEvents";
 import { ElectionLogData, electionLogSchema } from "@/schema/electionSchema";
 import { parseOrThrow } from "@/server/validation";
@@ -68,7 +68,11 @@ export async function listElections(): Promise<ElectionListRow[]> {
   const [voted, cancels] = await Promise.all([
     db.electionVoter.groupBy({
       by: ["electionId"],
-      where: { electionId: { in: ids }, votedAt: { not: null }, annulledAt: null },
+      where: {
+        electionId: { in: ids },
+        votedAt: { not: null },
+        OR: [{ annulledAt: null }, { revoteAllowed: true }],
+      },
       _count: { _all: true },
     }),
     db.electionAccessLog.findMany({
@@ -462,9 +466,9 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
     phone: voter.phone || null,
     phoneOk: normalizeMobile(voter.phone) !== null,
     channel: voter.channel,
-    voted: voter.votedAt !== null && voter.annulledAt === null,
+    voted: voteCounts(voter),
     annulled: voter.annulledAt !== null,
-    canVote: voter.votedAt === null && (voter.annulledAt === null || voter.revoteAllowed),
+    canVote: !hasVoted(voter),
   }));
   const totalWeight = Math.round(rows.reduce((sum, row) => sum + row.weight, 0) * 100) / 100;
   const meta = (openedLog?.meta ?? {}) as { actorName?: unknown; inspectors?: unknown };
@@ -538,7 +542,7 @@ export async function listLinkVoters(electionId: string): Promise<LinkRow[]> {
       phone: voter.phone || null,
       mobile: normalizeMobile(voter.phone),
       status,
-      canSend: voter.annulledAt ? voter.revoteAllowed : voter.votedAt === null,
+      canSend: !hasVoted(voter),
       sendCount: voter.sendCount,
       lastSentAt: voter.lastSentAt,
       channel: voter.channel,

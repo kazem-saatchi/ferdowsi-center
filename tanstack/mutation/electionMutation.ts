@@ -30,6 +30,8 @@ import viewInspectorReport from "@/app/api/actions/election/viewInspectorReport"
 import referVoter from "@/app/api/actions/election/referVoter";
 import openEvidence from "@/app/api/actions/election/openEvidence";
 import reviewEvidence from "@/app/api/actions/election/reviewEvidence";
+import annulVote from "@/app/api/actions/election/annulVote";
+import restoreVote from "@/app/api/actions/election/restoreVote";
 
 //------------------ELECTION--------------------
 
@@ -138,6 +140,10 @@ export function useReviewEvidence() {
     },
   });
 }
+/** Quiet: the dialogs say what happened, and the record reloads. */
+export const useAnnulVote = () => useElectionWrite(annulVote, { quiet: true });
+export const useRestoreVote = () => useElectionWrite(restoreVote, { quiet: true });
+
 /** The inspector's own sealed copies of a voter's evidence. Logged on the
  *  server (EVIDENCE_OPENED); nothing else needs refreshing, and reloading the
  *  record here would log another view. */

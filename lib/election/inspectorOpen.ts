@@ -1,11 +1,35 @@
-// What the inspector's browser does with their key file (ELEC-14): open the
-// voter's identity evidence. Runs in the
+// What the inspector's browser does with their key file (ELEC-14): open their
+// sealed copy of a voter's ballot link and check it before an annul or a
+// restore is sent, and open the voter's identity evidence. Runs in the
 // browser only (WebCrypto); nothing here talks to the server, and the private
 // key and what it opens stay in memory on this page.
 
 import type { IdentityEvidence } from "./evidence";
 import type { InspectorKeyFile } from "./keyFile";
 import { openSealed } from "./sealOpen";
+
+/** What castBallot sealed to each inspector: the ballot's id and a nonce. */
+export interface BallotRef {
+  ballotId: string;
+  nonce: string;
+}
+
+function hex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** SHA-256(voterId|ballotId|nonce) in hex, as server/elections/voting.ts
+ *  ballotCheckOf computes it. */
+export async function browserBallotCheck(
+  voterId: string,
+  ballotId: string,
+  nonce: string
+): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error("WebCrypto is not available. Open this page over https.");
+  const bytes = new TextEncoder().encode(`${voterId}|${ballotId}|${nonce}`);
+  return hex(await subtle.digest("SHA-256", bytes));
+}
 
 export type KeyFileProblem = "OTHER_ELECTION" | "OTHER_INSPECTOR";
 
@@ -20,6 +44,35 @@ export function keyFileProblem(
   if (file.electionId !== electionId) return "OTHER_ELECTION";
   if (file.inspectorId !== inspectorId) return "OTHER_INSPECTOR";
   return null;
+}
+
+export type OpenBallotResult =
+  | { ok: true; ref: BallotRef }
+  | { ok: false; reason: "CANNOT_OPEN" | "MISMATCH" };
+
+/** Opens the inspector's copy of the voter's ballot link and checks it
+ *  against ballotCheck. Only the ballot id and the nonce come out: the
+ *  choices are not in the box, and the page never asks for them. */
+export async function openBallotRef(
+  privateKeyJwk: string,
+  sealed: string,
+  voterId: string,
+  ballotCheck: string | null
+): Promise<OpenBallotResult> {
+  let ref: BallotRef;
+  try {
+    const value = await openSealed<Partial<BallotRef>>(privateKeyJwk, sealed);
+    if (typeof value?.ballotId !== "string" || typeof value?.nonce !== "string") {
+      return { ok: false, reason: "CANNOT_OPEN" };
+    }
+    ref = { ballotId: value.ballotId, nonce: value.nonce };
+  } catch {
+    return { ok: false, reason: "CANNOT_OPEN" };
+  }
+  if (!ballotCheck || (await browserBallotCheck(voterId, ref.ballotId, ref.nonce)) !== ballotCheck) {
+    return { ok: false, reason: "MISMATCH" };
+  }
+  return { ok: true, ref };
 }
 
 export interface OpenedEvidence {

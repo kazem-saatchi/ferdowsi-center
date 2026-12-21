@@ -19,6 +19,7 @@ import { db } from "@/lib/db";
 import { ElectionStatus, VoteChannel, VoteWeighting } from "@prisma/client";
 import { errorMSG } from "@/utils/messages";
 import { BLANK_TALLY_KEY } from "@/lib/election/tally";
+import { voteCounts } from "@/lib/election/linkStatus";
 
 /** The statuses whose results may be read. While OPEN they are hidden from
  *  everyone, admins included; a cancelled election is never counted. */
@@ -199,7 +200,7 @@ export function roundWeight(value: number): number {
 export function countsAsVoted(
   voter: Pick<CountVoter, "votedAt" | "annulledAt" | "revoteAllowed">
 ): boolean {
-  return voter.votedAt !== null && (voter.annulledAt === null || voter.revoteAllowed);
+  return voteCounts(voter);
 }
 
 const CHANNELS: readonly VoteChannel[] = ["ONLINE", "IN_PERSON", "PROXY"];

@@ -415,3 +415,25 @@ export const reviewEvidenceSchema = z.object({
   note: text(500).optional().default(""),
 });
 export type ReviewEvidenceData = z.input<typeof reviewEvidenceSchema>;
+
+export const ANNUL_REASON_MIN = 10;
+export const ANNUL_REASON_MAX = 500;
+
+/** What the inspector's browser read from the voter's sealed ballot link:
+ *  the ballot id and the nonce, checked on the server against ballotCheck. */
+const ballotRefFields = {
+  electionId: id,
+  voterId: id,
+  ballotId: z.string().trim().min(1, errorMSG.ballotCheckMismatch).max(64),
+  nonce: z.string().trim().min(1, errorMSG.ballotCheckMismatch).max(64),
+};
+
+export const annulVoteSchema = z.object({
+  ...ballotRefFields,
+  reason: text(ANNUL_REASON_MAX).min(ANNUL_REASON_MIN, errorMSG.annulReasonTooShort),
+  revoteAllowed: z.boolean(),
+});
+export type AnnulVoteData = z.input<typeof annulVoteSchema>;
+
+export const restoreVoteSchema = z.object(ballotRefFields);
+export type RestoreVoteData = z.input<typeof restoreVoteSchema>;

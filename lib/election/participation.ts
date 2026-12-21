@@ -45,9 +45,13 @@ export function participationRows(voters: ParticipationVoter[]): ParticipationRo
       voted: voter.votedAt ? "بله" : "خیر",
       channel: voter.votedAt && voter.channel ? CHANNEL_LABEL[voter.channel] : "",
       votedAt: voter.votedAt ? formatTehranDateTimeLatin(voter.votedAt) : "",
+      // A revote clears votedAt, so with a revote allowed votedAt is the new
+      // vote's: "voted" and the time above are that vote, which counts.
       annulled: voter.annulledAt
         ? voter.revoteAllowed
-          ? "بله، رأی مجدد مجاز"
+          ? voter.votedAt
+            ? "بله، دوباره رأی داد"
+            : "بله، رأی مجدد مجاز"
           : "بله"
         : "",
       annulReason: voter.annulledAt ? voter.annulReason ?? "" : "",

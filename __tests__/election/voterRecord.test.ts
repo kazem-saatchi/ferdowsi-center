@@ -420,7 +420,7 @@ describe("the national ID on file", () => {
 });
 
 describe("the inspector's voter list", () => {
-  it("puts referrals first, newest on top", async () => {
+  it("puts referrals first, newest on top, and shows a revote by its new link", async () => {
     mockDb.election.findUnique.mockResolvedValue({ status: "OPEN" });
     const base = {
       weight: 1,
@@ -450,7 +450,7 @@ describe("the inspector's voter list", () => {
       ["d", "ANNULLED", false, true],
       ["b", "NOT_SENT", false, false],
       ["a", "VOTED", true, false],
-      ["c", "ANNULLED", false, true],
+      ["c", "NOT_SENT", false, true],
     ]);
     expect(rows[0].referral).toMatchObject({ byName: "سمیرا احمدی" });
     expect(totals).toEqual({ voters: 4, voted: 1, annulled: 2, referred: 2 });

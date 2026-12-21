@@ -12,30 +12,37 @@ export interface LinkStatusFields {
   revoteAllowed: boolean;
 }
 
+type VoteFields = Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllowed">;
+
+// How an annulment shows on the voter row (ELEC-14):
+// - without a revote: annulledAt set, votedAt kept; the vote is off the
+//   count for good;
+// - with a revote: annulledAt set, revoteAllowed, and votedAt cleared (the
+//   old vote moved to the log) with a new link; once the owner votes again,
+//   votedAt is the new vote's, which counts.
+
 /** Whether the voter has a vote that counts now: voted, and not annulled, or
- *  voted again on a new link after an annulment that allowed it (the
- *  annulment clears votedAt then). The rule of the count (results.ts), for
- *  the voter record and the inspector's list. */
-export function voteCounts(
-  voter: Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllowed">
-): boolean {
+ *  voted again on the new link after an annulment that allowed it. The one
+ *  rule for turnout, the Voters tab and the inspector's list. */
+export function voteCounts(voter: VoteFields): boolean {
   return voter.votedAt !== null && (voter.annulledAt === null || voter.revoteAllowed);
 }
 
 /** Whether the voter has a vote that counts, or an annulled one with no
  *  second chance: either way a link would be of no use, so copy, WhatsApp,
  *  a new link and the export all skip them. */
-export function hasVoted(voter: Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllowed">): boolean {
-  if (voter.annulledAt) return !voter.revoteAllowed;
+export function hasVoted(voter: VoteFields): boolean {
+  if (voter.annulledAt && !voter.revoteAllowed) return true;
   return voter.votedAt !== null;
 }
 
 /** Annulled, then voted, then opened, then sent. "Sent" means an admin copied
  *  the message or opened WhatsApp with it since the last new link; an sms.ir
  *  export alone does not count, because nobody knows whether the file was
- *  ever uploaded. */
+ *  ever uploaded. A vote annulled with a revote allowed shows where the new
+ *  link stands: "not sent" until an admin sends it. */
 export function linkStatus(voter: LinkStatusFields): LinkStatus {
-  if (voter.annulledAt) return "ANNULLED";
+  if (voter.annulledAt && !voter.revoteAllowed) return "ANNULLED";
   if (voter.votedAt) return "VOTED";
   if (voter.firstOpenedAt) return "OPENED";
   if (voter.lastSentAt) return "SENT";

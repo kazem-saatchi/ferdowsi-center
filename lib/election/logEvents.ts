@@ -180,10 +180,19 @@ export function describeLogMeta(event: string, raw: unknown): string {
       parts.push(result ? EVIDENCE_RESULT[result] ?? null : null, str(meta.note));
       break;
     }
-    case "VOTE_ANNULLED":
+    case "VOTE_ANNULLED": {
+      const version = num(meta.tokenVersion);
       parts.push(
         str(meta.reason),
-        meta.revoteAllowed === true ? "رأی مجدد مجاز" : meta.revoteAllowed === false ? "بدون رأی مجدد" : null
+        meta.revoteAllowed === true ? "رأی مجدد مجاز" : meta.revoteAllowed === false ? "بدون رأی مجدد" : null,
+        version !== null ? `لینک جدید (نسخه‌ی ${toPersianDigits(version)})` : null
+      );
+      break;
+    }
+    case "VOTE_RESTORED":
+      parts.push(
+        str(meta.annulReason) && `ابطال: ${str(meta.annulReason)}`,
+        meta.linkCancelled === true ? "لینک جدید باطل شد" : null
       );
       break;
     case "EVIDENCE_OPENED": {

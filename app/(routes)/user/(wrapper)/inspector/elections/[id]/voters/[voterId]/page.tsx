@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { Ban, Undo2 } from "lucide-react";
 import { Page, PageBody } from "@/components/layout/Page";
+import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/EmptyState";
 import LoadingComponent from "@/components/LoadingComponent";
 import ErrorComponent from "@/components/ErrorComponent";
 import VoterRecordView from "@/components/election/record/VoterRecordView";
 import InspectorEvidence from "@/components/election/record/InspectorEvidence";
+import { AnnulDialog, RestoreDialog } from "@/components/election/record/AnnulDialogs";
 import type { InspectorKeyFile } from "@/lib/election/keyFile";
+import type { OpenedEvidence } from "@/lib/election/inspectorOpen";
 import { useInspectorVoterRecord } from "@/tanstack/query/electionQuery";
 import { errorMSG } from "@/utils/messages";
 import { labels } from "@/utils/label";
@@ -16,13 +20,24 @@ import { labels } from "@/utils/label";
 const inspectorVoterHref = (electionId: string, voterId: string) =>
   `/user/inspector/elections/${electionId}/voters/${voterId}`;
 
+const RESTORE_BLOCKED = {
+  REVOTE_USED: "مالک با لینک جدید دوباره رأی داده؛ لغو ابطال ممکن نیست.",
+  STATUS: "پس از انتشار نتایج، لغو ابطال ممکن نیست.",
+  NO_KEY_COPY: "برای کلید شما نسخه‌ای از پیوند برگه ثبت نشده است.",
+} as const;
+
 /** ELEC-14: the voter record for an inspector of the election, with the
- *  evidence. The key file is read in this page and held in its memory only;
- *  leaving the page forgets it. */
+ *  evidence, annul and restore. The key file is read in this page and held
+ *  in its memory only, shared by the evidence and the dialogs so it is asked
+ *  for once; leaving the page forgets it. */
 export default function InspectorVoterRecordPage() {
   const { id, voterId } = useParams<{ id: string; voterId: string }>();
   const { data, isLoading, isError, error, refetch } = useInspectorVoterRecord(id, voterId);
   const [keyFile, setKeyFile] = useState<InspectorKeyFile | null>(null);
+  const [annulling, setAnnulling] = useState<{ reason: string; opened: readonly OpenedEvidence[] } | null>(
+    null
+  );
+  const [restoring, setRestoring] = useState(false);
 
   if (isLoading) return <LoadingComponent text={labels.loadingData} />;
   if (data && !data.success && data.message === errorMSG.notElectionInspector) {
@@ -38,6 +53,7 @@ export default function InspectorVoterRecordPage() {
     );
   }
   const record = data.data;
+  const me = record.inspector;
 
   return (
     <Page>
@@ -47,11 +63,53 @@ export default function InspectorVoterRecordPage() {
           backHref={`/user/inspector/elections/${id}`}
           backLabel={`بازرسی · ${record.election.title}`}
           voterHref={(other) => inspectorVoterHref(id, other)}
+          voteActions={
+            me?.canAnnul ? (
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setAnnulling({ reason: "", opened: [] })}
+              >
+                <Ban className="me-1 h-4 w-4" /> ابطال رأی
+              </Button>
+            ) : me?.canRestore ? (
+              <Button size="sm" variant="outline" onClick={() => setRestoring(true)}>
+                <Undo2 className="me-1 h-4 w-4" /> لغو ابطال
+              </Button>
+            ) : me?.restoreBlocked ? (
+              <span className="max-w-48 text-xs text-muted-foreground">
+                {RESTORE_BLOCKED[me.restoreBlocked]}
+              </span>
+            ) : undefined
+          }
           evidence={
-            <InspectorEvidence record={record} keyFile={keyFile} onKey={setKeyFile} />
+            <InspectorEvidence
+              record={record}
+              keyFile={keyFile}
+              onKey={setKeyFile}
+              onAnnul={(reason, opened) => setAnnulling({ reason, opened })}
+            />
           }
         />
       </PageBody>
+      {annulling && me && (
+        <AnnulDialog
+          record={record}
+          keyFile={keyFile}
+          onKey={setKeyFile}
+          defaultReason={annulling.reason}
+          opened={annulling.opened}
+          onClose={() => setAnnulling(null)}
+        />
+      )}
+      {restoring && me && (
+        <RestoreDialog
+          record={record}
+          keyFile={keyFile}
+          onKey={setKeyFile}
+          onClose={() => setRestoring(false)}
+        />
+      )}
     </Page>
   );
 }

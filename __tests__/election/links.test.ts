@@ -117,6 +117,13 @@ describe("link status", () => {
     expect(linkStatus({ ...base, votedAt: now, annulledAt: now })).toBe("ANNULLED");
   });
 
+  it("shows a vote annulled with a revote by its new link: not sent, then onwards", () => {
+    const revote = { ...base, annulledAt: now, revoteAllowed: true };
+    expect(linkStatus(revote)).toBe("NOT_SENT");
+    expect(linkStatus({ ...revote, lastSentAt: now })).toBe("SENT");
+    expect(linkStatus({ ...revote, lastSentAt: now, votedAt: now })).toBe("VOTED");
+  });
+
   it("lists voters without their token, hash or cipher", async () => {
     mockDb.electionVoter.findMany.mockResolvedValue([voter({ lastSentAt: now, sendCount: 2 })]);
     const [row] = await listLinkVoters("e1");
@@ -181,10 +188,20 @@ describe("copy and WhatsApp", () => {
   });
 
   it("allows a voter whose annulled vote may be cast again", async () => {
+    // An annulment with a revote clears votedAt (ELEC-14).
+    mockDb.electionVoter.findUnique.mockResolvedValue(
+      voter({ votedAt: null, annulledAt: now, revoteAllowed: true })
+    );
+    await expect(revealLink({ voterId: "v1" }, "COPY", actor, now)).resolves.toBeDefined();
+  });
+
+  it("refuses a voter who has voted again after a revote", async () => {
     mockDb.electionVoter.findUnique.mockResolvedValue(
       voter({ votedAt: now, annulledAt: now, revoteAllowed: true })
     );
-    await expect(revealLink({ voterId: "v1" }, "COPY", actor, now)).resolves.toBeDefined();
+    await expect(revealLink({ voterId: "v1" }, "COPY", actor, now)).rejects.toThrow(
+      errorMSG.voterAlreadyVoted
+    );
   });
 
   it.each(["CLOSED", "PUBLISHED", "CANCELLED"])("refuses when the election is %s", async (status) => {
