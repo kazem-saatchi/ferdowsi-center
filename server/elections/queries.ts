@@ -479,3 +479,96 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
     },
   };
 }
+
+//------------------------------------------------------------------------------
+// Inspector page (ELEC-04, ELEC-14). Never ADMIN-gated: inspectors are often
+// plain owners. Each read is scoped to the signed-in person's own rows.
+
+export interface InspectionRow {
+  electionId: string;
+  title: string;
+  status: ElectionStatus;
+  opensAt: Date;
+  closesAt: Date;
+  keySetAt: Date | null;
+  /** The other inspectors of the same election. */
+  others: string[];
+}
+
+/** The elections `personId` inspects, newest first. An empty list for
+ *  everyone else, which is how the portal decides whether to show «بازرسی». */
+export async function listMyInspections(personId: string): Promise<InspectionRow[]> {
+  const mine = await db.electionInspector.findMany({
+    where: { personId },
+    select: {
+      keySetAt: true,
+      election: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          opensAt: true,
+          closesAt: true,
+          createdAt: true,
+          inspectors: { select: { personId: true, personName: true } },
+        },
+      },
+    },
+  });
+  return mine
+    .sort((a, b) => b.election.createdAt.getTime() - a.election.createdAt.getTime())
+    .map(({ keySetAt, election }) => ({
+      electionId: election.id,
+      title: election.title,
+      status: election.status,
+      opensAt: election.opensAt,
+      closesAt: election.closesAt,
+      keySetAt,
+      others: election.inspectors
+        .filter((i) => i.personId !== personId)
+        .map((i) => i.personName)
+        .sort((a, b) => a.localeCompare(b, "fa")),
+    }));
+}
+
+export interface InspectorElectionView {
+  id: string;
+  title: string;
+  status: ElectionStatus;
+  opensAt: Date;
+  closesAt: Date;
+  me: { inspectorId: string; personName: string; keySetAt: Date | null };
+  inspectors: { id: string; personName: string; keySetAt: Date | null; isMe: boolean }[];
+}
+
+/** One election as its inspector sees it before ELEC-14: the window, and
+ *  every inspector's key status (never the keys). `inspectorId` comes from
+ *  inspectorAction. */
+export async function getInspectorElection(
+  electionId: string,
+  inspectorId: string
+): Promise<InspectorElectionView> {
+  const election = await db.election.findUnique({
+    where: { id: electionId },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      opensAt: true,
+      closesAt: true,
+      inspectors: {
+        select: { id: true, personName: true, keySetAt: true },
+        orderBy: { personName: "asc" },
+      },
+    },
+  });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  const me = election.inspectors.find((i) => i.id === inspectorId);
+  if (!me) throw new Error(errorMSG.notElectionInspector);
+  const { inspectors, ...rest } = election;
+  return {
+    ...rest,
+    me: { inspectorId: me.id, personName: me.personName, keySetAt: me.keySetAt },
+    inspectors: inspectors.map((i) => ({ ...i, isMe: i.id === inspectorId })),
+  };
+}

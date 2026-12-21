@@ -196,3 +196,10 @@ export type WithdrawCandidateData = z.input<typeof withdrawCandidateSchema>;
 
 export const electionIdSchema = z.object({ id });
 export type ElectionIdData = z.input<typeof electionIdSchema>;
+
+export const setInspectorKeySchema = z.object({
+  electionId: id,
+  /** The public half only, as a JWK string; checked on the server. */
+  publicKeyJwk: z.string().min(1, errorMSG.invalidInspectorKey).max(2000),
+});
+export type SetInspectorKeyData = z.input<typeof setInspectorKeySchema>;

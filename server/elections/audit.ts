@@ -23,7 +23,9 @@ export type AdminLogEvent =
   | "CANDIDATE_UPDATED"
   | "CANDIDATE_DELETED"
   | "CANDIDATE_WITHDRAWN"
-  | "ELECTION_OPENED";
+  | "ELECTION_OPENED"
+  // By an inspector on their own page, not an admin; same shape of row.
+  | "INSPECTOR_KEY_SET";
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -31,8 +33,9 @@ export function actorName(actor: Pick<SafePerson, "firstName" | "lastName">): st
   return `${actor.firstName} ${actor.lastName}`.trim();
 }
 
-/** One log row by an admin. The actor's name goes into `meta` too, like the
- *  other denormalized names, so the log reads without a join. */
+/** One log row by an admin (or an inspector, for INSPECTOR_KEY_SET). The
+ *  actor's name goes into `meta` too, like the other denormalized names, so
+ *  the log reads without a join. */
 export function logAdminEvent(
   client: Client,
   entry: {

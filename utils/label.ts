@@ -753,6 +753,7 @@ export const labels = {
   buildingInfoHint: "گزارش ماهانه درآمدها و هزینه‌های بانکی مجتمع",
   adminPanel: "پنل مدیریت",
   personalAccount: "حساب شخصی",
+  inspection: "بازرسی",
   buildingName: "مجتمع تجاری فردوسی",
   accountMenu: "منوی حساب کاربری",
   theme: "پوسته",

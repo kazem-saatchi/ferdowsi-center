@@ -12,14 +12,20 @@ import {
   Banknote,
   House,
   User,
+  ShieldCheck,
   ShieldPlus,
   SquareChartGantt,
 } from "lucide-react";
 import { labels } from "@/utils/label";
 import SidebarBrand from "@/components/layout/SidebarBrand";
 import AccountMenu from "@/components/layout/AccountMenu";
+import { useMyInspections } from "@/tanstack/query/electionQuery";
 
 function UserSidePanel() {
+  // «بازرسی» only for people who inspect at least one election.
+  const inspections = useMyInspections();
+  const isInspector = (inspections.data?.data?.length ?? 0) > 0;
+
   return (
     <Sidebar side="right" variant="floating">
       <SidebarBrand areaTitle={labels.personalAccount} />
@@ -50,6 +56,16 @@ function UserSidePanel() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {isInspector && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild>
+                <Link href="/user/inspector">
+                  <ShieldCheck className="me-2 h-4 w-4" />
+                  <span>{labels.inspection}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <Separator />
           <SidebarMenuItem>
             <SidebarMenuButton asChild>

@@ -18,6 +18,7 @@ import reorderCandidates from "@/app/api/actions/election/reorderCandidates";
 import sortCandidatesAlphabetically from "@/app/api/actions/election/sortCandidatesAlphabetically";
 import withdrawCandidate from "@/app/api/actions/election/withdrawCandidate";
 import openElection from "@/app/api/actions/election/openElection";
+import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 
 //------------------ELECTION--------------------
 
@@ -66,3 +67,4 @@ export const useSortCandidatesAlphabetically = () =>
 export const useWithdrawCandidate = () => useElectionWrite(withdrawCandidate);
 
 export const useOpenElection = () => useElectionWrite(openElection);
+export const useSetInspectorKey = () => useElectionWrite(setInspectorKey);

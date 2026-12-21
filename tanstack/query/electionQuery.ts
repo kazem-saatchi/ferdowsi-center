@@ -7,6 +7,8 @@ import getCandidates from "@/app/api/actions/election/getCandidates";
 import searchPersons from "@/app/api/actions/election/searchPersons";
 import searchOwners from "@/app/api/actions/election/searchOwners";
 import getVoterRoll from "@/app/api/actions/election/getVoterRoll";
+import getMyInspections from "@/app/api/actions/election/getMyInspections";
+import getInspectorElection from "@/app/api/actions/election/getInspectorElection";
 
 //------------------ELECTION--------------------
 // Every key starts with "election", so one invalidation after a write
@@ -20,6 +22,8 @@ export const electionKeys = {
   inspectors: (id: string) => ["election", "inspectors", id] as const,
   candidates: (id: string) => ["election", "candidates", id] as const,
   roll: (id: string) => ["election", "roll", id] as const,
+  myInspections: ["election", "my-inspections"] as const,
+  inspectorElection: (id: string) => ["election", "inspector", id] as const,
 };
 
 export function useElections() {
@@ -62,6 +66,21 @@ export function useVoterRoll(id: string) {
   return useQuery({
     queryKey: electionKeys.roll(id),
     queryFn: async () => await getVoterRoll(id),
+  });
+}
+
+/** The elections the signed-in person inspects (owner portal). */
+export function useMyInspections() {
+  return useQuery({
+    queryKey: electionKeys.myInspections,
+    queryFn: async () => await getMyInspections(),
+  });
+}
+
+export function useInspectorElection(id: string) {
+  return useQuery({
+    queryKey: electionKeys.inspectorElection(id),
+    queryFn: async () => await getInspectorElection(id),
   });
 }
 

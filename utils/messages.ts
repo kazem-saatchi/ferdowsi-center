@@ -128,6 +128,10 @@ export const errorMSG = {
     "زمان پایان رأی‌گیری گذشته است؛ پیش از شروع آن را در «تنظیمات» عوض کنید.",
   electionNoVoters:
     "هیچ مالک واحد فعال تجاری یا اداری پیدا نشد؛ فهرست رأی‌دهندگان خالی است.",
+  inspectorKeyOnlyDraft:
+    "کلید فقط پیش از شروع انتخابات ساخته یا عوض می‌شود.",
+  inspectorKeyHasPrivate:
+    "این کلید نیمه‌ی خصوصی دارد. نیمه‌ی خصوصی هرگز به سرور فرستاده نمی‌شود.",
 };
 
 export const successMSG = {
@@ -179,6 +183,7 @@ export const successMSG = {
   candidateDeleted: "نامزد حذف شد.",
   candidateWithdrawn: "انصراف نامزد ثبت شد.",
   electionOpened: "انتخابات شروع شد و لینک‌های شخصی ساخته شدند.",
+  inspectorKeySet: "نیمه‌ی عمومی کلید شما ذخیره شد.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };
