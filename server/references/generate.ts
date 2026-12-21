@@ -151,7 +151,8 @@ export async function generateAnnualReferences(
     throw new Error(NO_UNITS);
   }
 
-  const year = new Date().getFullYear();
+  // Jalali, like the monthly references beside it on the reference page.
+  const year = currentJalaliYear().toNumber;
   const rows = shopsList.map((shop) => {
     const metricAmount = shop.type === "STORE" ? storeMetric : officeMetric;
     return referenceRow(

@@ -139,8 +139,8 @@ describe("building the annual references", () => {
     expect(mock.shopChargeReference.createMany).toHaveBeenCalledWith({
       data: [
         // 12.5 × 1,234,567 = 15,432,087.5 → floored to 15,400,000
-        { shopId: "s1", plaque: 101, area: 12.5, constantAmount: 0, metricAmount: 1_234_567, totalAmount: 15_400_000, year: 2026, proprietor: true, forRent: false, shopType: "STORE" },
-        { shopId: "o1", plaque: 501, area: 40, constantAmount: 0, metricAmount: 500_000, totalAmount: 20_000_000, year: 2026, proprietor: true, forRent: false, shopType: "OFFICE" },
+        { shopId: "s1", plaque: 101, area: 12.5, constantAmount: 0, metricAmount: 1_234_567, totalAmount: 15_400_000, year: 1405, proprietor: true, forRent: false, shopType: "STORE" },
+        { shopId: "o1", plaque: 501, area: 40, constantAmount: 0, metricAmount: 500_000, totalAmount: 20_000_000, year: 1405, proprietor: true, forRent: false, shopType: "OFFICE" },
       ],
     });
   });
