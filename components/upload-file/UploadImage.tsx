@@ -1,6 +1,7 @@
 "use client";
 
 import generateUploadUrl from "@/app/api/actions/bucket/GenerateUrl";
+import type { UploadFolder } from "@/utils/uploadFolders";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,13 +17,12 @@ import Image from "next/image";
 import React, { useState, ChangeEvent, Dispatch, SetStateAction } from "react";
 
 interface UploadImageProps {
-  fileName: string;
-  folderName: string;
+  folderName: UploadFolder;
   setUploadPage: Dispatch<SetStateAction<boolean>>;
   setImageUrl: Dispatch<SetStateAction<string>>;
 }
 
-function UploadImage({ fileName, setImageUrl, setUploadPage,folderName }: UploadImageProps) {
+function UploadImage({ setImageUrl, setUploadPage, folderName }: UploadImageProps) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
@@ -64,7 +64,7 @@ function UploadImage({ fileName, setImageUrl, setUploadPage,folderName }: Upload
 
       // Get pre-signed URLs from the server
       const { success, message, publicUrl, uploadUrl } =
-        await generateUploadUrl(fileName, file.type, folderName);
+        await generateUploadUrl(file.type, folderName);
 
       if (!success || !uploadUrl || !publicUrl) {
         throw new Error(message);

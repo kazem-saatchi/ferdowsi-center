@@ -116,7 +116,6 @@ export default function AddIncomePage() {
             </Button>
             {uploadPage && (
               <UploadImage
-                fileName={title}
                 setUploadPage={setUploadPage}
                 setImageUrl={setBillImageUrl}
                 folderName="income-image"

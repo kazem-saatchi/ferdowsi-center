@@ -174,7 +174,6 @@ export default function AddCostPage() {
             </Button>
             {uploadPage && (
               <UploadImage
-                fileName={title}
                 setUploadPage={setUploadPage}
                 setImageUrl={setBillImageUrl}
                 folderName="cost-image"

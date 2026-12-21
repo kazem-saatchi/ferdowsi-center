@@ -259,7 +259,6 @@ function AddPaymentForm() {
         )}
         {uploadPage && (
           <UploadImage
-            fileName={selectedShopId}
             setUploadPage={setUploadPage}
             setImageUrl={setReceiptImageUrl}
             folderName="payment-image"

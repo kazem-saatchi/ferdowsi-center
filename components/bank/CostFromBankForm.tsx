@@ -175,7 +175,6 @@ export default function CostFromBankForm({
             </Button>
             {uploadPage && (
               <UploadImage
-                fileName={title}
                 setUploadPage={setUploadPage}
                 setImageUrl={setBillImageUrl}
                 folderName="cost-image"

@@ -9,7 +9,6 @@ import { errorMSG } from "@/utils/messages";
 import { canWrite } from "@/utils/permissions";
 
 export default async function generateUploadUrl(
-  id: string,
   fileType: string,
   folderName: string
 ): Promise<GenerateUploadUrlResponse> {
@@ -24,5 +23,5 @@ export default async function generateUploadUrl(
     return { success: false, message: errorMSG.noPermission };
   }
 
-  return createUploadUrl(id, fileType, folderName);
+  return createUploadUrl(fileType, folderName);
 }

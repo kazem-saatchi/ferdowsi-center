@@ -3,7 +3,9 @@
 // which adds the session and role check.
 
 import { S3 } from "aws-sdk";
+import { randomUUID } from "crypto";
 import { errorMSG } from "@/utils/messages";
+import { isUploadFolder } from "@/utils/uploadFolders";
 
 const accessKeyId = process.env.LIARA_ACCESS_KEY!;
 const secretAccessKey = process.env.LIARA_SECRET_KEY!;
@@ -12,19 +14,12 @@ const endpoint = process.env.LIARA_ENDPOINT!;
 
 // Mirrors the accepted types the picker enforces in
 // components/upload-file/UploadImage.tsx — the client check is a convenience,
-// this one is the real gate.
-const ACCEPTED_FILE_TYPES = ["image/jpeg", "image/jpg", "image/png"];
-
-// A key segment is interpolated straight into the S3 Key, so anything that
-// could climb out of the intended folder is rejected rather than rewritten.
-function isSafeKeySegment(value: string): boolean {
-  return (
-    value.length > 0 &&
-    !value.includes("/") &&
-    !value.includes("\\") &&
-    !value.includes("..")
-  );
-}
+// this one is the real gate. Each maps to the extension the file is saved with.
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+};
 
 export interface GenerateUploadUrlResponse {
   success: boolean;
@@ -33,20 +28,25 @@ export interface GenerateUploadUrlResponse {
   message: string;
 }
 
+/**
+ * A signed link to put one picture into one of the upload folders.
+ *
+ * The server names the file: a random id and the type's extension. It used to
+ * be named after the form's title, so an empty title refused the upload and a
+ * "#" or "?" in it saved a link that pointed elsewhere.
+ */
 export async function createUploadUrl(
-  id: string,
   fileType: string,
   folderName: string
 ): Promise<GenerateUploadUrlResponse> {
-  if (!ACCEPTED_FILE_TYPES.includes(fileType)) {
+  const extension = Object.prototype.hasOwnProperty.call(EXTENSIONS, fileType)
+    ? EXTENSIONS[fileType]
+    : undefined;
+  if (!extension || !isUploadFolder(folderName)) {
     return { success: false, message: errorMSG.invalidInput };
   }
 
-  if (!isSafeKeySegment(id) || !isSafeKeySegment(folderName)) {
-    return { success: false, message: errorMSG.invalidInput };
-  }
-
-  const key = `${folderName}/${id}t${new Date().getTime()}`;
+  const key = `${folderName}/${randomUUID()}.${extension}`;
 
   try {
     const s3 = new S3({
