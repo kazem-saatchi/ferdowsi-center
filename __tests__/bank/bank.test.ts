@@ -163,8 +163,13 @@ describe("costs and income", () => {
     expect(mock.cost.create).toHaveBeenCalledWith({ data: cost });
   });
 
-  it("adds a cost from a bank row and claims the row", async () => {
-    const result = await addCostFromBank({ ...cost, bankTransactionId: "b1" });
+  const { amount: _typed, ...fromBank } = cost;
+  const withdrawal = (extra = {}) => ({ amount: BigInt(1_000_000), type: "PAYMENT", registered: false, ...extra });
+
+  it("adds a cost from a bank row at the row's own amount and claims the row", async () => {
+    mock.bankTransaction.findUnique.mockResolvedValue(withdrawal());
+    // A browser that still sends an amount does not get to choose it.
+    const result = await addCostFromBank({ ...fromBank, amount: 1, bankTransactionId: "b1" } as never);
 
     expect(result.data).toEqual({ costId: "c1", message: expect.any(String) });
     expect(mock.cost.create).toHaveBeenCalledWith({ data: { ...cost, bankTransactionId: "b1" } });
@@ -174,15 +179,21 @@ describe("costs and income", () => {
     });
   });
 
-  it("refuses a bank row that already has a cost", async () => {
-    mock.cost.findFirst.mockResolvedValue({ id: "c0" });
-    expect(await addCostFromBank({ ...cost, bankTransactionId: "b1" })).toEqual({ success: false, message: errorMSG.txAlreadyExist });
+  it.each([
+    ["an unknown row", null, errorMSG.bankTxNotFound],
+    ["a deposit", withdrawal({ type: "INCOME" }), errorMSG.costNeedsWithdrawal],
+    ["a row already registered", withdrawal({ registered: true }), errorMSG.txAlreadyExist],
+    ["an amount too large for a cost", withdrawal({ amount: BigInt(2_147_483_648) }), errorMSG.costAmountTooLarge],
+  ])("refuses %s", async (_label, bankRow, message) => {
+    mock.bankTransaction.findUnique.mockResolvedValue(bankRow);
+    expect(await addCostFromBank({ ...fromBank, bankTransactionId: "b1" })).toEqual({ success: false, message });
     expect(mock.cost.create).not.toHaveBeenCalled();
   });
 
   it("fails when another registration claimed the row first", async () => {
+    mock.bankTransaction.findUnique.mockResolvedValue(withdrawal());
     mock.bankTransaction.updateMany.mockResolvedValue({ count: 0 });
-    expect(await addCostFromBank({ ...cost, bankTransactionId: "b1" })).toEqual({ success: false, message: errorMSG.txAlreadyExist });
+    expect(await addCostFromBank({ ...fromBank, bankTransactionId: "b1" })).toEqual({ success: false, message: errorMSG.txAlreadyExist });
   });
 
   it("lists costs and income newest first", async () => {

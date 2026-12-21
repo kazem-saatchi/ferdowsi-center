@@ -14,6 +14,9 @@ import { claimBankTransaction } from "@/utils/bankRegistration";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { CostCategory } from "@prisma/client";
 
+/** Largest value Postgres INT4 (Cost.amount) can hold. */
+const MAX_COST_AMOUNT = 2_147_483_647;
+
 export interface AddCostResponse {
   costId: string;
   message: string;
@@ -42,22 +45,28 @@ export async function createCostFromBank(
 ): Promise<AddCostResponse> {
   const input = parseOrThrow(addCostFromBankSchema, data);
 
+  const bankRow = await db.bankTransaction.findUnique({
+    where: { id: input.bankTransactionId },
+    select: { amount: true, type: true, registered: true },
+  });
+
+  if (!bankRow) throw new Error(errorMSG.bankTxNotFound);
+  // Only money that left the account is a cost.
+  if (bankRow.type !== "PAYMENT") throw new Error(errorMSG.costNeedsWithdrawal);
   // Fast, friendly pre-check only. The authoritative check is the conditional
   // claim inside the transaction below — this read cannot be trusted, because
   // another request can register the row between here and the write.
-  const checkCost = await db.cost.findFirst({
-    where: { bankTransactionId: input.bankTransactionId },
-  });
-
-  if (checkCost) {
-    throw new Error(errorMSG.txAlreadyExist);
+  if (bankRow.registered) throw new Error(errorMSG.txAlreadyExist);
+  // Cost.amount is a 32-bit Int; the bank column is BigInt.
+  if (bankRow.amount > BigInt(MAX_COST_AMOUNT)) {
+    throw new Error(errorMSG.costAmountTooLarge);
   }
 
   const newCost = await db.$transaction(async (prisma) => {
     const newCost = await prisma.cost.create({
       data: {
         title: input.title,
-        amount: input.amount,
+        amount: Number(bankRow.amount),
         date: input.date,
         description: input.description,
         category: input.category as CostCategory,

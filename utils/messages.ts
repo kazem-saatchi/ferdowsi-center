@@ -40,6 +40,9 @@ export const errorMSG = {
   invalidAmount: "مقدار وارد شده نامعتبر است.",
   invalidBankId: "کد تراکنش نامعتبر است",
   txAlreadyExist:"تراکنش قبلا ثبت شده است",
+  bankTxNotFound: "تراکنش بانکی یافت نشد.",
+  costNeedsWithdrawal: "فقط برداشت‌های بانکی را می‌توان به‌عنوان هزینه ثبت کرد.",
+  costAmountTooLarge: "مبلغ این تراکنش بیشتر از حد مجاز برای ثبت هزینه است.",
 
   paymentNotFound: "پرداخت یافت نشد.",
 

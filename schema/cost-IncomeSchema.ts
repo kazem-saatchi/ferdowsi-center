@@ -28,7 +28,9 @@ export const addIncomeSchema = z.object({
 
 export type AddIncomeData = z.infer<typeof addIncomeSchema>;
 //--------------------------------------------------------------------------------------
-export const addCostFromBankSchema = addCostSchema.extend({
+// No amount: a cost booked from a bank row takes the row's own amount, read on
+// the server, so the browser cannot book a different figure.
+export const addCostFromBankSchema = addCostSchema.omit({ amount: true }).extend({
   bankTransactionId: z.string(),
 });
 

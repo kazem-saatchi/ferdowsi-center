@@ -71,7 +71,6 @@ export default function CostFromBankForm({
     try {
       const costData: AddCostFromBankData = {
         title,
-        amount,
         date: costDate,
         description,
         category: category,
