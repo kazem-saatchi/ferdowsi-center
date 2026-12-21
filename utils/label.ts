@@ -670,6 +670,8 @@ export const labels = {
   collectionRate: "درصد وصول",
   unregisteredPayments: "پرداختی‌های ثبت نشده",
   unregisteredPaymentsHint: "واریزی‌های بانکی که هنوز به حساب واحدی نشسته‌اند",
+  referenceFormPrefilled:
+    "مقادیری که مرجع فعلی با آن‌ها ساخته شده از قبل وارد شده‌اند.",
   bankBalanceTitle: "مانده حساب بانک",
   lastBankTransactionTitle: "آخرین تراکنش بانکی",
   noBankDataYet: "هنوز تراکنشی وارد نشده است",

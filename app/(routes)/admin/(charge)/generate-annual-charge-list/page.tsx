@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useCreateAnnualChargeReference } from "@/tanstack/mutation/chargeMutation"
+import { useReferenceInputs } from "@/tanstack/query/chargeQuery"
 import { Button } from "@/components/ui/button"
 import NumericInput from "@/components/NumericInput"
 import { Label } from "@/components/ui/label"
@@ -9,6 +10,7 @@ import {
   Page,
   PageHeader,
   PageTitle,
+  PageDescription,
   PageBody,
   PageFooter,
 } from "@/components/layout/Page"
@@ -25,7 +27,24 @@ export default function GenerateShopAnnualChargeReferencePage() {
 
   const createChargeReferenceMutation = useCreateAnnualChargeReference()
 
+  // Start from the values the current annual references were built from.
+  // Never over what was typed.
+  const { data: current } = useReferenceInputs()
+  const touched = useRef(false)
+  useEffect(() => {
+    if (!current || touched.current) return
+    const text = (value: number | null) => (value === null ? "" : String(value))
+    setFormData({
+      storeMetric: text(current.annual.storeMetric),
+      officeMetric: text(current.annual.officeMetric),
+    })
+  }, [current])
+  const prefilled =
+    !!current &&
+    (current.annual.storeMetric !== null || current.annual.officeMetric !== null)
+
   const setField = (name: keyof typeof formData, value: string) => {
+    touched.current = true
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
@@ -44,15 +63,9 @@ export default function GenerateShopAnnualChargeReferencePage() {
         officeMetric: Number(formData.officeMetric),
       })
 
-      const result = await createChargeReferenceMutation.mutateAsync(validatedData)
-
       // The mutation hook toasts the server's own success or error message.
-      if (result.success) {
-        setFormData({
-          storeMetric: "",
-          officeMetric: "",
-        })
-      }
+      // The form keeps its values: they are now the current references'.
+      await createChargeReferenceMutation.mutateAsync(validatedData)
     } catch (error) {
       console.error("Error generating shop charge reference:", error)
       if (error instanceof Error) {
@@ -68,6 +81,9 @@ export default function GenerateShopAnnualChargeReferencePage() {
       <div>
         <PageHeader>
           <PageTitle>{labels.generateShopsAnnualChargeReference}</PageTitle>
+          {prefilled && (
+            <PageDescription>{labels.referenceFormPrefilled}</PageDescription>
+          )}
         </PageHeader>
         <form onSubmit={handleSubmit}>
           <PageBody className="space-y-4">

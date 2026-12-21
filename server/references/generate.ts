@@ -14,6 +14,7 @@ import { successMSG } from "@/utils/messages";
 import { RENT_ONLY_SHOP_TYPES } from "@/utils/shopType";
 import { Prisma, Shop } from "@prisma/client";
 import { ZodType } from "zod";
+import { annualTotal, monthlyTotal } from "./amounts";
 
 export interface GenerateReferencesResponse {
   message: string;
@@ -99,11 +100,7 @@ export async function generateMonthlyAndRentReferences(
     return referenceRow(shop, year, {
       constantAmount,
       metricAmount,
-      totalAmount:
-        Math.round(
-          ((shop.area * metricAmount + constantAmount) * (1 + savingPercent / 100)) /
-            100000
-        ) * 100000,
+      totalAmount: monthlyTotal(shop.area, metricAmount, constantAmount, savingPercent),
     });
   });
 
@@ -171,7 +168,7 @@ export async function generateAnnualReferences(
       {
         constantAmount: 0,
         metricAmount,
-        totalAmount: Math.floor((shop.area * metricAmount) / 100000) * 100000,
+        totalAmount: annualTotal(shop.area, metricAmount),
       },
       { proprietor: true, forRent: false }
     );

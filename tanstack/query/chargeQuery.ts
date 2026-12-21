@@ -5,6 +5,7 @@ import { LedgerListOptions } from "@/utils/ledgerListQuery";
 import findChargesByPerson from "@/app/api/actions/charge/getChargesByPerson";
 import findChargesByShop from "@/app/api/actions/charge/getChargesByShop";
 import findAllChargesReference from "@/app/api/actions/reference/getAllChargesReference";
+import getReferenceInputs from "@/app/api/actions/reference/getReferenceInputs";
 
 //------------------CHARGE--------------------
 /** One page of the all-charges list. The key starts with "all-charges", so
@@ -41,5 +42,20 @@ export function useFindAllChargesReference() {
   return useQuery({
     queryKey: ["all-charges-reference"],
     queryFn: async () => await findAllChargesReference(),
+  });
+}
+
+/** The values the current references were built from. Under the
+ *  "all-charges-reference" key, so a rebuild refreshes it too. */
+export function useReferenceInputs() {
+  return useQuery({
+    queryKey: ["all-charges-reference", "inputs"],
+    queryFn: async () => {
+      const response = await getReferenceInputs();
+      if (!response.success || !response.data) {
+        throw new Error(response.message);
+      }
+      return response.data;
+    },
   });
 }

@@ -167,3 +167,52 @@ describe("building the annual references", () => {
     });
   });
 });
+
+describe("the values the current references were built from", () => {
+  const { inferReferenceInputs } = jest.requireActual("@/server/references/queries");
+  const { monthlyTotal, annualTotal } = jest.requireActual("@/server/references/amounts");
+  const monthly = (shopType: string, area: number, constantAmount: number, metricAmount: number, saving: number) => ({
+    shopType, proprietor: false, forRent: false, area, constantAmount, metricAmount,
+    totalAmount: monthlyTotal(area, metricAmount, constantAmount, saving),
+  });
+  const annual = (shopType: string, area: number, metricAmount: number) => ({
+    shopType, proprietor: true, forRent: false, area, constantAmount: 0, metricAmount, totalAmount: annualTotal(area, metricAmount),
+  });
+  // Areas varied enough that only one saving percent reproduces every total.
+  const areas = [3.2, 7.75, 12.5, 18.1, 26.4, 33.3, 41.9, 55.05, 64.2, 97.6];
+
+  it("reads the amounts back and finds the one saving percent that fits", () => {
+    const refs = [
+      ...areas.map((a) => monthly("STORE", a, 14_150_000, 230_000, 12.5)),
+      ...areas.map((a) => monthly("OFFICE", a, 16_150_000, 35_000, 12.5)),
+      ...areas.map((a) => annual("STORE", a, 1_200_000)),
+    ];
+
+    expect(inferReferenceInputs(refs)).toEqual({
+      monthly: { storeConst: 14_150_000, storeMetric: 230_000, officeConst: 16_150_000, officeMetric: 35_000, savingPercent: 12.5 },
+      annual: { storeMetric: 1_200_000, officeMetric: null },
+    });
+  });
+
+  it("leaves blank what the references disagree on or cannot tell", () => {
+    const refs = [monthly("STORE", 10, 1_000_000, 100_000, 0), monthly("STORE", 20, 2_000_000, 100_000, 0)];
+    const { monthly: m } = inferReferenceInputs(refs);
+    expect(m).toMatchObject({ storeConst: null, storeMetric: 100_000, officeConst: null, savingPercent: null });
+  });
+
+  it("is all blank with no references", () => {
+    expect(inferReferenceInputs([])).toEqual({
+      monthly: { storeConst: null, storeMetric: null, officeConst: null, officeMetric: null, savingPercent: null },
+      annual: { storeMetric: null, officeMetric: null },
+    });
+  });
+
+  it("are served to the forms", async () => {
+    const getReferenceInputs = jest.requireActual("@/app/api/actions/reference/getReferenceInputs").default;
+    mock.shopChargeReference.findMany.mockResolvedValue([]);
+    expect((await getReferenceInputs()).data).toEqual(inferReferenceInputs([]));
+    expect(mock.shopChargeReference.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { shopType: { in: ["STORE", "OFFICE"] }, forRent: false },
+    }));
+  });
+});
