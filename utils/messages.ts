@@ -46,6 +46,8 @@ export const errorMSG = {
   costAmountTooLarge: "مبلغ این تراکنش بیشتر از حد مجاز برای ثبت هزینه است.",
 
   paymentNotFound: "پرداخت یافت نشد.",
+  operationNotFound: "عملیات یافت نشد.",
+  operationAlreadyUndone: "این عملیات قبلاً حذف شده است.",
 
   noRelatedShopFound: "هیچ فروشگاهی برای کاربر یافت نشد.",
   somethingWentWrong: "خطایی پیش آمده است",

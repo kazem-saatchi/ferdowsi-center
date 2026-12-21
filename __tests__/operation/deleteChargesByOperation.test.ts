@@ -10,7 +10,7 @@ jest.mock("@/utils/handleServerAction", () => ({
 const tx = {
   charge: { findMany: jest.fn(), deleteMany: jest.fn() },
   bankTransaction: { updateMany: jest.fn() },
-  operation: { update: jest.fn() },
+  operation: { updateMany: jest.fn(), findUnique: jest.fn() },
 };
 
 beforeEach(() => {
@@ -18,6 +18,7 @@ beforeEach(() => {
   (db.$transaction as jest.Mock).mockImplementation(
     async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)
   );
+  tx.operation.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("deleteChargesByOperation", () => {
@@ -36,8 +37,8 @@ describe("deleteChargesByOperation", () => {
       where: { id: "bank-1", referenceId: "charge-1" },
       data: { registered: false, referenceId: null, referenceType: null, category: null },
     });
-    expect(tx.operation.update).toHaveBeenCalledWith({
-      where: { id: "op-1" },
+    expect(tx.operation.updateMany).toHaveBeenCalledWith({
+      where: { id: "op-1", deleted: false },
       data: { deleted: true },
     });
   });

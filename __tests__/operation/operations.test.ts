@@ -22,7 +22,7 @@ jest.mock("@/utils/handleServerAction", () => ({
 const tx = {
   charge: { findMany: jest.fn(), deleteMany: jest.fn() },
   bankTransaction: { updateMany: jest.fn() },
-  operation: { update: jest.fn() },
+  operation: { updateMany: jest.fn(), findUnique: jest.fn() },
 };
 
 beforeEach(() => {
@@ -31,6 +31,7 @@ beforeEach(() => {
     async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)
   );
   tx.charge.findMany.mockResolvedValue([]);
+  tx.operation.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("getAllOperations", () => {
@@ -65,15 +66,34 @@ describe("deleteChargesByOperation", () => {
       [{ where: { id: "b1", referenceId: "c1" }, data: { registered: false, referenceId: null, referenceType: null, category: null } }],
       [{ where: { id: "b2", referenceId: "c2" }, data: { registered: false, referenceId: null, referenceType: null, category: null } }],
     ]);
-    expect(tx.operation.update).toHaveBeenCalledWith({ where: { id: "op-1" }, data: { deleted: true } });
+    expect(tx.operation.updateMany).toHaveBeenCalledWith({
+      where: { id: "op-1", deleted: false },
+      data: { deleted: true },
+    });
   });
 
   it("reports a failure inside the transaction instead of success", async () => {
-    tx.operation.update.mockRejectedValueOnce(new Error("Record to update not found."));
+    tx.charge.deleteMany.mockRejectedValueOnce(new Error("connection lost"));
 
-    expect(await deleteChargesByOperation("missing")).toEqual({
+    expect(await deleteChargesByOperation("op-1")).toEqual({ success: false, message: "connection lost" });
+  });
+
+  it("refuses an operation already undone, deleting nothing", async () => {
+    tx.operation.updateMany.mockResolvedValue({ count: 0 });
+    tx.operation.findUnique.mockResolvedValue({ id: "op-1" });
+
+    expect(await deleteChargesByOperation("op-1")).toEqual({
       success: false,
-      message: "Record to update not found.",
+      message: "این عملیات قبلاً حذف شده است.",
     });
+    expect(tx.charge.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses an operation that does not exist, in Persian", async () => {
+    tx.operation.updateMany.mockResolvedValue({ count: 0 });
+    tx.operation.findUnique.mockResolvedValue(null);
+
+    expect(await deleteChargesByOperation("gone")).toEqual({ success: false, message: "عملیات یافت نشد." });
+    expect(tx.charge.deleteMany).not.toHaveBeenCalled();
   });
 });

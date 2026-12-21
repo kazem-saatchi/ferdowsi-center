@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { errorMSG } from "@/utils/messages";
 import { releaseBankTransaction } from "@/server/bank/release";
 
 export interface DeleteOperationResponse {
@@ -16,6 +17,23 @@ export async function undoOperation(
   // the charge deletes even when marking the operation failed, and still
   // report success. A throw here rolls both back and reaches the caller.
   await db.$transaction(async (database) => {
+    // Mark it first, and only while it is live: a second undo (another tab,
+    // a double click) waits on this row, then finds it already marked and is
+    // refused, instead of reporting success for an undo it did not make.
+    const marked = await database.operation.updateMany({
+      where: { id: operationId, deleted: false },
+      data: { deleted: true },
+    });
+    if (marked.count === 0) {
+      const exists = await database.operation.findUnique({
+        where: { id: operationId },
+        select: { id: true },
+      });
+      throw new Error(
+        exists ? errorMSG.operationAlreadyUndone : errorMSG.operationNotFound
+      );
+    }
+
     // A bounced transfer is registered as a charge in its own operation, and
     // deleting that operation is the only way to undo it. Release the bank
     // rows those charges consumed, the same way deleting a payment does:
@@ -35,11 +53,6 @@ export async function undoOperation(
         charge.id
       );
     }
-
-    await database.operation.update({
-      where: { id: operationId },
-      data: { deleted: true },
-    });
   });
 
   return { success: true, message: "شارژهای ثبت شده با موفقیت حذف شدند" };

@@ -59,6 +59,8 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
         router.refresh();
       } else {
         toast.error(res.message || labels.undoOperationFailed);
+        // It may have been undone elsewhere: show the page as it is now.
+        router.refresh();
       }
     } catch {
       toast.error(labels.undoOperationFailed);
