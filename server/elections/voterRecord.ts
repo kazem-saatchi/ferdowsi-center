@@ -8,14 +8,17 @@
 // the clear, or anything of the log's meta beyond named fields. Every view is
 // logged (VOTER_VIEWED) with who viewed it, before the record is returned.
 //
-// Also here: the admin's referral to the inspectors, and the inspector's list
-// of voters.
+// Also here: the admin's referral to the inspectors, and the inspector's own
+// evidence actions (fetching their sealed copies to open in the browser, and
+// the review they record afterwards).
 
 import { db } from "@/lib/db";
 import { ElectionInspector, ElectionStatus, Prisma, VoteChannel, VoteWeighting } from "@prisma/client";
 import {
   ReferVoterData,
   referVoterSchema,
+  ReviewEvidenceData,
+  reviewEvidenceSchema,
   VoterRecordData,
   voterRecordSchema,
 } from "@/schema/electionSchema";
@@ -573,6 +576,98 @@ export async function referVoter(
     });
   });
   return { message: successMSG.voterReferred };
+}
+
+//------------------------------------------------------------------------------
+// Identity evidence (inspector)
+
+export interface SealedEvidenceCopy {
+  /** The inspector's own sealed box; opens only with their key file. */
+  sealed: string;
+  /** The evidence now on the voter row, or an earlier one from the log. */
+  current: boolean;
+  /** When it was replaced or moved, if the log says. The box holds its own
+   *  time (declaredAt or seenAt). */
+  at: Date | null;
+}
+
+/** The inspector's own sealed copies of this voter's evidence: the one on the
+ *  row, and every earlier one the log kept (an identity step sent again, an
+ *  office vote over online evidence, a revote, a restore). Logged as
+ *  EVIDENCE_OPENED before returning. Only sealed boxes leave the server; the
+ *  browser opens them with the key file, and the values never come back. */
+export async function openEvidence(
+  data: VoterRecordData,
+  inspector: Pick<ElectionInspector, "id" | "electionId">,
+  actor: Actor
+): Promise<{ copies: SealedEvidenceCopy[] }> {
+  const input = parseOrThrow(voterRecordSchema, data);
+  if (inspector.electionId !== input.electionId) throw new Error(errorMSG.notElectionInspector);
+  const voter = await findVoter(input.electionId, input.voterId);
+
+  const rows = await db.electionAccessLog.findMany({
+    where: {
+      electionId: voter.electionId,
+      voterId: voter.id,
+      event: { in: ["IDENTITY_SUBMITTED", "BALLOT_CAST", "VOTE_ANNULLED", "VOTE_RESTORED"] },
+    },
+    select: { event: true, at: true, meta: true },
+    orderBy: { at: "asc" },
+  });
+
+  const copies: SealedEvidenceCopy[] = [];
+  const seen = new Set<string>();
+  const add = (box: unknown, current: boolean, at: Date | null) => {
+    const sealed = metaOf(box as Prisma.JsonValue)[inspector.id];
+    if (typeof sealed !== "string" || seen.has(sealed)) return;
+    seen.add(sealed);
+    copies.push({ sealed, current, at });
+  };
+  add(voter.evidence, true, voter.evidenceAt);
+  for (const row of rows) {
+    const meta = metaOf(row.meta);
+    if (row.event === "VOTE_ANNULLED") {
+      const moved = metaOf(meta.moved as Prisma.JsonValue);
+      add(moved.evidence, false, row.at);
+    } else {
+      add(meta.sealedPrevious, false, row.at);
+    }
+  }
+  if (copies.length === 0) throw new Error(errorMSG.evidenceNone);
+
+  await logAdminEvent(db, {
+    electionId: voter.electionId,
+    voterId: voter.id,
+    event: "EVIDENCE_OPENED",
+    actor,
+    meta: { inspectorId: inspector.id, personName: voter.personName, copies: copies.length },
+  });
+  return { copies };
+}
+
+/** The inspector's conclusion after comparing the evidence with the owner's
+ *  ID card: the result and a note, never the values. */
+export async function reviewEvidence(
+  data: ReviewEvidenceData,
+  inspector: Pick<ElectionInspector, "id" | "electionId">,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(reviewEvidenceSchema, data);
+  if (inspector.electionId !== input.electionId) throw new Error(errorMSG.notElectionInspector);
+  const voter = await findVoter(input.electionId, input.voterId);
+  await logAdminEvent(db, {
+    electionId: voter.electionId,
+    voterId: voter.id,
+    event: "EVIDENCE_REVIEWED",
+    actor,
+    meta: {
+      inspectorId: inspector.id,
+      personName: voter.personName,
+      result: input.result,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  });
+  return { message: successMSG.evidenceReviewed };
 }
 
 //------------------------------------------------------------------------------

@@ -28,6 +28,8 @@ import closeElection from "@/app/api/actions/election/closeElection";
 import viewSuspiciousReport from "@/app/api/actions/election/viewSuspiciousReport";
 import viewInspectorReport from "@/app/api/actions/election/viewInspectorReport";
 import referVoter from "@/app/api/actions/election/referVoter";
+import openEvidence from "@/app/api/actions/election/openEvidence";
+import reviewEvidence from "@/app/api/actions/election/reviewEvidence";
 
 //------------------ELECTION--------------------
 
@@ -118,3 +120,35 @@ export function useViewSuspiciousReport(side: "admin" | "inspector" = "admin") {
 // The voter record (ELEC-14)
 
 export const useReferVoter = () => useElectionWrite(referVoter);
+/** Refreshes the log only: reloading the record would log another view. */
+export function useReviewEvidence() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof reviewEvidence>[0]) => await reviewEvidence(input),
+    onSuccess: (response, input) => {
+      if (response.success) {
+        queryClient.invalidateQueries({ queryKey: electionKeys.log(input.electionId) });
+        toast.success(response.data?.message ?? response.message);
+      } else {
+        toast.error(response.message);
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+/** The inspector's own sealed copies of a voter's evidence. Logged on the
+ *  server (EVIDENCE_OPENED); nothing else needs refreshing, and reloading the
+ *  record here would log another view. */
+export function useOpenEvidence() {
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof openEvidence>[0]) => await openEvidence(input),
+    onSuccess: (response) => {
+      if (!response.success) toast.error(response.message);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}

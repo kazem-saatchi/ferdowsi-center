@@ -1,11 +1,20 @@
 import { db } from "@/lib/db";
 import {
   listInspectorVoters,
+  openEvidence,
   referVoter,
   relatedVoters,
+  reviewEvidence,
   viewVoterRecord,
 } from "@/server/elections/voterRecord";
-import { onFileIdKind } from "@/lib/election/evidence";
+import { sealForInspectors } from "@/server/elections/seal";
+import { generateInspectorKeyPair, InspectorKeyPair } from "@/lib/election/sealOpen";
+import {
+  mentionsEvidence,
+  openEvidenceCopies,
+  sameOnlineValues,
+} from "@/lib/election/inspectorOpen";
+import { onFileIdKind, OnlineEvidence, sameNationalId } from "@/lib/election/evidence";
 import { errorMSG, successMSG } from "@/utils/messages";
 import type { DbMock } from "./dbMock";
 
@@ -28,6 +37,16 @@ const election = {
   opensAt: new Date(now.getTime() - 24 * hour),
   closesAt: new Date(now.getTime() + 24 * hour),
 };
+
+let keyA: InspectorKeyPair;
+let keyB: InspectorKeyPair;
+
+const online = (nationalId: string, at: Date): OnlineEvidence => ({
+  kind: "ONLINE",
+  nationalId,
+  birthDate: "1360/01/01",
+  declaredAt: at.toISOString(),
+});
 
 function voter(over: Record<string, unknown> = {}) {
   return {
@@ -108,6 +127,11 @@ const ROWS = [
   log({ at: min(4), event: "BALLOT_CAST", ip: "185.112.33.9", userAgent: "UA-1", meta: { channel: "ONLINE" } }),
   log({ at: min(5), event: "VOTER_VIEWED", actorId: "p-admin", meta: { actorName: "کیوان مرادی" } }),
 ];
+
+beforeAll(async () => {
+  keyA = await generateInspectorKeyPair();
+  keyB = await generateInspectorKeyPair();
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -285,6 +309,97 @@ describe("referral to the inspectors", () => {
   });
 });
 
+describe("identity evidence for an inspector", () => {
+  it("returns only the inspector's own sealed copies, current and earlier, and logs EVIDENCE_OPENED", async () => {
+    mockDb.electionAccessLog.findMany.mockResolvedValue([
+      { event: "IDENTITY_SUBMITTED", at: min(3), meta: { sealedPrevious: { ia: "v1.OLD-A", ib: "v1.OLD-B" } } },
+      { event: "IDENTITY_SUBMITTED", at: min(2), meta: { resubmitted: false } },
+      {
+        event: "VOTE_ANNULLED",
+        at: min(30),
+        meta: { moved: { evidence: { ia: "v1.MOVED-A", ib: "v1.MOVED-B" } } },
+      },
+      // The same box twice (moved, then kept again): listed once.
+      { event: "VOTE_RESTORED", at: min(40), meta: { sealedPrevious: { ia: "v1.MOVED-A" } } },
+    ]);
+    const { copies } = await openEvidence({ electionId: "e1", voterId: "v1" }, inspector, inspectorPerson);
+    expect(copies).toEqual([
+      { sealed: "v1.SEALED-EVIDENCE-A", current: true, at: min(3) },
+      { sealed: "v1.OLD-A", current: false, at: min(3) },
+      { sealed: "v1.MOVED-A", current: false, at: min(30) },
+    ]);
+    const [row] = logged("EVIDENCE_OPENED");
+    expect(row).toMatchObject({ voterId: "v1", actorId: "p-insp", meta: { inspectorId: "ia", copies: 3 } });
+    expect(JSON.stringify(row)).not.toMatch(/SEALED|OLD-A|MOVED-A/);
+  });
+
+  it("refuses when there is nothing to open, without logging", async () => {
+    mockDb.electionVoter.findUnique.mockResolvedValue(voter({ evidence: null, evidenceAt: null }));
+    mockDb.electionAccessLog.findMany.mockResolvedValue([]);
+    await expect(
+      openEvidence({ electionId: "e1", voterId: "v1" }, inspector, inspectorPerson)
+    ).rejects.toThrow(errorMSG.evidenceNone);
+    expect(logged("EVIDENCE_OPENED")).toEqual([]);
+  });
+
+  it("opens in the browser what the server sealed, and only with the right key", async () => {
+    const first = online("09368120045", min(2));
+    const second = online("0072483318", min(3));
+    const sealed = (payload: object) =>
+      sealForInspectors(
+        [
+          { id: "ia", publicKey: keyA.publicKeyJwk },
+          { id: "ib", publicKey: keyB.publicKeyJwk },
+        ],
+        payload
+      );
+    const current = sealed(second);
+    const earlier = sealed(first);
+    const copies = [
+      { sealed: current.ia, current: true, at: min(3) },
+      { sealed: earlier.ia, current: false, at: min(3) },
+      { sealed: earlier.ib, current: false, at: min(3) }, // someone else's copy
+    ];
+    const { opened, failed } = await openEvidenceCopies(keyA.privateKeyJwk, copies);
+    expect(failed).toBe(1);
+    expect(opened.map((o) => o.evidence)).toEqual([second, first]);
+    expect(sameOnlineValues(opened[0].evidence, opened[1].evidence)).toBe(false);
+  });
+
+  it("logs the review with the result and note only", async () => {
+    await expect(
+      reviewEvidence(
+        { electionId: "e1", voterId: "v1", result: "MISMATCH", note: "مالک گفت خودش نبوده" },
+        inspector,
+        inspectorPerson
+      )
+    ).resolves.toEqual({ message: successMSG.evidenceReviewed });
+    expect(logged("EVIDENCE_REVIEWED")[0]).toEqual({
+      electionId: "e1",
+      voterId: "v1",
+      event: "EVIDENCE_REVIEWED",
+      actorId: "p-insp",
+      meta: {
+        actorName: "مهناز کریمی",
+        inspectorId: "ia",
+        personName: "فرهاد زمانی",
+        result: "MISMATCH",
+        note: "مالک گفت خودش نبوده",
+      },
+    });
+    await expect(
+      reviewEvidence({ electionId: "e1", voterId: "v1", result: "MAYBE" as never }, inspector, inspectorPerson)
+    ).rejects.toThrow(errorMSG.evidenceResultRequired);
+  });
+
+  it("tells a note or reason that repeats an opened value, in any digits", () => {
+    const opened = [{ evidence: online("0072483318", min(3)), current: true, at: null }];
+    expect(mentionsEvidence("کد ملی ۰۰۷۲۴۸۳۳۱۸ بود", opened)).toBe(true);
+    expect(mentionsEvidence("متولد 1360/01/01", opened)).toBe(true);
+    expect(mentionsEvidence("با کارت ملی مالک جور نیست", opened)).toBe(false);
+  });
+});
+
 describe("the national ID on file", () => {
   it.each([
     ["0072483318", "NATIONAL_ID"],
@@ -297,6 +412,11 @@ describe("the national ID on file", () => {
     expect(onFileIdKind(value)).toBe(kind);
   });
 
+  it("compares national IDs by their digits", () => {
+    expect(sameNationalId("۰۰۷۲۴۸۳۳۱۸", "0072483318")).toBe(true);
+    expect(sameNationalId("0072483318", "0072483319")).toBe(false);
+    expect(sameNationalId("", "")).toBe(false);
+  });
 });
 
 describe("the inspector's voter list", () => {

@@ -186,6 +186,14 @@ export function describeLogMeta(event: string, raw: unknown): string {
         meta.revoteAllowed === true ? "رأی مجدد مجاز" : meta.revoteAllowed === false ? "بدون رأی مجدد" : null
       );
       break;
+    case "EVIDENCE_OPENED": {
+      const copies = num(meta.copies);
+      parts.push(
+        "با کلید خود بازرس، در مرورگر او",
+        copies !== null && copies > 1 ? `${toPersianDigits(copies)} ثبت` : null
+      );
+      break;
+    }
   }
   return parts.filter((part): part is string => !!part).join(" · ");
 }

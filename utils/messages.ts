@@ -186,6 +186,8 @@ export const errorMSG = {
   referNoteRequired: "یادداشتی برای بازرس بنویسید (دست‌کم ۳ نویسه).",
   referOnlyAfterOpen:
     "ارجاع به بازرس فقط از شروع رأی‌گیری تا پیش از انتشار نتایج ممکن است.",
+  evidenceResultRequired: "نتیجه‌ی بررسی را انتخاب کنید.",
+  evidenceNone: "این رأی‌دهنده شواهد هویتی ثبت نکرده است.",
 };
 
 export const successMSG = {
@@ -246,6 +248,7 @@ export const successMSG = {
   linkReissued: "لینک جدید ساخته شد. لینک قبلی دیگر کار نمی‌کند.",
   linksExported: "فایل ساخته شد. این خروجی با نام شما در گزارش ثبت شد.",
   voterReferred: "به بازرسان ارجاع شد. این ارجاع با نام شما در گزارش ثبت شد.",
+  evidenceReviewed: "نتیجه‌ی بررسی ثبت شد (بدون مقادیر).",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

@@ -400,3 +400,18 @@ export const referVoterSchema = z.object({
   note: text(VOTER_REFER_NOTE_MAX).min(3, errorMSG.referNoteRequired),
 });
 export type ReferVoterData = z.input<typeof referVoterSchema>;
+
+export const EVIDENCE_RESULTS = ["MATCH", "MISMATCH", "UNAVAILABLE"] as const;
+export type EvidenceResult = (typeof EVIDENCE_RESULTS)[number];
+
+/** What the inspector concluded. Only the result and their note: the values
+ *  they compared stay in their browser. */
+export const reviewEvidenceSchema = z.object({
+  electionId: id,
+  voterId: id,
+  result: z.enum(EVIDENCE_RESULTS, {
+    errorMap: () => ({ message: errorMSG.evidenceResultRequired }),
+  }),
+  note: text(500).optional().default(""),
+});
+export type ReviewEvidenceData = z.input<typeof reviewEvidenceSchema>;
