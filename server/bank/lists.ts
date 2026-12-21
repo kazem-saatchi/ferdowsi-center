@@ -36,20 +36,33 @@ export interface GetTransactionsOptions extends BankTransactionFilters {
  *  single request. */
 const MAX_LIMIT = 100;
 
+/** Checks page and page size the same way for every list: whole numbers from
+ *  1, with the size capped at MAX_LIMIT. Page 0 used to reach Prisma as a
+ *  negative skip, and size 0 divided the page count by zero. */
+function readPaging(page: number, limit: number) {
+  if (!Number.isInteger(page) || page < 1) {
+    throw new Error("شماره صفحه نامعتبر است.");
+  }
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new Error("تعداد ردیف در صفحه نامعتبر است.");
+  }
+  const take = Math.min(limit, MAX_LIMIT);
+  return { take, skip: (page - 1) * take };
+}
+
 /** The whole statement, filtered. */
 export async function listBankTransactions(
   options: GetTransactionsOptions
 ): Promise<BankTransactionPage> {
   const {
     page = 1,
-    limit: requestedLimit = 10,
+    limit = 10,
     sortBy = "date",
     sortOrder = "desc",
     ...filters
   } = options;
 
-  const limit = Math.min(requestedLimit, MAX_LIMIT);
-  const skip = (page - 1) * limit;
+  const { take, skip } = readPaging(page, limit);
 
   // One clause for both queries — the rows and the count that pages them can
   // never disagree about what "matching" means.
@@ -59,7 +72,7 @@ export async function listBankTransactions(
     const [transactions, totalCount] = await db.$transaction([
       db.bankTransaction.findMany({
         skip,
-        take: limit,
+        take,
         orderBy: { [sortBy]: sortOrder },
         where,
       }),
@@ -69,7 +82,7 @@ export async function listBankTransactions(
     return {
       data: transactions.map(serializeBankTransaction),
       totalCount,
-      totalPages: Math.ceil(totalCount / limit),
+      totalPages: Math.ceil(totalCount / take),
       currentPage: page,
     };
   } catch (error) {
@@ -133,15 +146,13 @@ export async function listUnregistered(
   const { page = 1, limit = 100, sortBy = "date", sortOrder = "desc" } = options;
   const { where, failure } = UNREGISTERED_LISTS[list];
 
-  if (isNaN(page) || page < 1) throw new Error("شماره صفحه نامعتبر است.");
-
-  const skip = (page - 1) * limit;
+  const { take, skip } = readPaging(page, limit);
 
   try {
     const [transactions, totalCount] = await db.$transaction([
       db.bankTransaction.findMany({
         skip,
-        take: limit,
+        take,
         orderBy: { [sortBy]: sortOrder },
         where,
       }),
@@ -151,7 +162,7 @@ export async function listUnregistered(
     return {
       data: transactions.map(serializeBankTransaction),
       totalCount,
-      totalPages: Math.ceil(totalCount / limit),
+      totalPages: Math.ceil(totalCount / take),
       currentPage: page,
     };
   } catch (error) {

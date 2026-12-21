@@ -70,6 +70,17 @@ describe("getBankTransactions", () => {
     expect(mock.bankTransaction.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 10, orderBy: { date: "desc" } });
   });
 
+  it.each([
+    [{ page: 0 }, "شماره صفحه نامعتبر است."],
+    [{ page: -1 }, "شماره صفحه نامعتبر است."],
+    [{ page: 1.5 }, "شماره صفحه نامعتبر است."],
+    [{ limit: 0 }, "تعداد ردیف در صفحه نامعتبر است."],
+    [{ limit: NaN }, "تعداد ردیف در صفحه نامعتبر است."],
+  ])("refuses paging %p", async (paging, message) => {
+    expect(await getBankTransactions(paging)).toEqual({ success: false, message });
+    expect(mock.bankTransaction.findMany).not.toHaveBeenCalled();
+  });
+
   it("turns a database error into a message", async () => {
     mock.bankTransaction.count.mockRejectedValue(new Error("boom"));
     expect(await getBankTransactions()).toEqual({ success: false, message: "دریافت تراکنش‌های بانکی انجام نشد." });
@@ -100,8 +111,20 @@ describe("the unregistered lists", () => {
     expect(mock.bankTransaction.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 100 });
   });
 
-  it.each([0, NaN])("refuses page %p", async (page) => {
-    expect(await getBankIncomeTransfer({ page })).toEqual({ success: false, message: "شماره صفحه نامعتبر است." });
+  it("caps a page at 100 rows", async () => {
+    const result = await getBankFailedCardTransfer({ page: 2, limit: 5000 });
+    expect(mock.bankTransaction.findMany.mock.calls[0][0]).toMatchObject({ skip: 100, take: 100 });
+    expect(result.data).toMatchObject({ totalPages: 3 });
+  });
+
+  it.each([
+    [{ page: 0 }, "شماره صفحه نامعتبر است."],
+    [{ page: NaN }, "شماره صفحه نامعتبر است."],
+    [{ limit: 0 }, "تعداد ردیف در صفحه نامعتبر است."],
+    [{ limit: -10 }, "تعداد ردیف در صفحه نامعتبر است."],
+  ])("refuses paging %p", async (paging, message) => {
+    expect(await getBankIncomeTransfer(paging)).toEqual({ success: false, message });
+    expect(mock.bankTransaction.findMany).not.toHaveBeenCalled();
   });
 
   it.each([
