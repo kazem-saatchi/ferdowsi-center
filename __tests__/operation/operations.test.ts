@@ -3,7 +3,7 @@ import getAllOperations from "@/app/api/actions/operation/getAllOperations";
 import { db } from "@/lib/db";
 
 jest.mock("@/lib/db", () => ({
-  db: { $transaction: jest.fn(), operation: { findMany: jest.fn() } },
+  db: { $transaction: jest.fn(), operation: { findMany: jest.fn() }, charge: { groupBy: jest.fn() } },
 }));
 
 // Runs the action and wraps its result or error, as the real wrapper does.
@@ -35,12 +35,33 @@ beforeEach(() => {
 });
 
 describe("getAllOperations", () => {
-  it("lists every operation, newest first, deleted ones included", async () => {
-    const ops = [{ id: "b", deleted: true }, { id: "a", deleted: false }];
-    (db.operation.findMany as jest.Mock).mockResolvedValue(ops);
+  it("lists every operation, newest first, deleted ones included, with what each holds", async () => {
+    (db.operation.findMany as jest.Mock).mockResolvedValue([
+      { id: "c", deleted: false },
+      { id: "b", deleted: true },
+      { id: "a", deleted: false },
+    ]);
+    (db.charge.groupBy as jest.Mock).mockResolvedValue([
+      { operationId: "a", _count: { _all: 25 }, _sum: { amount: 310_000_000 } },
+      { operationId: "c", _count: { _all: 1 }, _sum: { amount: 20_000_000 } },
+    ]);
 
-    expect(await getAllOperations()).toEqual({ success: true, data: { success: true, operations: ops } });
+    expect(await getAllOperations()).toEqual({
+      success: true,
+      data: {
+        success: true,
+        operations: [
+          { id: "c", deleted: false, chargeCount: 1, chargeTotal: 20_000_000 },
+          // Undone, or emptied by a recalculation: nothing left to remove.
+          { id: "b", deleted: true, chargeCount: 0, chargeTotal: 0 },
+          { id: "a", deleted: false, chargeCount: 25, chargeTotal: 310_000_000 },
+        ],
+      },
+    });
     expect(db.operation.findMany).toHaveBeenCalledWith({ orderBy: { createdAt: "desc" } });
+    expect(db.charge.groupBy).toHaveBeenCalledWith({
+      by: ["operationId"], _count: { _all: true }, _sum: { amount: true },
+    });
   });
 });
 

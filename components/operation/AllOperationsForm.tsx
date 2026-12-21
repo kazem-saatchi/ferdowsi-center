@@ -17,6 +17,7 @@ import ListToolbar from "@/components/table/ListToolbar";
 import { useClientList } from "@/hooks/useClientList";
 import { labels } from "@/utils/label";
 import { formatJalaliDateTime } from "@/utils/localeDate";
+import { formatNumber } from "@/utils/formatNumber";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -30,6 +31,8 @@ interface DataItem {
   date: string | Date;
   createdAt: string | Date;
   deleted: boolean;
+  chargeCount: number;
+  chargeTotal: number;
 }
 
 export function AllOperationsTable({ data }: { data: DataItem[] }) {
@@ -43,7 +46,8 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
     // One operation is a whole run (e.g. a month's charge for every unit).
     const ok = await confirm({
       title: labels.undoOperationTitle,
-      description: `«${item.title}» — ${labels.irreversibleWarning}`,
+      // Many operations share a title: say what this one holds.
+      description: `«${item.title}» (${formatJalaliDateTime(item.createdAt)}) — ${labels.undoOperationRemoves} ${formatNumber(item.chargeCount)} ${labels.chargesUnit}، ${formatNumber(item.chargeTotal)} ${labels.rialsUnit}. ${labels.irreversibleWarning}`,
       confirmLabel: labels.undoOperationConfirm,
       destructive: true,
     });
@@ -74,7 +78,7 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
   }
 
   return (
-    <div className="w-full max-w-2xl space-y-4">
+    <div className="w-full max-w-4xl space-y-4">
       <ListToolbar
         query={list.query}
         onQueryChange={list.setQuery}
@@ -87,7 +91,9 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
         <TableHeader className="">
           <TableRow>
             <TableHead className="text-start">عنوان</TableHead>
-            <TableHead className="text-start">تاریخ</TableHead>
+            <TableHead className="text-start">{labels.operationCreatedAt}</TableHead>
+            <TableHead className="text-start">{labels.operationChargeCount}</TableHead>
+            <TableHead className="text-start">{labels.operationChargeTotal}</TableHead>
             <TableHead className="text-start w-[100px]">عملیات</TableHead>
           </TableRow>
         </TableHeader>
@@ -99,6 +105,12 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
               </TableCell>
               <TableCell className="text-start">
                 {formatJalaliDateTime(item.createdAt)}
+              </TableCell>
+              <TableCell className="text-start">
+                {item.deleted ? "—" : formatNumber(item.chargeCount)}
+              </TableCell>
+              <TableCell className="text-start">
+                {item.deleted ? "—" : formatNumber(item.chargeTotal)}
               </TableCell>
               <TableCell className="text-start">
                 {item.deleted ? (
@@ -129,7 +141,7 @@ export function AllOperationsTable({ data }: { data: DataItem[] }) {
           ))}
           {list.pageItems.length === 0 && (
             <TableRow>
-              <TableCell colSpan={3}>
+              <TableCell colSpan={5}>
                 <EmptyState />
               </TableCell>
             </TableRow>
