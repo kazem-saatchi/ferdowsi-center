@@ -44,7 +44,14 @@ describe("voting cookie", () => {
 
   it("refuses a changed signature, or one made with another key", () => {
     const value = signVoterCookie(voter, now);
-    const flipped = value.slice(0, -2) + (value.endsWith("A") ? "B" : "A") + value.slice(-1);
+    // Flip a bit of the decoded signature. Swapping a character of the text
+    // instead is flaky: with a random key it is sometimes already the
+    // replacement (1 run in 64), and the "changed" cookie is the same one.
+    const [id, version, expires, sig] = value.split(".");
+    const bytes = Buffer.from(sig, "base64url");
+    bytes[0] ^= 1;
+    const flipped = [id, version, expires, bytes.toString("base64url")].join(".");
+    expect(flipped).not.toBe(value);
     expect(verifyVoterCookie(flipped, now)).toBeNull();
     process.env.ELECTION_TOKEN_KEY = randomBytes(32).toString("base64");
     expect(verifyVoterCookie(value, now)).toBeNull();
