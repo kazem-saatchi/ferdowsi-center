@@ -7,6 +7,7 @@ import getCandidates from "@/app/api/actions/election/getCandidates";
 import searchPersons from "@/app/api/actions/election/searchPersons";
 import searchOwners from "@/app/api/actions/election/searchOwners";
 import getVoterRoll from "@/app/api/actions/election/getVoterRoll";
+import getLinkVoters from "@/app/api/actions/election/getLinkVoters";
 import getMyInspections from "@/app/api/actions/election/getMyInspections";
 import getInspectorElection from "@/app/api/actions/election/getInspectorElection";
 
@@ -22,6 +23,7 @@ export const electionKeys = {
   inspectors: (id: string) => ["election", "inspectors", id] as const,
   candidates: (id: string) => ["election", "candidates", id] as const,
   roll: (id: string) => ["election", "roll", id] as const,
+  links: (id: string) => ["election", "links", id] as const,
   myInspections: ["election", "my-inspections"] as const,
   inspectorElection: (id: string) => ["election", "inspector", id] as const,
 };
@@ -66,6 +68,14 @@ export function useVoterRoll(id: string) {
   return useQuery({
     queryKey: electionKeys.roll(id),
     queryFn: async () => await getVoterRoll(id),
+  });
+}
+
+export function useLinkVoters(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: electionKeys.links(id),
+    queryFn: async () => await getLinkVoters(id),
+    enabled,
   });
 }
 

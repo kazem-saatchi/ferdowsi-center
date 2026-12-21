@@ -15,6 +15,7 @@ import {
 import { normalizeForSearch } from "@/utils/formatNumber";
 import { errorMSG } from "@/utils/messages";
 import { normalizeMobile } from "@/server/persons/phone";
+import { LinkStatus, linkStatus } from "@/lib/election/linkStatus";
 import { OpenChecks, openChecks } from "./openChecks";
 import {
   buildRoll,
@@ -478,6 +479,62 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
       inspectors: Array.isArray(meta.inspectors) ? meta.inspectors.map(String) : [],
     },
   };
+}
+
+//------------------------------------------------------------------------------
+// Send links tab (ELEC-05)
+
+export interface LinkRow {
+  id: string;
+  personName: string;
+  plaques: number[];
+  phone: string | null;
+  /** The phone as 09…, or null when WhatsApp and SMS cannot reach it. */
+  mobile: string | null;
+  status: LinkStatus;
+  /** Whether copy, WhatsApp and a new link still make sense. */
+  canSend: boolean;
+  sendCount: number;
+  lastSentAt: Date | null;
+  channel: VoteChannel | null;
+}
+
+/** Every voter of an opened election with where their link stands. No token,
+ *  hash or cipher leaves the server here: a link is produced only by a
+ *  logged click (server/elections/links.ts). */
+export async function listLinkVoters(electionId: string): Promise<LinkRow[]> {
+  const voters = await db.electionVoter.findMany({
+    where: { electionId },
+    select: {
+      id: true,
+      personName: true,
+      plaques: true,
+      phone: true,
+      sendCount: true,
+      lastSentAt: true,
+      firstOpenedAt: true,
+      votedAt: true,
+      annulledAt: true,
+      revoteAllowed: true,
+      channel: true,
+    },
+    orderBy: { personName: "asc" },
+  });
+  return voters.map((voter) => {
+    const status = linkStatus(voter);
+    return {
+      id: voter.id,
+      personName: voter.personName,
+      plaques: voter.plaques,
+      phone: voter.phone || null,
+      mobile: normalizeMobile(voter.phone),
+      status,
+      canSend: voter.annulledAt ? voter.revoteAllowed : voter.votedAt === null,
+      sendCount: voter.sendCount,
+      lastSentAt: voter.lastSentAt,
+      channel: voter.channel,
+    };
+  });
 }
 
 //------------------------------------------------------------------------------

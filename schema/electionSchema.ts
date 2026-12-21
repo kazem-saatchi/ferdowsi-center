@@ -203,3 +203,14 @@ export const setInspectorKeySchema = z.object({
   publicKeyJwk: z.string().min(1, errorMSG.invalidInspectorKey).max(2000),
 });
 export type SetInspectorKeyData = z.input<typeof setInspectorKeySchema>;
+
+export const voterIdSchema = z.object({ voterId: id });
+export type VoterIdData = z.input<typeof voterIdSchema>;
+
+export const reissueLinkSchema = z.object({
+  voterId: id,
+  reason: text(300).min(3, errorMSG.reissueReasonRequired),
+  /** Optional: the new mobile, checked and normalised on the server. */
+  newPhone: z.string().trim().max(30).optional(),
+});
+export type ReissueLinkData = z.input<typeof reissueLinkSchema>;

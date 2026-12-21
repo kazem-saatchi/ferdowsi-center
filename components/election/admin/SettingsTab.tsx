@@ -17,6 +17,7 @@ import {
   DEFAULT_MESSAGE_TEMPLATE,
   fillTemplate,
   MESSAGE_TEMPLATE_MAX,
+  SAMPLE_TOKEN,
   smsParts,
 } from "@/lib/election/template";
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
@@ -39,7 +40,6 @@ function percent(share: number): string {
 // The longest kind of message: three plaques and a long name.
 const SAMPLE_NAME = "حسین کاویانی";
 const SAMPLE_PLAQUES = "۲۱۲، ۲۱۳ و ۲۱۴";
-const SAMPLE_TOKEN = "Xk3m9QpL2vT8bW1nR5yZcA";
 
 export default function SettingsTab({ election }: { election: ElectionDetail }) {
   const draft = election.status === "DRAFT";

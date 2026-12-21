@@ -18,6 +18,9 @@ import reorderCandidates from "@/app/api/actions/election/reorderCandidates";
 import sortCandidatesAlphabetically from "@/app/api/actions/election/sortCandidatesAlphabetically";
 import withdrawCandidate from "@/app/api/actions/election/withdrawCandidate";
 import openElection from "@/app/api/actions/election/openElection";
+import copyLink from "@/app/api/actions/election/copyLink";
+import whatsappLink from "@/app/api/actions/election/whatsappLink";
+import reissueLink from "@/app/api/actions/election/reissueLink";
 import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 
 //------------------ELECTION--------------------
@@ -67,4 +70,10 @@ export const useSortCandidatesAlphabetically = () =>
 export const useWithdrawCandidate = () => useElectionWrite(withdrawCandidate);
 
 export const useOpenElection = () => useElectionWrite(openElection);
+export const useReissueLink = () => useElectionWrite(reissueLink);
 export const useSetInspectorKey = () => useElectionWrite(setInspectorKey);
+
+// The caller handles the outcome: the clipboard, the WhatsApp tab or the file
+// come first, then its own toast.
+export const useCopyLink = () => useElectionWrite(copyLink, { quiet: true });
+export const useWhatsappLink = () => useElectionWrite(whatsappLink, { quiet: true });

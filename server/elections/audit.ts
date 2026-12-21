@@ -24,6 +24,9 @@ export type AdminLogEvent =
   | "CANDIDATE_DELETED"
   | "CANDIDATE_WITHDRAWN"
   | "ELECTION_OPENED"
+  | "LINK_COPIED"
+  | "LINK_WHATSAPP"
+  | "LINK_REISSUED"
   // By an inspector on their own page, not an admin; same shape of row.
   | "INSPECTOR_KEY_SET";
 
@@ -35,12 +38,13 @@ export function actorName(actor: Pick<SafePerson, "firstName" | "lastName">): st
 
 /** One log row by an admin (or an inspector, for INSPECTOR_KEY_SET). The
  *  actor's name goes into `meta` too, like the other denormalized names, so
- *  the log reads without a join. */
+ *  the log reads without a join. `voterId` when the event is about one voter. */
 export function logAdminEvent(
   client: Client,
   entry: {
     electionId: string;
     event: AdminLogEvent;
+    voterId?: string;
     actor: Pick<SafePerson, "id" | "firstName" | "lastName">;
     meta?: Record<string, unknown>;
   }
@@ -48,6 +52,7 @@ export function logAdminEvent(
   return client.electionAccessLog.create({
     data: {
       electionId: entry.electionId,
+      voterId: entry.voterId,
       event: entry.event,
       actorId: entry.actor.id,
       meta: { actorName: actorName(entry.actor), ...entry.meta } as Prisma.InputJsonValue,

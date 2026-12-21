@@ -1,5 +1,9 @@
 // The link message (SMS, WhatsApp, copy). Plain functions with no imports
-// from the server, so the settings page previews exactly what ELEC-05 sends.
+// from the server, so the settings page previews exactly what the server
+// writes (ELEC-05).
+
+import { formatTehranDateTime } from "@/utils/localeDate";
+import { plaqueList } from "./plaques";
 
 export const TEMPLATE_PLACEHOLDERS = ["name", "plaques", "link", "closesAt"] as const;
 export type TemplateValues = Record<(typeof TEMPLATE_PLACEHOLDERS)[number], string>;
@@ -12,6 +16,31 @@ export const DEFAULT_MESSAGE_TEMPLATE =
   "این لینک فقط مال شماست؛ آن را برای کسی نفرستید.";
 
 export const MESSAGE_TEMPLATE_MAX = 1000;
+
+/** Every voting token is 22 characters (server/elections/tokens.ts), so a
+ *  preview with this stand-in is exactly as long as the real message. */
+export const SAMPLE_TOKEN = "Xk3m9QpL2vT8bW1nR5yZcA";
+
+/** `https://<domain>/v/<token>`, `base` without a trailing slash. */
+export function votingLink(base: string, token: string): string {
+  return `${base.replace(/\/+$/, "")}/v/${token}`;
+}
+
+/** One voter's message: their name, plaques, link and the close time on the
+ *  Tehran clock, which the server (UTC on Vercel) and every browser agree on. */
+export function linkMessage(
+  template: string,
+  voter: { personName: string; plaques: number[] },
+  link: string,
+  closesAt: Date
+): string {
+  return fillTemplate(template, {
+    name: voter.personName,
+    plaques: plaqueList(voter.plaques),
+    link,
+    closesAt: formatTehranDateTime(closesAt),
+  });
+}
 
 /** `template` with each known {placeholder} replaced. Unknown ones stay as
  *  typed, so a typo such as {nmae} shows up in the preview. */

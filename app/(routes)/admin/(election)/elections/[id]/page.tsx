@@ -27,6 +27,7 @@ import RacesTab from "@/components/election/admin/RacesTab";
 import CandidatesTab from "@/components/election/admin/CandidatesTab";
 import InspectorsTab from "@/components/election/admin/InspectorsTab";
 import VotersTab from "@/components/election/admin/VotersTab";
+import LinksTab from "@/components/election/admin/LinksTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import ComingSoon from "@/components/election/admin/ComingSoon";
 import { useElection } from "@/tanstack/query/electionQuery";
@@ -48,7 +49,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const COMING: Partial<Record<Tab, string>> = {
-  links: "ارسال لینک‌ها با کپی، واتس‌اپ و فایل پیامک.",
   results: "شمارش آرا پس از پایان رأی‌گیری.",
   log: "گزارش همه‌ی رویدادهای این انتخابات.",
 };
@@ -133,6 +133,7 @@ export default function ElectionDetailPage() {
         {tab === "voters" && (
           <VotersTab election={election} onShowInspectors={() => setTab("inspectors")} />
         )}
+        {tab === "links" && <LinksTab election={election} />}
         {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
       </PageBody>
       {cancelling && (
