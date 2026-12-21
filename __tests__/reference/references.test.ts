@@ -83,7 +83,15 @@ describe("building the monthly and rent references", () => {
       { where: { type: { in: ["PARKING", "BOARD", "STORAGE"] } }, orderBy: { plaque: "asc" } },
     ]);
     expect(mock.shopChargeReference.deleteMany).toHaveBeenCalledWith({
-      where: { OR: [{ proprietor: false }, { proprietor: true, forRent: true }] },
+      where: {
+        OR: [
+          { proprietor: false },
+          { proprietor: true, forRent: true },
+          // A rented-out unit's old annual reference would collide with its
+          // new rent reference.
+          { proprietor: true, shopId: { in: ["k1", "p1"] } },
+        ],
+      },
     });
     const base = { constantAmount: 0, metricAmount: 0, year: 1405 };
     expect(mock.shopChargeReference.createMany).toHaveBeenCalledWith({

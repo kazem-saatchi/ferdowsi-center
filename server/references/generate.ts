@@ -120,10 +120,20 @@ export async function generateMonthlyAndRentReferences(
     ),
   ];
 
+  // A unit holds one proprietor reference (shopId + proprietor is unique). A
+  // unit that was a store or office and is now rented out may still hold its
+  // old annual one, which would collide with the new rent reference and fail
+  // the whole rebuild, so it goes too.
+  const rentUnitIds = [...kioskList, ...rentOnlyList].map((shop) => shop.id);
+
   await db.$transaction(async (prisma) => {
     await prisma.shopChargeReference.deleteMany({
       where: {
-        OR: [{ proprietor: false }, { proprietor: true, forRent: true }],
+        OR: [
+          { proprietor: false },
+          { proprietor: true, forRent: true },
+          { proprietor: true, shopId: { in: rentUnitIds } },
+        ],
       },
     });
     await prisma.shopChargeReference.createMany({ data: rows });
