@@ -12,9 +12,12 @@ import { parseOrThrow } from "@/server/validation";
 import { comparePassword, hashPassword } from "@/utils/hashPassword";
 import { errorMSG, successMSG } from "@/utils/messages";
 
+/** `currentSessionId` is the session the change is made from: someone changing
+ *  their own password stays signed in there. */
 export async function changePassword(
   data: UpdatePersonPasswordData,
-  actor: SafePerson
+  actor: SafePerson,
+  currentSessionId?: string
 ): Promise<{ message: string }> {
   const input = parseOrThrow(updatePersonPassword, data);
 
@@ -43,10 +46,24 @@ export async function changePassword(
 
   const hashedPassword = await hashPassword(input.password);
 
-  await db.person.update({
-    where: { id: existingPerson.id },
-    data: { password: hashedPassword },
-  });
+  // A new password has to end the sessions the old one opened, or a leaked
+  // password stays usable on every device already signed in with it. Someone
+  // changing their own keeps the session they are using; an admin reset
+  // signs the person out everywhere.
+  const keepSession =
+    actor.id === existingPerson.id && currentSessionId
+      ? { NOT: { id: currentSessionId } }
+      : {};
+
+  await db.$transaction([
+    db.person.update({
+      where: { id: existingPerson.id },
+      data: { password: hashedPassword },
+    }),
+    db.session.deleteMany({
+      where: { personId: existingPerson.id, ...keepSession },
+    }),
+  ]);
 
   return { message: successMSG.passwordUpdted };
 }

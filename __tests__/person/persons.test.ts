@@ -237,6 +237,23 @@ describe("updateUserPassword", () => {
   it("lets an admin set anyone's without the current one", async () => {
     expect((await updateUserPassword({ ...change, currentPassword: "x" })).success).toBe(true);
   });
+
+  it("signs the user out elsewhere but keeps the session they are using", async () => {
+    actor = { id: "u1", role: "USER", firstName: "", lastName: "" };
+    cookieToken = "sess-here";
+
+    await updateUserPassword(change);
+
+    expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { personId: "u1", NOT: { id: "sess-here" } } });
+  });
+
+  it("signs the person out everywhere on an admin reset", async () => {
+    cookieToken = "admin-sess";
+
+    await updateUserPassword(change);
+
+    expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { personId: "u1" } });
+  });
 });
 
 describe("the signed-in user's own pages", () => {
