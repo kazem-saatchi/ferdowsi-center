@@ -1,9 +1,9 @@
-"use server";
+// Signed upload links for receipt and bill pictures: the browser puts the file
+// straight into object storage. Called by the action in app/api/actions/bucket,
+// which adds the session and role check.
 
 import { S3 } from "aws-sdk";
-import { verifyToken } from "@/utils/auth";
 import { errorMSG } from "@/utils/messages";
-import { canWrite } from "@/utils/permissions";
 
 const accessKeyId = process.env.LIARA_ACCESS_KEY!;
 const secretAccessKey = process.env.LIARA_SECRET_KEY!;
@@ -26,29 +26,18 @@ function isSafeKeySegment(value: string): boolean {
   );
 }
 
-interface GenerateUploadUrlResponse {
+export interface GenerateUploadUrlResponse {
   success: boolean;
   uploadUrl?: string;
   publicUrl?: string;
   message: string;
 }
 
-export default async function generateUploadUrl(
+export async function createUploadUrl(
   id: string,
   fileType: string,
   folderName: string
 ): Promise<GenerateUploadUrlResponse> {
-  const auth = await verifyToken();
-
-  if (!auth.success || !auth.person) {
-    return { success: false, message: errorMSG.unauthorized };
-  }
-
-  // Only the admin write forms (payments, costs, incomes) upload receipts.
-  if (!canWrite(auth.person.role)) {
-    return { success: false, message: errorMSG.noPermission };
-  }
-
   if (!ACCEPTED_FILE_TYPES.includes(fileType)) {
     return { success: false, message: errorMSG.invalidInput };
   }
@@ -57,8 +46,7 @@ export default async function generateUploadUrl(
     return { success: false, message: errorMSG.invalidInput };
   }
 
-  const fileName = `${id}`;
-  const dateTime = new Date().getTime();
+  const key = `${folderName}/${id}t${new Date().getTime()}`;
 
   try {
     const s3 = new S3({
@@ -69,21 +57,21 @@ export default async function generateUploadUrl(
       signatureVersion: "v4",
     });
 
-    const params = {
+    // A pre-signed URL for the client to put the file with.
+    const uploadUrl = await s3.getSignedUrlPromise("putObject", {
       Bucket: bucket,
-      Key: `${folderName}/${fileName}t${dateTime}`,
+      Key: key,
       ContentType: fileType,
       ACL: "public-read", // Make object public
       Expires: 3600, // 1 hour
+    });
+
+    return {
+      success: true,
+      uploadUrl,
+      publicUrl: `${endpoint}/${bucket}/${key}`,
+      message: "آدرس بارگذاری ساخته شد.",
     };
-
-    // Generate a pre-signed URL for the client to upload the file
-    const uploadUrl = await s3.getSignedUrlPromise("putObject", params);
-
-    // Construct the public URL
-    const publicUrl = `${endpoint}/${bucket}/${folderName}/${fileName}t${dateTime}`;
-
-    return { success: true, uploadUrl, publicUrl, message: "آدرس بارگذاری ساخته شد." };
   } catch (error) {
     return {
       success: false,
