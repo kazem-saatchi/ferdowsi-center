@@ -99,7 +99,7 @@ export default function RaceResultCard({
               {race.ranked.map((c) => (
                 <tr
                   key={c.candidateId}
-                  className={cn("border-b last:border-0", c.ties.length && "bg-amber-50")}
+                  className={cn("border-b last:border-0", c.ties.length && "bg-amber-500/10")}
                 >
                   <td className="w-10 px-4 py-3 text-muted-foreground">{toPersianDigits(c.rank)}</td>
                   <td className="px-4 py-3">
