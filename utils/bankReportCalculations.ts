@@ -1,5 +1,5 @@
 import { TransactionCategory } from "@prisma/client";
-import { BankTransactionData } from "@/app/api/actions/reports/getBankTransactionsForReport";
+import type { BankTransactionData } from "@/server/reports/bankReport";
 import { incomeCategories, paymentCategories } from "./bankCategories";
 
 export interface BankReportCategoryData {

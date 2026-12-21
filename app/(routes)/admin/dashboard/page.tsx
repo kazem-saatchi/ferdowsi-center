@@ -34,7 +34,7 @@ import {
 import { useGetAdminDashboard } from "@/tanstack/query/dashboardQuery";
 import type {
   BucketSummary,
-} from "@/app/api/actions/reports/getAdminDashboard";
+} from "@/utils/dashboardStats";
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatJalaliDate } from "@/utils/localeDate";
 import { labels } from "@/utils/label";

@@ -139,6 +139,11 @@ const UNREGISTERED_LISTS = {
 
 export type UnregisteredList = keyof typeof UNREGISTERED_LISTS;
 
+/** The clause behind one work list, for counts shown elsewhere (the dashboard)
+ *  that must match the list they link to. */
+export const unregisteredWhere = (list: UnregisteredList) =>
+  UNREGISTERED_LISTS[list].where;
+
 export async function listUnregistered(
   list: UnregisteredList,
   options: UnregisteredOptions

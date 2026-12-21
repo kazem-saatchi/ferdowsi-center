@@ -1,7 +1,7 @@
 "use client";
 import { labels } from "@/utils/label";
 
-import { BankTransactionData } from "@/app/api/actions/reports/getBankTransactionsForReport";
+import type { BankTransactionData } from "@/server/reports/bankReport";
 import { BankReportCategoryData } from "@/utils/bankReportCalculations";
 import {
   transactionCategoryNames,
