@@ -4,8 +4,12 @@
 // an endpoint the browser can call. This is a helper the actions call, not an
 // action itself.
 
-import { Person, Role } from "@prisma/client";
+import { ElectionInspector, Person, Role } from "@prisma/client";
+import { cookies } from "next/headers";
 import { SafePerson } from "@/schema/personSchema";
+import { findInspector } from "@/server/elections/inspectors";
+import { VOTER_COOKIE } from "@/server/elections/voterCookie";
+import { CookieVoter, findCookieVoter } from "@/server/elections/voting";
 import { verifyToken } from "./auth";
 import { ADMIN_PANEL_ROLES, hasRole, WRITE_ROLES } from "./permissions";
 import { errorMSG, successMSG } from "./messages";
@@ -55,19 +59,27 @@ export async function handleServerAction<T, TUser extends SafePerson = Person>(
 
     // Execute the action with user context
     const data = await action(authResult.person as TUser);
-    return {
-      success: true,
-      message: successMSG.actionSucceeded,
-      data,
-    };
+    return succeeded(data);
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : errorMSG.unknownError;
-    return {
-      success: false,
-      message: message,
-    };
+    return failed(error);
   }
+}
+
+function succeeded<T>(data: T): ActionResponse<T> {
+  return {
+    success: true,
+    message: successMSG.actionSucceeded,
+    data,
+  };
+}
+
+function failed<T>(error: unknown): ActionResponse<T> {
+  const message =
+    error instanceof Error ? error.message : errorMSG.unknownError;
+  return {
+    success: false,
+    message: message,
+  };
 }
 
 /** An admin-panel action that changes data: ADMIN only. Every action that
@@ -84,4 +96,44 @@ export async function adminReadAction<T, TUser extends SafePerson = Person>(
   action: (user: TUser) => Promise<T>
 ): Promise<ActionResponse<T>> {
   return handleServerAction(action, { allow: ADMIN_PANEL_ROLES });
+}
+
+/** An election inspector's action (بازرس): signed in, any role, and an
+ *  inspector of `electionId`. Inspectors are often plain owners, so the role
+ *  decides nothing here; the ElectionInspector row does. `electionId` comes
+ *  from the browser, which is fine: it only chooses which inspector row to
+ *  look for, and the person comes from the session. */
+export async function inspectorAction<T, TUser extends SafePerson = Person>(
+  electionId: string,
+  action: (user: TUser, inspector: ElectionInspector) => Promise<T>
+): Promise<ActionResponse<T>> {
+  return handleServerAction<T, TUser>(async (user) => {
+    const inspector =
+      typeof electionId === "string" && electionId
+        ? await findInspector(electionId, user.id)
+        : null;
+    if (!inspector) {
+      throw new Error(errorMSG.notElectionInspector);
+    }
+    return action(user, inspector);
+  });
+}
+
+/** A voter's action on the public voting page: no login. The voter comes only
+ *  from the signed voting cookie (server/elections/voterCookie.ts), never from
+ *  an argument, and `action` gets that voter, never a Person. Refused when the
+ *  cookie is missing, altered or expired, when the link was replaced since,
+ *  or when the election is not taking votes. */
+export async function voterAction<T>(
+  action: (voter: CookieVoter) => Promise<T>
+): Promise<ActionResponse<T>> {
+  try {
+    const found = await findCookieVoter(cookies().get(VOTER_COOKIE)?.value);
+    if (!found.ok) {
+      return { success: false, message: found.message };
+    }
+    return succeeded(await action(found.voter));
+  } catch (error) {
+    return failed(error);
+  }
 }

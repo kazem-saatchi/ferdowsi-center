@@ -78,6 +78,99 @@ function writes(src: string): boolean {
   );
 }
 
+interface ActionFile {
+  rel: string;
+  src: string;
+}
+
+/** Wrappers that guard a write: an admin (ADMIN only), an inspector of the
+ *  election, or the voter of the signed voting cookie. Each checks who is
+ *  calling before running the action. */
+const WRITE_GUARD = /\b(adminWriteAction|inspectorAction|voterAction)\s*[<(]/;
+
+/** Calls that establish who is calling. `voterAction` has no login, but its
+ *  signed cookie is the voter's session. */
+const SESSION_CHECK =
+  /\b(adminWriteAction|adminReadAction|handleServerAction|inspectorAction|voterAction|verifyToken)\s*[<(]/;
+
+/** Election actions must say which of the election's callers they serve
+ *  (docs/election/tickets.md, "Code layout"), so a bare verifyToken is not
+ *  enough there: it would let any signed-in owner through. */
+const ELECTION_WRAPPER =
+  /\b(adminWriteAction|adminReadAction|handleServerAction|inspectorAction|voterAction)\s*[<(]/;
+
+/** Types that must come from the session or the voting cookie, never from
+ *  the caller. */
+const FORGEABLE_PARAM =
+  /export\s+(default\s+)?async\s+function\s+\w+\s*\([^)]*:\s*(Person|SafePerson|ElectionInspector|ElectionVoter|CookieVoter)\b/;
+
+function unguardedWrites(files: ActionFile[]): string[] {
+  return files
+    .filter(({ rel, src }) => writes(src) && !SELF_SERVICE_WRITES.has(rel))
+    .filter(({ src }) => !WRITE_GUARD.test(src))
+    .map(({ rel }) => rel);
+}
+
+function withoutSessionCheck(files: ActionFile[]): string[] {
+  return files
+    .filter(({ rel }) => !rel.startsWith("auth/"))
+    .filter(({ src }) => !SESSION_CHECK.test(src))
+    .map(({ rel }) => rel);
+}
+
+function electionWithoutWrapper(files: ActionFile[]): string[] {
+  return files
+    .filter(({ rel }) => rel.startsWith("election/"))
+    .filter(({ src }) => !ELECTION_WRAPPER.test(src))
+    .map(({ rel }) => rel);
+}
+
+function forgeableCaller(files: ActionFile[]): string[] {
+  return files.filter(({ src }) => FORGEABLE_PARAM.test(src)).map(({ rel }) => rel);
+}
+
+/** Made-up election action files, so the checks are known to catch the
+ *  mistakes even before the real election actions exist. */
+const fixture = (rel: string, body: string): ActionFile => ({
+  rel,
+  src: `"use server";\n${body}`,
+});
+
+const ELECTION_FIXTURES = {
+  bare: fixture(
+    "election/castBallot.ts",
+    `export async function castBallot(voterId: string) {
+       return db.ballot.create({ data: { voterId } });
+     }`
+  ),
+  verifyTokenOnly: fixture(
+    "election/openEvidence.ts",
+    `export async function openEvidence(id: string) {
+       await verifyToken();
+       return db.electionAccessLog.create({ data: { id } });
+     }`
+  ),
+  voter: fixture(
+    "election/castBallot.ts",
+    `export async function castBallot(choices: string[]) {
+       return voterAction(async (voter) => db.ballot.create({ data: {} }));
+     }`
+  ),
+  inspector: fixture(
+    "election/annulVote.ts",
+    `export async function annulVote(electionId: string) {
+       return inspectorAction(electionId, async (user, inspector) =>
+         db.ballot.update({ where: { id: "b" }, data: { annulled: true } }));
+     }`
+  ),
+  voterParam: fixture(
+    "election/castBallot.ts",
+    `export async function castBallot(voter: ElectionVoter) {
+       return voterAction(async () => null);
+     }`
+  ),
+};
+
 describe("server action permissions", () => {
   it("finds the action files", () => {
     expect(actionFiles.length).toBeGreaterThan(50);
@@ -91,37 +184,52 @@ describe("server action permissions", () => {
     expect(writes(src("charge/getChargesPage.ts"))).toBe(false);
   });
 
-  it("every action that changes data is ADMIN only", () => {
-    const unguarded = actionFiles
-      .filter(({ rel, src }) => writes(src) && !SELF_SERVICE_WRITES.has(rel))
-      .filter(({ src }) => !/\badminWriteAction\s*[<(]/.test(src))
-      .map(({ rel }) => rel);
-    expect(unguarded).toEqual([]);
+  it("every action that changes data is ADMIN only, or an inspector's or voter's", () => {
+    expect(unguardedWrites(actionFiles)).toEqual([]);
   });
 
   it("every action checks the session", () => {
-    const unauthenticated = actionFiles
-      .filter(({ rel }) => !rel.startsWith("auth/"))
-      .filter(
-        ({ src }) =>
-          !/\b(adminWriteAction|adminReadAction|handleServerAction|verifyToken)\s*[<(]/.test(
-            src
-          )
-      )
-      .map(({ rel }) => rel);
-    expect(unauthenticated).toEqual([]);
+    expect(withoutSessionCheck(actionFiles)).toEqual([]);
+  });
+
+  it("every election action names its caller with an election wrapper", () => {
+    expect(electionWithoutWrapper(actionFiles)).toEqual([]);
   });
 
   it("no action takes the user as an argument", () => {
-    // The user must come from the session cookie. An exported function with a
-    // Person parameter lets the caller hand in any id and role.
-    const forgeable = actionFiles
-      .filter(({ src }) =>
-        /export\s+(default\s+)?async\s+function\s+\w+\s*\([^)]*:\s*(Person|SafePerson)\b/.test(
-          src
-        )
-      )
-      .map(({ rel }) => rel);
-    expect(forgeable).toEqual([]);
+    // The user must come from the session cookie, and a voter from the voting
+    // cookie. An exported function with a Person, inspector or voter
+    // parameter lets the caller hand in any id and role.
+    expect(forgeableCaller(actionFiles)).toEqual([]);
+  });
+});
+
+describe("election action permissions (fixtures)", () => {
+  const { bare, verifyTokenOnly, voter, inspector, voterParam } =
+    ELECTION_FIXTURES;
+
+  it("fails an election action that uses none of the wrappers", () => {
+    expect(unguardedWrites([bare])).toEqual(["election/castBallot.ts"]);
+    expect(withoutSessionCheck([bare])).toEqual(["election/castBallot.ts"]);
+    expect(electionWithoutWrapper([bare])).toEqual(["election/castBallot.ts"]);
+  });
+
+  it("fails an election action that checks only verifyToken", () => {
+    expect(electionWithoutWrapper([verifyTokenOnly])).toEqual([
+      "election/openEvidence.ts",
+    ]);
+    expect(unguardedWrites([verifyTokenOnly])).toEqual([
+      "election/openEvidence.ts",
+    ]);
+  });
+
+  it("accepts writes guarded by voterAction and inspectorAction", () => {
+    expect(unguardedWrites([voter, inspector])).toEqual([]);
+    expect(withoutSessionCheck([voter, inspector])).toEqual([]);
+    expect(electionWithoutWrapper([voter, inspector])).toEqual([]);
+  });
+
+  it("fails an action that takes the voter as an argument", () => {
+    expect(forgeableCaller([voterParam])).toEqual(["election/castBallot.ts"]);
   });
 });
