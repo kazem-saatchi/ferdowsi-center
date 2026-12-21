@@ -81,6 +81,8 @@ export const errorMSG = {
   electionCloseOnlyExtend:
     "پس از شروع، زمان پایان فقط می‌تواند تمدید شود، نه جلو بیاید.",
   electionNotEditable: "این انتخابات دیگر قابل ویرایش نیست.",
+  electionCloseTimePassed:
+    "زمان رأی‌گیری تمام شده است؛ انتخابات را ببندید. تمدید پس از پایان ممکن نیست.",
   electionCloseBeforeOpen: "پایان رأی‌گیری باید بعد از شروع آن باشد.",
   electionCannotCancel:
     "انتخاباتی که نتایجش منتشر شده یا قبلاً لغو شده، لغو نمی‌شود.",

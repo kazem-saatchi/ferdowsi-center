@@ -89,6 +89,8 @@ export default function SettingsTab({ election }: { election: ElectionDetail }) 
 
   const badOrder = !!opensAt && !!closesAt && closesAt <= opensAt;
   const shortened = open && !!closesAt && closesAt < election.closesAt;
+  // Voting time is over: the server refuses an extension; the admin closes.
+  const ended = open && new Date(election.closesAt).getTime() <= Date.now();
   const canSave =
     editable &&
     !!title.trim() &&
@@ -184,9 +186,14 @@ export default function SettingsTab({ election }: { election: ElectionDetail }) 
               label="پایان رأی‌گیری"
               value={closesAt}
               onChange={setClosesAt}
-              disabled={!editable}
+              disabled={!editable || ended}
             />
           </div>
+          {ended && (
+            <p className="text-sm text-amber-700">
+              زمان رأی‌گیری تمام شده است؛ انتخابات را ببندید. تمدید پس از پایان ممکن نیست.
+            </p>
+          )}
           {badOrder && (
             <p className="text-sm text-destructive">پایان رأی‌گیری باید بعد از شروع آن باشد.</p>
           )}

@@ -17,6 +17,9 @@ const actor = { id: "admin-1", firstName: "سمیرا", lastName: "احمدی" }
 
 const opensAt = new Date("2027-01-05T04:30:00Z");
 const closesAt = new Date("2027-01-12T16:30:00Z");
+/** While voting is on, and after the closing time has passed. */
+const during = new Date("2027-01-08T09:00:00Z");
+const afterClose = new Date("2027-01-12T17:00:00Z");
 const stored = {
   id: "e1",
   title: "انتخابات هیئت مدیره",
@@ -48,6 +51,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockDb.electionAccessLog.create.mockResolvedValue({});
   mockDb.election.update.mockResolvedValue({});
+  mockDb.election.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("election settings", () => {
@@ -70,16 +74,17 @@ describe("election settings", () => {
     ["an earlier close", { closesAt: new Date("2027-01-10T16:30:00Z") }, errorMSG.electionCloseOnlyExtend],
   ])("an open election refuses %s", async (_what, change, message) => {
     electionIs("OPEN");
-    await expect(updateElectionSettings(settings(change), actor)).rejects.toThrow(message);
+    await expect(updateElectionSettings(settings(change), actor, during)).rejects.toThrow(message);
     expect(mockDb.election.update).not.toHaveBeenCalled();
+    expect(mockDb.election.updateMany).not.toHaveBeenCalled();
   });
 
   it("an open election takes a new description and a later close time, and logs both", async () => {
     electionIs("OPEN");
     const later = new Date("2027-01-13T16:30:00Z");
-    await updateElectionSettings(settings({ description: "تازه", closesAt: later }), actor);
-    expect(mockDb.election.update).toHaveBeenCalledWith({
-      where: { id: "e1", status: "OPEN" },
+    await updateElectionSettings(settings({ description: "تازه", closesAt: later }), actor, during);
+    expect(mockDb.election.updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", status: "OPEN", closesAt: { gt: during } },
       data: { description: "تازه", closesAt: later },
     });
     const events = mockDb.electionAccessLog.create.mock.calls.map((c) => c[0].data.event);
@@ -89,6 +94,48 @@ describe("election settings", () => {
       to: later.toISOString(),
       actorName: "سمیرا احمدی",
     });
+  });
+
+  it("refuses an extension once the closing time has passed, writing nothing", async () => {
+    electionIs("OPEN");
+    const later = new Date("2027-01-13T16:30:00Z");
+    for (const at of [afterClose, closesAt]) {
+      await expect(
+        updateElectionSettings(settings({ closesAt: later }), actor, at)
+      ).rejects.toThrow(errorMSG.electionCloseTimePassed);
+    }
+    expect(mockDb.election.updateMany).not.toHaveBeenCalled();
+    expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an extension when voting ran out between the read and the write", async () => {
+    electionIs("OPEN");
+    mockDb.election.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      updateElectionSettings(settings({ closesAt: new Date("2027-01-13T16:30:00Z") }), actor, during)
+    ).rejects.toThrow(errorMSG.electionCloseTimePassed);
+    expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
+  });
+
+  it("still takes a new description after the closing time, without touching it", async () => {
+    electionIs("OPEN");
+    await updateElectionSettings(settings({ description: "تازه" }), actor, afterClose);
+    expect(mockDb.election.updateMany).toHaveBeenCalledWith({
+      where: { id: "e1", status: "OPEN" },
+      data: { description: "تازه" },
+    });
+    const events = mockDb.electionAccessLog.create.mock.calls.map((c) => c[0].data.event);
+    expect(events).toEqual(["DESCRIPTION_CHANGED"]);
+  });
+
+  it("refuses a change written after the election was closed meanwhile", async () => {
+    electionIs("OPEN");
+    mockDb.election.updateMany.mockResolvedValue({ count: 0 });
+    mockDb.election.findUnique.mockResolvedValueOnce({ ...stored, status: "OPEN" });
+    mockDb.election.findUnique.mockResolvedValueOnce({ status: "CLOSED" });
+    await expect(
+      updateElectionSettings(settings({ description: "تازه" }), actor, during)
+    ).rejects.toThrow(errorMSG.electionNotEditable);
   });
 
   it.each(["CLOSED", "PUBLISHED", "CANCELLED"])("a %s election takes nothing", async (status) => {

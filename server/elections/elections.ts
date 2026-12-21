@@ -131,10 +131,14 @@ export async function createElection(
 /** Saves the Settings tab. A draft takes every field. An open election takes
  *  only the description and a later close time, each logged; any other field
  *  that differs from what is stored is refused, so a stale form cannot slip a
- *  change through. Closed, published and cancelled elections take nothing. */
+ *  change through. A close time can be pushed back only while voting is
+ *  still on: once closesAt has passed the election is over (the voting page
+ *  and the cast already refuse) and must be closed, not reopened by an
+ *  extension. Closed, published and cancelled elections take nothing. */
 export async function updateElectionSettings(
   data: ElectionSettingsData,
-  actor: Actor
+  actor: Actor,
+  now: Date = new Date()
 ): Promise<{ message: string }> {
   const input = parseOrThrow(electionSettingsSchema, data);
   const election = await findElectionOrThrow(input.id);
@@ -185,31 +189,50 @@ export async function updateElectionSettings(
   if (!extended && !described) {
     return { message: successMSG.electionUpdated };
   }
+  if (
+    extended &&
+    (now.getTime() >= election.closesAt.getTime() || input.closesAt.getTime() <= now.getTime())
+  ) {
+    throw new Error(errorMSG.electionCloseTimePassed);
+  }
 
-  await db.$transaction([
+  await db.$transaction(async (tx) => {
     // The status in the where clause: if the election closed meanwhile,
-    // nothing is written (and the update throws "record not found").
-    db.election.update({
-      where: { id: election.id, status: "OPEN" },
-      data: { description, closesAt: input.closesAt },
-    }),
-    ...(extended
-      ? [
-          logAdminEvent(db, {
-            electionId: election.id,
-            event: "CLOSE_EXTENDED",
-            actor,
-            meta: {
-              from: election.closesAt.toISOString(),
-              to: input.closesAt.toISOString(),
-            },
-          }),
-        ]
-      : []),
-    ...(described
-      ? [logAdminEvent(db, { electionId: election.id, event: "DESCRIPTION_CHANGED", actor })]
-      : []),
-  ]);
+    // nothing is written. An extension also needs the stored close time to
+    // be still ahead, checked in the same statement, so voting that ran out
+    // meanwhile is not reopened.
+    const { count } = await tx.election.updateMany({
+      where: {
+        id: election.id,
+        status: "OPEN",
+        ...(extended ? { closesAt: { gt: now } } : {}),
+      },
+      data: { description, ...(extended ? { closesAt: input.closesAt } : {}) },
+    });
+    if (count !== 1) {
+      const current = await tx.election.findUnique({
+        where: { id: election.id },
+        select: { status: true },
+      });
+      throw new Error(
+        current?.status === "OPEN" ? errorMSG.electionCloseTimePassed : errorMSG.electionNotEditable
+      );
+    }
+    if (extended) {
+      await logAdminEvent(tx, {
+        electionId: election.id,
+        event: "CLOSE_EXTENDED",
+        actor,
+        meta: {
+          from: election.closesAt.toISOString(),
+          to: input.closesAt.toISOString(),
+        },
+      });
+    }
+    if (described) {
+      await logAdminEvent(tx, { electionId: election.id, event: "DESCRIPTION_CHANGED", actor });
+    }
+  });
   return { message: successMSG.electionUpdated };
 }
 
