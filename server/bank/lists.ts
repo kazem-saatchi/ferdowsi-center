@@ -101,32 +101,27 @@ const cardToCard = {
   senderAccount: { not: null },
 } satisfies Prisma.BankTransactionWhereInput;
 
+// One clause per list, used for both the rows and the count that pages them,
+// so the two can never disagree about what belongs on the list.
 const UNREGISTERED_LISTS = {
   /** Card-to-card transfers in: charge payments to register. */
   cardTransfer: {
-    rows: { ...cardToCard, ...unregistered, type: "INCOME" },
-    count: { ...cardToCard, ...unregistered, type: "INCOME" },
+    where: { ...cardToCard, ...unregistered, type: "INCOME" },
     failure: "دریافت تراکنش‌های بانکی انجام نشد.",
   },
   /** Card-to-card transfers out: bounced or refunded payments. */
   failedCardTransfer: {
-    rows: { ...cardToCard, ...unregistered, type: "PAYMENT" },
-    count: { ...cardToCard, ...unregistered, type: "UNKNOWN" },
+    where: { ...cardToCard, ...unregistered, type: "PAYMENT" },
     failure: "دریافت تراکنش‌های ناموفق انجام نشد.",
   },
   /** Every other deposit. */
   incomeTransfer: {
-    rows: { recieverAccount: null, senderAccount: null, ...unregistered, type: "INCOME" },
-    count: { recieverAccount: null, senderAccount: null, ...unregistered, type: "INCOME" },
+    where: { recieverAccount: null, senderAccount: null, ...unregistered, type: "INCOME" },
     failure: "دریافت تراکنش‌های بانکی انجام نشد.",
   },
 } satisfies Record<
   string,
-  {
-    rows: Prisma.BankTransactionWhereInput;
-    count: Prisma.BankTransactionWhereInput;
-    failure: string;
-  }
+  { where: Prisma.BankTransactionWhereInput; failure: string }
 >;
 
 export type UnregisteredList = keyof typeof UNREGISTERED_LISTS;
@@ -136,7 +131,7 @@ export async function listUnregistered(
   options: UnregisteredOptions
 ): Promise<BankTransactionPage> {
   const { page = 1, limit = 100, sortBy = "date", sortOrder = "desc" } = options;
-  const { rows, count, failure } = UNREGISTERED_LISTS[list];
+  const { where, failure } = UNREGISTERED_LISTS[list];
 
   if (isNaN(page) || page < 1) throw new Error("شماره صفحه نامعتبر است.");
 
@@ -148,9 +143,9 @@ export async function listUnregistered(
         skip,
         take: limit,
         orderBy: { [sortBy]: sortOrder },
-        where: rows,
+        where,
       }),
-      db.bankTransaction.count({ where: count }),
+      db.bankTransaction.count({ where }),
     ]);
 
     return {

@@ -81,18 +81,18 @@ describe("the unregistered lists", () => {
   const card = { recieverAccount: { not: null }, senderAccount: { not: null } };
 
   it.each([
-    ["card transfers", getBankCardTransfer, { ...card, ...open, type: "INCOME" }, { ...card, ...open, type: "INCOME" }],
-    ["failed card transfers", getBankFailedCardTransfer, { ...card, ...open, type: "PAYMENT" }, { ...card, ...open, type: "UNKNOWN" }],
-    ["other deposits", getBankIncomeTransfer, { recieverAccount: null, senderAccount: null, ...open, type: "INCOME" }, { recieverAccount: null, senderAccount: null, ...open, type: "INCOME" }],
-  ])("lists %s", async (_label, action, rowsWhere, countWhere) => {
+    ["card transfers", getBankCardTransfer, { ...card, ...open, type: "INCOME" }],
+    ["failed card transfers", getBankFailedCardTransfer, { ...card, ...open, type: "PAYMENT" }],
+    ["other deposits", getBankIncomeTransfer, { recieverAccount: null, senderAccount: null, ...open, type: "INCOME" }],
+  ])("lists %s, counting the same rows it pages", async (_label, action, where) => {
     const result = await action({ page: 2, limit: 20 });
 
     expect(result.data).toEqual({
       data: [{ ...row("b1"), amount: 5_000_000_000, balance: 9_000_000_000 }],
       totalCount: 250, totalPages: 13, currentPage: 2,
     });
-    expect(mock.bankTransaction.findMany).toHaveBeenCalledWith({ skip: 20, take: 20, orderBy: { date: "desc" }, where: rowsWhere });
-    expect(mock.bankTransaction.count).toHaveBeenCalledWith({ where: countWhere });
+    expect(mock.bankTransaction.findMany).toHaveBeenCalledWith({ skip: 20, take: 20, orderBy: { date: "desc" }, where });
+    expect(mock.bankTransaction.count).toHaveBeenCalledWith({ where });
   });
 
   it("defaults to 100 rows a page", async () => {
