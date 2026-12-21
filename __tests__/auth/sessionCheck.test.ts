@@ -46,8 +46,13 @@ describe("verifyToken, the session check behind every action", () => {
     expect(await verifyToken()).toEqual({ success: false, message: errorMSG.userNotFound });
   });
 
-  it("reports a database failure as a refusal", async () => {
-    mock.session.findUnique.mockRejectedValue(new Error("db down"));
-    expect(await verifyToken()).toEqual({ success: false, message: "db down" });
+  it("reports a database failure as the check being unavailable, not as signed out", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mock.session.findUnique.mockRejectedValue(new Error("Can't reach database server"));
+    expect(await verifyToken()).toEqual({
+      success: false,
+      message: errorMSG.authUnavailable,
+      unavailable: true,
+    });
   });
 });

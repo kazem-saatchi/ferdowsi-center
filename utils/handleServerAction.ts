@@ -40,7 +40,9 @@ export async function handleServerAction<T, TUser extends SafePerson = Person>(
     if (!authResult.person || !authResult.success) {
       return {
         success: false,
-        message: errorMSG.unauthorized,
+        message: authResult.unavailable
+          ? errorMSG.authUnavailable
+          : errorMSG.unauthorized,
       };
     }
 

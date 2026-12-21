@@ -1,6 +1,7 @@
 export const errorMSG = {
   unauthorized: "دسترسی غیرمجاز. لطفاً وارد شوید.",
   sessionExpired: "لطفا ابتدا وارد حساب کاربری شوید",
+  authUnavailable: "ارتباط با سرور برقرار نشد. چند لحظه بعد دوباره تلاش کنید.",
   accountInactive: "حساب کاربری شما غیرفعال است.",
   passwordTooShort: "رمز عبور باید حداقل ۸ حرف باشد.",
   personHasRecords:

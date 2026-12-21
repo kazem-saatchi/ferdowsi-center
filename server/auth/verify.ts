@@ -10,6 +10,9 @@ export interface AuthResult {
   success: boolean;
   message: string;
   person?: SafePerson;
+  /** The check itself failed (the database did not answer), so whether the
+   *  person is signed in is unknown: not the same as being signed out. */
+  unavailable?: boolean;
 }
 
 /** The signed-in person behind a session token, if the session is live and

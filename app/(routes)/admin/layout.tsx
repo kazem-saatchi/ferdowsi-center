@@ -1,6 +1,7 @@
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { verifyToken } from "@/utils/auth";
 import { redirect } from "next/navigation";
+import ErrorComponentSimple from "@/components/ErrorComponentSimple";
 
 import AdminSidebar from "@/components/admin-side-panel/AdminSidebar";
 import AppHeader from "@/components/layout/AppHeader";
@@ -17,7 +18,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { success, person } = await verifyToken();
+  const { success, person, unavailable, message } = await verifyToken();
+
+  // The check failed rather than said no: sending a signed-in admin to the
+  // login page would only look like being signed out.
+  if (unavailable) {
+    return <ErrorComponentSimple message={message} />;
+  }
 
   if (!success) {
     redirect("/");

@@ -12,10 +12,14 @@ export async function verifyToken(): Promise<AuthResult> {
   try {
     return await findSessionPerson(cookies().get("token")?.value);
   } catch (error) {
-    if (error instanceof Error) {
-      return { success: false, message: error.message };
-    } else {
-      return { success: false, message: errorMSG.unknownError };
-    }
+    // Usually the database's connect timeout. Not a refusal: the person may
+    // well be signed in, so callers say "try again" rather than "sign in".
+    // The raw error is for the log; this result reaches the browser.
+    console.error("Session check failed:", error);
+    return {
+      success: false,
+      message: errorMSG.authUnavailable,
+      unavailable: true,
+    };
   }
 }

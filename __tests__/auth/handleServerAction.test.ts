@@ -80,3 +80,29 @@ describe("handleServerAction", () => {
     expect(result).toMatchObject({ success: true, data: "USER" });
   });
 });
+
+describe("when the session check could not run", () => {
+  it("says to try again, not to sign in, and runs nothing", async () => {
+    mockVerify.mockResolvedValue({
+      success: false,
+      message: errorMSG.authUnavailable,
+      unavailable: true,
+    });
+    const action = jest.fn();
+
+    expect(await adminReadAction(action)).toEqual({
+      success: false,
+      message: errorMSG.authUnavailable,
+    });
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("still says to sign in when the check said no", async () => {
+    mockVerify.mockResolvedValue({ success: false, message: errorMSG.sessionExpired });
+
+    expect(await handleServerAction(jest.fn())).toEqual({
+      success: false,
+      message: errorMSG.unauthorized,
+    });
+  });
+});
