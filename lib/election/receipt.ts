@@ -1,6 +1,8 @@
 // Receipt codes (کد رهگیری): 8 characters, stored on Ballot.receiptCode and
-// shown to the voter, who can find their ballot in the published list after
-// the election (ELEC-10). Client-safe.
+// shown to the voter. After publishing, the owner portal answers only whether
+// a code was counted or annulled, never what the ballot chose (ELEC-10,
+// README "Receipt codes"): a code that showed the choices would let a voter
+// prove their vote to whoever bought or pressured it. Client-safe.
 
 /** No 0/O, 1/I/L: a code read off a screen or a printout and typed into a
  *  search box should not be mistyped. 31 letters, so 31^8 ≈ 8.5 × 10^11
