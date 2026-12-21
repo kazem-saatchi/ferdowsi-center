@@ -85,6 +85,16 @@ export const errorMSG = {
   electionCannotCancel:
     "انتخاباتی که نتایجش منتشر شده یا قبلاً لغو شده، لغو نمی‌شود.",
   cancelReasonRequired: "دلیل لغو را بنویسید.",
+  // Close and count, results, log (ELEC-09, ELEC-11, ELEC-12)
+  electionNotOpen: "این انتخابات در جریان نیست.",
+  electionCloseTooEarly:
+    "زمان رأی‌گیری هنوز تمام نشده است؛ «بستن و شمارش» پس از پایان آن ممکن است.",
+  electionCloseChanged:
+    "بستن انجام نشد: انتخابات دیگر در جریان نیست یا زمان پایانش تغییر کرده است. صفحه را تازه کنید.",
+  ballotShuffleMismatch:
+    "بازنویسی برگه‌ها کامل نشد و هیچ تغییری ذخیره نشد. دوباره امتحان کنید.",
+  resultsHidden: "نتایج تا بسته شدن انتخابات پنهان است، حتی برای مدیران.",
+  electionNotStarted: "این بخش پس از شروع انتخابات در دسترس است.",
   raceNotFound: "بخش یافت نشد.",
   raceSeatsMin: "تعداد کرسی باید دست‌کم ۱ باشد.",
   raceMaxChoicesMin: "حداکثر انتخاب باید دست‌کم ۱ باشد.",
@@ -226,6 +236,7 @@ export const successMSG = {
   candidateDeleted: "نامزد حذف شد.",
   candidateWithdrawn: "انصراف نامزد ثبت شد.",
   electionOpened: "انتخابات شروع شد و لینک‌های شخصی ساخته شدند.",
+  electionClosed: "رأی‌گیری بسته شد و آرا شمرده شد.",
   inspectorKeySet: "نیمه‌ی عمومی کلید شما ذخیره شد.",
   linkCopied: "پیام کپی شد. این کپی با نام شما در گزارش ثبت شد.",
   linkReissued: "لینک جدید ساخته شد. لینک قبلی دیگر کار نمی‌کند.",

@@ -1,11 +1,13 @@
-// Elections and their races (ELEC-02). Called by the actions in
-// app/api/actions/election, which only check that the caller is an ADMIN.
+// Elections and their races (ELEC-02), opening (ELEC-04) and closing
+// (ELEC-09). Called by the actions in app/api/actions/election, which only
+// check that the caller is an ADMIN.
 //
 // The rule that matters here: everything is editable only while the election
 // is a DRAFT. Once it opens, the voter roll, the weights and the ballot are
 // fixed, so only the description and a later close time may change. That is
 // enforced here, not only hidden in the UI.
 
+import { randomInt } from "crypto";
 import { db } from "@/lib/db";
 import { Election, ElectionStatus, Prisma } from "@prisma/client";
 import {
@@ -378,6 +380,125 @@ export async function openElection(
       warnings: checks.warnings,
     };
   }, OPEN_TRANSACTION);
+}
+
+//------------------------------------------------------------------------------
+// Closing (ELEC-09)
+
+/** Returns a new array with the items in a uniformly random order. */
+export type Shuffle = <T>(items: readonly T[]) => T[];
+
+/** Fisher–Yates with crypto.randomInt: every order equally likely, and no
+ *  seed anyone could recover to undo it. */
+export const secureShuffle: Shuffle = (items) => {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+/** Ballot and BallotChoice rows per createMany when they are written back. */
+const BALLOT_BATCH = 500;
+
+/** How long the close may run: a few hundred ballots read, deleted and
+ *  written back in a handful of statements take a second or two; the rest is
+ *  room for Vercel-to-Supabase round trips. */
+export const CLOSE_TRANSACTION = { maxWait: 10_000, timeout: 60_000 } as const;
+
+/** «بستن و شمارش»: closes an OPEN election whose voting time is over.
+ *
+ *  1. The status flips OPEN → CLOSED with a conditional update that must
+ *     change exactly one row, and only once closesAt has passed (checked in
+ *     the same statement, so an extension saved meanwhile wins). The update
+ *     waits for the ballots in flight, which hold the election row FOR
+ *     SHARE; a ballot after it sees CLOSED and is refused.
+ *  2. The shuffle. Postgres keeps rows roughly in insertion order, and that
+ *     order follows ElectionVoter.votedAt. So every Ballot and BallotChoice
+ *     row of the election is read, deleted and written back in a random
+ *     order, keeping ids, receipt codes and the blank and annulled flags. The
+ *     new rows go to fresh space in the table (space freed in this same
+ *     transaction is not reused), so a later dump or backup lists them in
+ *     the shuffled order. It does not help against someone who watched the
+ *     database while voting was open (README, known limits).
+ *  3. ELECTION_CLOSED in the log, with the number of ballots only.
+ *  Any mismatch in what was written back rolls everything back. The results
+ *  themselves are read afterwards (results.ts); nothing is stored here. */
+export async function closeElection(
+  data: ElectionIdData,
+  actor: Actor,
+  now: Date = new Date(),
+  shuffle: Shuffle = secureShuffle
+): Promise<{ message: string; ballots: number }> {
+  const input = parseOrThrow(electionIdSchema, data);
+  const election = await findElectionOrThrow(input.id);
+  if (election.status !== "OPEN") throw new Error(errorMSG.electionNotOpen);
+  if (now.getTime() < election.closesAt.getTime()) {
+    throw new Error(errorMSG.electionCloseTooEarly);
+  }
+
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.election.updateMany({
+      where: { id: election.id, status: "OPEN", closesAt: { lte: now } },
+      data: { status: "CLOSED", closedAt: now, closedBy: actor.id },
+    });
+    if (count !== 1) throw new Error(errorMSG.electionCloseChanged);
+
+    // Read in receipt-code order, like every list of ballots; the order they
+    // go back in comes from the shuffle alone.
+    const ballots = await tx.ballot.findMany({
+      where: { electionId: election.id },
+      select: {
+        id: true,
+        receiptCode: true,
+        blank: true,
+        annulled: true,
+        choices: { select: { candidateId: true } },
+      },
+      orderBy: { receiptCode: "asc" },
+    });
+    const choices = ballots.flatMap((ballot) =>
+      ballot.choices.map((choice) => ({ ballotId: ballot.id, candidateId: choice.candidateId }))
+    );
+
+    await tx.ballotChoice.deleteMany({ where: { ballot: { electionId: election.id } } });
+    const removed = await tx.ballot.deleteMany({ where: { electionId: election.id } });
+    if (removed.count !== ballots.length) throw new Error(errorMSG.ballotShuffleMismatch);
+
+    const ballotRows = shuffle(ballots).map((ballot) => ({
+      id: ballot.id,
+      electionId: election.id,
+      receiptCode: ballot.receiptCode,
+      blank: ballot.blank,
+      annulled: ballot.annulled,
+    }));
+    let written = 0;
+    for (let i = 0; i < ballotRows.length; i += BALLOT_BATCH) {
+      const batch = await tx.ballot.createMany({ data: ballotRows.slice(i, i + BALLOT_BATCH) });
+      written += batch.count;
+    }
+    // The choices in an order of their own, not grouped by ballot.
+    const choiceRows = shuffle(choices);
+    let writtenChoices = 0;
+    for (let i = 0; i < choiceRows.length; i += BALLOT_BATCH) {
+      const batch = await tx.ballotChoice.createMany({
+        data: choiceRows.slice(i, i + BALLOT_BATCH),
+      });
+      writtenChoices += batch.count;
+    }
+    if (written !== ballots.length || writtenChoices !== choices.length) {
+      throw new Error(errorMSG.ballotShuffleMismatch);
+    }
+
+    await logAdminEvent(tx, {
+      electionId: election.id,
+      event: "ELECTION_CLOSED",
+      actor,
+      meta: { ballots: ballots.length, closesAt: election.closesAt.toISOString() },
+    });
+    return { message: successMSG.electionClosed, ballots: ballots.length };
+  }, CLOSE_TRANSACTION);
 }
 
 //------------------------------------------------------------------------------

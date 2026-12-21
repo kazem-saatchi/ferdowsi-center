@@ -14,6 +14,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Square,
   UserRoundCheck,
   Users,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import InspectorsTab from "@/components/election/admin/InspectorsTab";
 import VotersTab from "@/components/election/admin/VotersTab";
 import LinksTab from "@/components/election/admin/LinksTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
+import CloseElectionDialog from "@/components/election/admin/CloseElectionDialog";
 import ComingSoon from "@/components/election/admin/ComingSoon";
 import { useElection } from "@/tanstack/query/electionQuery";
 import { formatTehranDateTime } from "@/utils/localeDate";
@@ -58,6 +60,7 @@ export default function ElectionDetailPage() {
   const { data, isLoading, isError, error, refetch } = useElection(id);
   const [tab, setTab] = useState<Tab>("settings");
   const [cancelling, setCancelling] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   if (isLoading) return <LoadingComponent text={labels.loadingData} />;
   if (isError || !data?.success || !data.data) {
@@ -71,6 +74,8 @@ export default function ElectionDetailPage() {
   }
   const election = data.data;
   const cancellable = ["DRAFT", "OPEN", "CLOSED"].includes(election.status);
+  // The server checks the time too; this only greys the button out early.
+  const votingOver = new Date(election.closesAt).getTime() <= Date.now();
 
   return (
     <Page>
@@ -96,6 +101,19 @@ export default function ElectionDetailPage() {
             {election.status === "DRAFT" && tab !== "voters" && (
               <Button onClick={() => setTab("voters")}>
                 <Play className="me-1 h-4 w-4" /> بررسی فهرست و شروع
+              </Button>
+            )}
+            {election.status === "OPEN" && (
+              <Button
+                onClick={() => setClosing(true)}
+                disabled={!votingOver}
+                title={
+                  votingOver
+                    ? undefined
+                    : `از ${formatTehranDateTime(election.closesAt)} فعال می‌شود`
+                }
+              >
+                <Square className="me-1 h-4 w-4" /> بستن و شمارش
               </Button>
             )}
             {cancellable && (
@@ -136,6 +154,16 @@ export default function ElectionDetailPage() {
         {tab === "links" && <LinksTab election={election} />}
         {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
       </PageBody>
+      {closing && (
+        <CloseElectionDialog
+          electionId={election.id}
+          onClose={() => setClosing(false)}
+          onClosed={() => {
+            setClosing(false);
+            setTab("results");
+          }}
+        />
+      )}
       {cancelling && (
         <CancelElectionDialog electionId={election.id} onClose={() => setCancelling(false)} />
       )}
