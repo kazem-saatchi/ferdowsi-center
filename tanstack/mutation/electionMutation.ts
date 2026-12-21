@@ -1,0 +1,52 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import type { ActionResponse } from "@/utils/handleServerAction";
+import { electionKeys } from "@/tanstack/query/electionQuery";
+import createElection from "@/app/api/actions/election/createElection";
+import updateElectionSettings from "@/app/api/actions/election/updateElectionSettings";
+import cancelElection from "@/app/api/actions/election/cancelElection";
+import addRace from "@/app/api/actions/election/addRace";
+import updateRace from "@/app/api/actions/election/updateRace";
+import deleteRace from "@/app/api/actions/election/deleteRace";
+import reorderRaces from "@/app/api/actions/election/reorderRaces";
+import addInspector from "@/app/api/actions/election/addInspector";
+import removeInspector from "@/app/api/actions/election/removeInspector";
+
+//------------------ELECTION--------------------
+
+/** An election write: toast the outcome and refresh every election query.
+ *  `mutateAsync` resolves with the action's response, so a dialog can stay
+ *  open (and keep what was typed) when the server says no. */
+function useElectionWrite<TInput, TData extends { message?: string }>(
+  action: (input: TInput) => Promise<ActionResponse<TData>>,
+  { quiet = false }: { quiet?: boolean } = {}
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: TInput) => await action(input),
+    onSuccess: (response) => {
+      if (response.success) {
+        queryClient.invalidateQueries({ queryKey: electionKeys.all });
+        if (!quiet) toast.success(response.data?.message ?? response.message);
+      } else {
+        toast.error(response.message);
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export const useCreateElection = () => useElectionWrite(createElection);
+export const useUpdateElectionSettings = () => useElectionWrite(updateElectionSettings);
+export const useCancelElection = () => useElectionWrite(cancelElection);
+
+export const useAddRace = () => useElectionWrite(addRace);
+export const useUpdateRace = () => useElectionWrite(updateRace);
+export const useDeleteRace = () => useElectionWrite(deleteRace);
+export const useReorderRaces = () => useElectionWrite(reorderRaces, { quiet: true });
+
+export const useAddInspector = () => useElectionWrite(addInspector);
+export const useRemoveInspector = () => useElectionWrite(removeInspector);
+

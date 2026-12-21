@@ -71,6 +71,35 @@ export const errorMSG = {
   votingSessionExpired:
     "زمان شما به پایان رسیده است. لطفاً لینک رأی‌گیری را دوباره باز کنید.",
   electionNotAcceptingVotes: "رأی‌گیری در حال حاضر باز نیست.",
+  electionNotFound: "انتخابات یافت نشد.",
+  electionNotDraft:
+    "انتخابات شروع شده است و این بخش دیگر قابل تغییر نیست.",
+  electionLockedFields:
+    "پس از شروع انتخابات فقط «توضیح» و «پایان رأی‌گیری» قابل تغییرند.",
+  electionWeightingLocked:
+    "وزن رأی هنگام شروع انتخابات در فهرست رأی‌دهندگان ثابت شده و دیگر تغییر نمی‌کند.",
+  electionCloseOnlyExtend:
+    "پس از شروع، زمان پایان فقط می‌تواند تمدید شود، نه جلو بیاید.",
+  electionNotEditable: "این انتخابات دیگر قابل ویرایش نیست.",
+  electionCloseBeforeOpen: "پایان رأی‌گیری باید بعد از شروع آن باشد.",
+  electionCannotCancel:
+    "انتخاباتی که نتایجش منتشر شده یا قبلاً لغو شده، لغو نمی‌شود.",
+  cancelReasonRequired: "دلیل لغو را بنویسید.",
+  raceNotFound: "بخش یافت نشد.",
+  raceSeatsMin: "تعداد کرسی باید دست‌کم ۱ باشد.",
+  raceMaxChoicesMin: "حداکثر انتخاب باید دست‌کم ۱ باشد.",
+  raceAlternatesMin: "تعداد علی‌البدل نمی‌تواند منفی باشد.",
+  raceTitleRequired: "عنوان بخش را بنویسید.",
+  reorderMismatch: "فهرست ترتیب با فهرست فعلی نمی‌خواند. صفحه را تازه کنید.",
+  inspectorAlready: "این شخص همین حالا بازرس این انتخابات است.",
+  inspectorIsCandidate:
+    "این شخص نامزد همین انتخابات است و نمی‌تواند بازرس آن باشد.",
+  inspectorIsNominator:
+    "این شخص مالکی است که برای همین انتخابات نماینده‌ای نامزد کرده و نمی‌تواند بازرس آن باشد.",
+  inspectorDefaultPassword:
+    "رمز عبور این شخص هنوز رمز پیش‌فرض (شماره‌ی موبایلش) است. اول باید وارد حساب شود و رمزش را عوض کند؛ بعد دوباره اضافه‌اش کنید.",
+  inspectorInactive: "حساب این شخص غیرفعال است.",
+  inspectorNotFound: "بازرس یافت نشد.",
 };
 
 export const successMSG = {
@@ -108,6 +137,15 @@ export const successMSG = {
 
   personsAndShopsAdded: "اشخاص و فروشگاهها با موفقیت اضافه شد",
   historyUpdated: "تاریخچه با موفقیت به‌روزرسانی شد.",
+
+  electionCreated: "انتخابات به‌صورت پیش‌نویس ساخته شد.",
+  electionUpdated: "تنظیمات انتخابات ذخیره شد.",
+  electionCancelled: "انتخابات لغو شد.",
+  raceSaved: "بخش ذخیره شد.",
+  raceDeleted: "بخش حذف شد.",
+  orderSaved: "ترتیب ذخیره شد.",
+  inspectorAdded: "بازرس اضافه شد.",
+  inspectorRemoved: "بازرس حذف شد.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

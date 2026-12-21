@@ -1,9 +1,23 @@
-// Election inspectors (بازرس). For now only the lookup `inspectorAction`
-// needs; adding and removing inspectors and saving their keys come with the
-// admin and inspector pages (ELEC-02, ELEC-04).
+// Election inspectors (بازرس). Admins add and remove them on the Inspectors
+// tab (ELEC-02); each inspector saves their own public key on their own page
+// (ELEC-04, ELEC-14). `findInspector` is what `inspectorAction` checks.
 
 import { db } from "@/lib/db";
 import { ElectionInspector } from "@prisma/client";
+import {
+  AddInspectorData,
+  addInspectorSchema,
+  RemoveInspectorData,
+  removeInspectorSchema,
+} from "@/schema/electionSchema";
+import { SafePerson } from "@/schema/personSchema";
+import { parseOrThrow } from "@/server/validation";
+import { isDefaultPassword } from "@/server/persons/password";
+import { errorMSG, successMSG } from "@/utils/messages";
+import { logAdminEvent } from "./audit";
+import { assertDraft, findDraftElection, findElectionOrThrow } from "./elections";
+
+type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
 
 /** The inspector row of `personId` in `electionId`, or null when that person
  *  does not inspect that election. Being an inspector does not depend on the
@@ -15,4 +29,99 @@ export function findInspector(
   return db.electionInspector.findUnique({
     where: { electionId_personId: { electionId, personId } },
   });
+}
+
+/** Refuses a person who stands in this election, in any race, either as the
+ *  candidate (owner or representative) or as the owner who put a
+ *  representative forward: an inspector judges the votes, so must have no
+ *  stake in them. */
+export async function assertNotCandidate(electionId: string, personId: string) {
+  const stake = await db.electionCandidate.findFirst({
+    where: {
+      race: { electionId },
+      OR: [{ personId }, { ownerId: personId }],
+    },
+    select: { personId: true, ownerId: true },
+  });
+  if (!stake) return;
+  throw new Error(
+    stake.personId === personId
+      ? errorMSG.inspectorIsCandidate
+      : errorMSG.inspectorIsNominator
+  );
+}
+
+export async function addInspector(
+  data: AddInspectorData,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(addInspectorSchema, data);
+  // After opening every vote is sealed to the inspectors of that moment.
+  await findDraftElection(input.electionId);
+
+  const person = await db.person.findUnique({
+    where: { id: input.personId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      phoneOne: true,
+      password: true,
+      isActive: true,
+    },
+  });
+  if (!person) throw new Error(errorMSG.personNotFound);
+  if (!person.isActive) throw new Error(errorMSG.inspectorInactive);
+
+  if (await findInspector(input.electionId, person.id)) {
+    throw new Error(errorMSG.inspectorAlready);
+  }
+  await assertNotCandidate(input.electionId, person.id);
+  // Anyone who knows their phone number could sign in as them and use the
+  // inspector page.
+  if (await isDefaultPassword(person)) {
+    throw new Error(errorMSG.inspectorDefaultPassword);
+  }
+
+  const personName = `${person.firstName} ${person.lastName}`;
+  await db.$transaction([
+    db.electionInspector.create({
+      data: {
+        electionId: input.electionId,
+        personId: person.id,
+        personName,
+        addedBy: actor.id,
+      },
+    }),
+    logAdminEvent(db, {
+      electionId: input.electionId,
+      event: "INSPECTOR_ADDED",
+      actor,
+      meta: { personId: person.id, personName },
+    }),
+  ]);
+  return { message: successMSG.inspectorAdded };
+}
+
+export async function removeInspector(
+  data: RemoveInspectorData,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(removeInspectorSchema, data);
+  const inspector = await db.electionInspector.findUnique({
+    where: { id: input.inspectorId },
+  });
+  if (!inspector) throw new Error(errorMSG.inspectorNotFound);
+  assertDraft(await findElectionOrThrow(inspector.electionId));
+
+  await db.$transaction([
+    db.electionInspector.delete({ where: { id: inspector.id } }),
+    logAdminEvent(db, {
+      electionId: inspector.electionId,
+      event: "INSPECTOR_REMOVED",
+      actor,
+      meta: { personId: inspector.personId, personName: inspector.personName },
+    }),
+  ]);
+  return { message: successMSG.inspectorRemoved };
 }

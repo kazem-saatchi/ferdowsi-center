@@ -5,6 +5,7 @@
 import { db } from "@/lib/db";
 import { SafePerson } from "@/schema/personSchema";
 import { errorMSG, successMSG } from "@/utils/messages";
+import { normalizeForSearch } from "@/utils/formatNumber";
 
 export async function findAllPersons(): Promise<{
   persons: SafePerson[];
@@ -64,4 +65,39 @@ export async function findPersonsByShop(
   });
 
   return { message: successMSG.personsFound, persons: Array.from(personsSet) };
+}
+
+/** Up to `limit` active people whose name, national ID or phone contains every
+ *  word of `query`, for the pickers that add someone to an election. Digits
+ *  may be typed in any script; ی/ي and ک/ك are matched either way. */
+export async function searchPersons(
+  query: string,
+  limit = 20
+): Promise<SafePerson[]> {
+  const words = normalizeForSearch(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+
+  return db.person.findMany({
+    where: {
+      visable: true,
+      AND: words.map((word) => ({
+        OR: arabicLetterVariants(word).flatMap((variant) => [
+          { firstName: { contains: variant, mode: "insensitive" as const } },
+          { lastName: { contains: variant, mode: "insensitive" as const } },
+          { IdNumber: { contains: variant } },
+          { phoneOne: { contains: variant } },
+        ]),
+      })),
+    },
+    omit: { password: true },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    take: limit,
+  });
+}
+
+/** The word as typed with Persian letters, and with the Arabic ي and ك that
+ *  older records were imported with. */
+function arabicLetterVariants(word: string): string[] {
+  const arabic = word.replace(/ی/g, "ي").replace(/ک/g, "ك");
+  return arabic === word ? [word] : [word, arabic];
 }

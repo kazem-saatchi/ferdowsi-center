@@ -67,3 +67,14 @@ export async function changePassword(
 
   return { message: successMSG.passwordUpdted };
 }
+
+/** Whether `person` still signs in with the import default: their first
+ *  phone number (server/persons/edit.ts, createPersonsFromFile). Anyone who
+ *  knows the number can sign in as them, so such an account must not hold a
+ *  role that matters, such as an election inspector. */
+export function isDefaultPassword(person: {
+  phoneOne: string;
+  password: string;
+}): Promise<boolean> {
+  return comparePassword(person.phoneOne, person.password);
+}

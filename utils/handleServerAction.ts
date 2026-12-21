@@ -98,6 +98,17 @@ export async function adminReadAction<T, TUser extends SafePerson = Person>(
   return handleServerAction(action, { allow: ADMIN_PANEL_ROLES });
 }
 
+/** An election admin page reading data: ADMIN only. MANAGER is the sitting
+ *  board, often standing again, so it sees nothing of an election before the
+ *  results are published (docs/election/README.md). Hence `WRITE_ROLES`, not
+ *  `ADMIN_PANEL_ROLES` like `adminReadAction`. */
+export async function electionAdminReadAction<
+  T,
+  TUser extends SafePerson = Person,
+>(action: (user: TUser) => Promise<T>): Promise<ActionResponse<T>> {
+  return handleServerAction(action, { allow: WRITE_ROLES });
+}
+
 /** An election inspector's action (بازرس): signed in, any role, and an
  *  inspector of `electionId`. Inspectors are often plain owners, so the role
  *  decides nothing here; the ElectionInspector row does. `electionId` comes

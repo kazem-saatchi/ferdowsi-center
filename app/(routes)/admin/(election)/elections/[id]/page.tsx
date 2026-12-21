@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  ArrowRight,
+  Ban,
+  CalendarClock,
+  ChartColumn,
+  Layers,
+  ScrollText,
+  Send,
+  Settings,
+  ShieldCheck,
+  UserRoundCheck,
+  Users,
+} from "lucide-react";
+import { Page, PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
+import { Button } from "@/components/ui/button";
+import LoadingComponent from "@/components/LoadingComponent";
+import ErrorComponent from "@/components/ErrorComponent";
+import ElectionStatusBadge from "@/components/election/ElectionStatusBadge";
+import SettingsTab from "@/components/election/admin/SettingsTab";
+import RacesTab from "@/components/election/admin/RacesTab";
+import InspectorsTab from "@/components/election/admin/InspectorsTab";
+import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
+import ComingSoon from "@/components/election/admin/ComingSoon";
+import { useElection } from "@/tanstack/query/electionQuery";
+import { formatJalaliDateTime } from "@/utils/localeDate";
+import { labels } from "@/utils/label";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { key: "settings", label: "تنظیمات", icon: Settings },
+  { key: "races", label: "بخش‌ها", icon: Layers },
+  { key: "candidates", label: "نامزدها", icon: UserRoundCheck },
+  { key: "inspectors", label: "بازرسان", icon: ShieldCheck },
+  { key: "voters", label: "رأی‌دهندگان", icon: Users },
+  { key: "links", label: "ارسال لینک‌ها", icon: Send },
+  { key: "results", label: "نتایج", icon: ChartColumn },
+  { key: "log", label: "گزارش رویدادها", icon: ScrollText },
+] as const;
+
+type Tab = (typeof TABS)[number]["key"];
+
+const COMING: Partial<Record<Tab, string>> = {
+  candidates: "ثبت نامزدها، نماینده‌ها و پیش‌نمایش کارت.",
+  voters: "پیش‌نمایش فهرست رأی‌دهندگان و شروع انتخابات.",
+  links: "ارسال لینک‌ها با کپی، واتس‌اپ و فایل پیامک.",
+  results: "شمارش آرا پس از پایان رأی‌گیری.",
+  log: "گزارش همه‌ی رویدادهای این انتخابات.",
+};
+
+export default function ElectionDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data, isLoading, isError, error, refetch } = useElection(id);
+  const [tab, setTab] = useState<Tab>("settings");
+  const [cancelling, setCancelling] = useState(false);
+
+  if (isLoading) return <LoadingComponent text={labels.loadingData} />;
+  if (isError || !data?.success || !data.data) {
+    return (
+      <ErrorComponent
+        error={(error as Error) ?? new Error(data?.message ?? labels.noDataFound)}
+        retry={refetch}
+        message={data?.message ?? labels.somethingWentWrong}
+      />
+    );
+  }
+  const election = data.data;
+  const cancellable = ["DRAFT", "OPEN", "CLOSED"].includes(election.status);
+
+  return (
+    <Page>
+      <PageHeader className="space-y-3">
+        <Link
+          href="/admin/elections"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowRight className="h-4 w-4" /> لیست انتخابات
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <PageTitle>{election.title}</PageTitle>
+              <ElectionStatusBadge status={election.status} />
+            </div>
+            <p className="flex items-center gap-1 text-sm text-muted-foreground">
+              <CalendarClock className="h-4 w-4" />
+              {formatJalaliDateTime(election.opensAt)} تا {formatJalaliDateTime(election.closesAt)}
+            </p>
+          </div>
+          {cancellable && (
+            <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
+              <Ban className="me-1 h-4 w-4" /> لغو انتخابات
+            </Button>
+          )}
+        </div>
+        <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1 no-scrollbar" role="tablist">
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm",
+                tab === key
+                  ? "bg-background font-semibold text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
+      </PageHeader>
+      <PageBody role="tabpanel">
+        {tab === "settings" && <SettingsTab election={election} />}
+        {tab === "races" && <RacesTab election={election} />}
+        {tab === "inspectors" && <InspectorsTab election={election} />}
+        {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
+      </PageBody>
+      {cancelling && (
+        <CancelElectionDialog electionId={election.id} onClose={() => setCancelling(false)} />
+      )}
+    </Page>
+  );
+}

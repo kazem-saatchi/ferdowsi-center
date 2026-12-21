@@ -22,6 +22,7 @@ const groupOrder = [
   "import",
   "bank",
   "operation",
+  "election",
 ] as const;
 
 function AdminSidebar() {
@@ -29,15 +30,15 @@ function AdminSidebar() {
   const [openGroup, setOpenGroup] = useState<
     (typeof groupOrder)[number] | null
   >(null);
-  // A read-only role does not see the pages that change data, nor a group
-  // left with nothing in it (the import group).
+  // A read-only role does not see the pages that change data, nor the
+  // ADMIN-only ones (elections), nor a group left with nothing in it.
   const canWrite = useCanWrite();
   const groups = groupOrder
     .map((key) => {
       const group = adminMenuData[key];
       const items = canWrite
         ? group.items
-        : group.items.filter((item) => !item.write);
+        : group.items.filter((item) => !item.write && !item.adminOnly);
       return { key, menuData: { ...group, items } };
     })
     .filter(({ menuData }) => menuData.items.length > 0);

@@ -91,13 +91,18 @@ const WRITE_GUARD = /\b(adminWriteAction|inspectorAction|voterAction)\s*[<(]/;
 /** Calls that establish who is calling. `voterAction` has no login, but its
  *  signed cookie is the voter's session. */
 const SESSION_CHECK =
-  /\b(adminWriteAction|adminReadAction|handleServerAction|inspectorAction|voterAction|verifyToken)\s*[<(]/;
+  /\b(adminWriteAction|adminReadAction|electionAdminReadAction|handleServerAction|inspectorAction|voterAction|verifyToken)\s*[<(]/;
 
 /** Election actions must say which of the election's callers they serve
  *  (docs/election/tickets.md, "Code layout"), so a bare verifyToken is not
  *  enough there: it would let any signed-in owner through. */
 const ELECTION_WRAPPER =
-  /\b(adminWriteAction|adminReadAction|handleServerAction|inspectorAction|voterAction)\s*[<(]/;
+  /\b(adminWriteAction|electionAdminReadAction|handleServerAction|inspectorAction|voterAction)\s*[<(]/;
+
+/** adminReadAction lets MANAGER in, and MANAGER is the sitting board: it sees
+ *  nothing of an election before the results are published. Election admin
+ *  reads use electionAdminReadAction (ADMIN only) instead. */
+const MANAGER_READ = /\badminReadAction\s*[<(]/;
 
 /** Types that must come from the session or the voting cookie, never from
  *  the caller. */
@@ -122,6 +127,13 @@ function electionWithoutWrapper(files: ActionFile[]): string[] {
   return files
     .filter(({ rel }) => rel.startsWith("election/"))
     .filter(({ src }) => !ELECTION_WRAPPER.test(src))
+    .map(({ rel }) => rel);
+}
+
+function electionReadableByManager(files: ActionFile[]): string[] {
+  return files
+    .filter(({ rel }) => rel.startsWith("election/"))
+    .filter(({ src }) => MANAGER_READ.test(src))
     .map(({ rel }) => rel);
 }
 
@@ -163,6 +175,18 @@ const ELECTION_FIXTURES = {
          db.ballot.update({ where: { id: "b" }, data: { annulled: true } }));
      }`
   ),
+  managerRead: fixture(
+    "election/getElections.ts",
+    `export async function getElections() {
+       return adminReadAction(() => db.election.findMany());
+     }`
+  ),
+  adminRead: fixture(
+    "election/getElections.ts",
+    `export async function getElections() {
+       return electionAdminReadAction(() => db.election.findMany());
+     }`
+  ),
   voterParam: fixture(
     "election/castBallot.ts",
     `export async function castBallot(voter: ElectionVoter) {
@@ -196,6 +220,10 @@ describe("server action permissions", () => {
     expect(electionWithoutWrapper(actionFiles)).toEqual([]);
   });
 
+  it("no election action lets MANAGER read before publishing", () => {
+    expect(electionReadableByManager(actionFiles)).toEqual([]);
+  });
+
   it("no action takes the user as an argument", () => {
     // The user must come from the session cookie, and a voter from the voting
     // cookie. An exported function with a Person, inspector or voter
@@ -205,7 +233,7 @@ describe("server action permissions", () => {
 });
 
 describe("election action permissions (fixtures)", () => {
-  const { bare, verifyTokenOnly, voter, inspector, voterParam } =
+  const { bare, verifyTokenOnly, voter, inspector, voterParam, managerRead, adminRead } =
     ELECTION_FIXTURES;
 
   it("fails an election action that uses none of the wrappers", () => {
@@ -227,6 +255,14 @@ describe("election action permissions (fixtures)", () => {
     expect(unguardedWrites([voter, inspector])).toEqual([]);
     expect(withoutSessionCheck([voter, inspector])).toEqual([]);
     expect(electionWithoutWrapper([voter, inspector])).toEqual([]);
+  });
+
+  it("fails an election read open to MANAGER, and accepts the ADMIN-only one", () => {
+    expect(electionReadableByManager([managerRead])).toEqual(["election/getElections.ts"]);
+    expect(electionWithoutWrapper([managerRead])).toEqual(["election/getElections.ts"]);
+    expect(electionReadableByManager([adminRead])).toEqual([]);
+    expect(electionWithoutWrapper([adminRead])).toEqual([]);
+    expect(withoutSessionCheck([adminRead])).toEqual([]);
   });
 
   it("fails an action that takes the voter as an argument", () => {

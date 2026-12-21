@@ -30,6 +30,7 @@ import {
   KeyRound,
   ReceiptText,
   DatabaseBackup,
+  Vote,
 } from "lucide-react";
 
 type AdminMenuKeys =
@@ -42,7 +43,8 @@ type AdminMenuKeys =
   | "shop"
   | "import"
   | "bank"
-  | "operation";
+  | "operation"
+  | "election";
 type AdminMenuCollection = Record<AdminMenuKeys, MenuData>;
 
 export type MenuData = {
@@ -59,6 +61,10 @@ export type MenuItems = {
   icon: LucideIcon;
   /** Changes data, so only roles in WRITE_ROLES see it. */
   write?: boolean;
+  /** Reads that only WRITE_ROLES (ADMIN) may see, though they change
+   *  nothing: the election pages, which MANAGER, the sitting board, must
+   *  not see before results are published. The page itself refuses too. */
+  adminOnly?: boolean;
 };
 
 export const adminMenuData: AdminMenuCollection = {
@@ -434,6 +440,20 @@ export const adminMenuData: AdminMenuCollection = {
         name: "لیست تراکنش های ناموفق",
         href: "/failed-card-transfer",
         icon: Banknote,
+      },
+    ],
+  },
+  election: {
+    title: "انتخابات",
+    baseUrl: "/admin",
+    icon: Vote,
+    items: [
+      {
+        id: 1,
+        name: "لیست انتخابات",
+        href: "/elections",
+        icon: Vote,
+        adminOnly: true,
       },
     ],
   },

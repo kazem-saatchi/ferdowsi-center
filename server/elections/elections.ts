@@ -1,0 +1,332 @@
+// Elections and their races (ELEC-02). Called by the actions in
+// app/api/actions/election, which only check that the caller is an ADMIN.
+//
+// The rule that matters here: everything is editable only while the election
+// is a DRAFT. Once it opens, the voter roll, the weights and the ballot are
+// fixed, so only the description and a later close time may change. That is
+// enforced here, not only hidden in the UI.
+
+import { db } from "@/lib/db";
+import { Election, ElectionStatus, Prisma } from "@prisma/client";
+import {
+  AddRaceData,
+  addRaceSchema,
+  CancelElectionData,
+  cancelElectionSchema,
+  CreateElectionData,
+  createElectionSchema,
+  ElectionSettingsData,
+  electionSettingsSchema,
+  ReorderData,
+  reorderSchema,
+  UpdateRaceData,
+  updateRaceSchema,
+} from "@/schema/electionSchema";
+import { SafePerson } from "@/schema/personSchema";
+import { parseOrThrow } from "@/server/validation";
+import { errorMSG, successMSG } from "@/utils/messages";
+import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
+import { logAdminEvent } from "./audit";
+
+
+type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
+type Client = Prisma.TransactionClient | typeof db;
+
+/** Statuses an election can be cancelled from: anything before PUBLISHED. */
+export const CANCELLABLE: readonly ElectionStatus[] = ["DRAFT", "OPEN", "CLOSED"];
+
+//------------------------------------------------------------------------------
+// Guards, shared with candidates.ts and inspectors.ts
+
+export async function findElectionOrThrow(
+  electionId: string,
+  client: Client = db
+): Promise<Election> {
+  const election = await client.election.findUnique({ where: { id: electionId } });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  return election;
+}
+
+/** Throws unless the election is still a draft. */
+export function assertDraft(election: Pick<Election, "status">): void {
+  if (election.status !== "DRAFT") throw new Error(errorMSG.electionNotDraft);
+}
+
+export async function findDraftElection(electionId: string, client: Client = db) {
+  const election = await findElectionOrThrow(electionId, client);
+  assertDraft(election);
+  return election;
+}
+
+/** The race and its election, refused unless the election is a draft. */
+export async function findDraftRace(raceId: string, client: Client = db) {
+  const race = await client.electionRace.findUnique({
+    where: { id: raceId },
+    include: { election: true },
+  });
+  if (!race) throw new Error(errorMSG.raceNotFound);
+  assertDraft(race.election);
+  return race;
+}
+
+/** Same ids, each once: a reorder must name every row and nothing else. */
+export function assertSameIds(current: string[], next: string[]): void {
+  const wanted = new Set(current);
+  if (
+    next.length !== current.length ||
+    new Set(next).size !== next.length ||
+    next.some((id) => !wanted.has(id))
+  ) {
+    throw new Error(errorMSG.reorderMismatch);
+  }
+}
+
+//------------------------------------------------------------------------------
+// Create, edit, cancel
+
+const DEFAULT_RACES = [
+  { title: "هیئت مدیره", seats: 5, alternates: 2, maxChoices: 5, sortOrder: 1 },
+  { title: "بازرس", seats: 1, alternates: 1, maxChoices: 1, sortOrder: 2 },
+];
+
+export async function createElection(
+  data: CreateElectionData,
+  actor: Actor
+): Promise<{ id: string; message: string }> {
+  const input = parseOrThrow(createElectionSchema, data);
+
+  const election = await db.$transaction(async (tx) => {
+    const created = await tx.election.create({
+      data: {
+        title: input.title,
+        opensAt: input.opensAt,
+        closesAt: input.closesAt,
+        messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
+        createdBy: actor.id,
+        races: input.defaultRaces ? { create: DEFAULT_RACES } : undefined,
+      },
+    });
+    await logAdminEvent(tx, {
+      electionId: created.id,
+      event: "ELECTION_CREATED",
+      actor,
+      meta: { title: input.title },
+    });
+    return created;
+  });
+
+  return { id: election.id, message: successMSG.electionCreated };
+}
+
+/** Saves the Settings tab. A draft takes every field. An open election takes
+ *  only the description and a later close time, each logged; any other field
+ *  that differs from what is stored is refused, so a stale form cannot slip a
+ *  change through. Closed, published and cancelled elections take nothing. */
+export async function updateElectionSettings(
+  data: ElectionSettingsData,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(electionSettingsSchema, data);
+  const election = await findElectionOrThrow(input.id);
+  const description = input.description || null;
+
+  if (election.status === "DRAFT") {
+    await db.$transaction([
+      db.election.update({
+        where: { id: election.id },
+        data: {
+          title: input.title,
+          description,
+          opensAt: input.opensAt,
+          closesAt: input.closesAt,
+          quorumPercent: input.quorumPercent,
+          messageTemplate: input.messageTemplate || null,
+          weighting: input.weighting,
+        },
+      }),
+      logAdminEvent(db, { electionId: election.id, event: "ELECTION_UPDATED", actor }),
+    ]);
+    return { message: successMSG.electionUpdated };
+  }
+
+  if (election.status !== "OPEN") {
+    throw new Error(errorMSG.electionNotEditable);
+  }
+
+  if (input.weighting !== election.weighting) {
+    throw new Error(errorMSG.electionWeightingLocked);
+  }
+  const lockedChanged =
+    input.title !== election.title ||
+    input.opensAt.getTime() !== election.opensAt.getTime() ||
+    input.quorumPercent !== election.quorumPercent ||
+    (input.messageTemplate || null) !== (election.messageTemplate || null);
+  if (lockedChanged) {
+    throw new Error(errorMSG.electionLockedFields);
+  }
+  if (input.closesAt.getTime() < election.closesAt.getTime()) {
+    throw new Error(errorMSG.electionCloseOnlyExtend);
+  }
+
+  const extended = input.closesAt.getTime() > election.closesAt.getTime();
+  const described = description !== (election.description || null);
+  if (!extended && !described) {
+    return { message: successMSG.electionUpdated };
+  }
+
+  await db.$transaction([
+    // The status in the where clause: if the election closed meanwhile,
+    // nothing is written (and the update throws "record not found").
+    db.election.update({
+      where: { id: election.id, status: "OPEN" },
+      data: { description, closesAt: input.closesAt },
+    }),
+    ...(extended
+      ? [
+          logAdminEvent(db, {
+            electionId: election.id,
+            event: "CLOSE_EXTENDED",
+            actor,
+            meta: {
+              from: election.closesAt.toISOString(),
+              to: input.closesAt.toISOString(),
+            },
+          }),
+        ]
+      : []),
+    ...(described
+      ? [logAdminEvent(db, { electionId: election.id, event: "DESCRIPTION_CHANGED", actor })]
+      : []),
+  ]);
+  return { message: successMSG.electionUpdated };
+}
+
+/** Any status before PUBLISHED, with a reason, logged. The status check is
+ *  part of the update, so two cancels or a cancel racing a publish cannot
+ *  both win. */
+export async function cancelElection(
+  data: CancelElectionData,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(cancelElectionSchema, data);
+  const election = await findElectionOrThrow(input.id);
+  if (!CANCELLABLE.includes(election.status)) {
+    throw new Error(errorMSG.electionCannotCancel);
+  }
+
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.election.updateMany({
+      where: { id: election.id, status: { in: [...CANCELLABLE] } },
+      data: { status: "CANCELLED" },
+    });
+    if (count !== 1) throw new Error(errorMSG.electionCannotCancel);
+    await logAdminEvent(tx, {
+      electionId: election.id,
+      event: "ELECTION_CANCELLED",
+      actor,
+      meta: { reason: input.reason, from: election.status },
+    });
+  });
+
+  return { message: successMSG.electionCancelled };
+}
+
+//------------------------------------------------------------------------------
+// Races: only while DRAFT
+
+export async function addRace(data: AddRaceData, actor: Actor): Promise<{ message: string }> {
+  const input = parseOrThrow(addRaceSchema, data);
+  await findDraftElection(input.electionId);
+
+  const last = await db.electionRace.aggregate({
+    where: { electionId: input.electionId },
+    _max: { sortOrder: true },
+  });
+
+  await db.$transaction([
+    db.electionRace.create({
+      data: {
+        electionId: input.electionId,
+        title: input.title,
+        seats: input.seats,
+        alternates: input.alternates,
+        maxChoices: input.maxChoices,
+        sortOrder: (last._max.sortOrder ?? 0) + 1,
+      },
+    }),
+    logAdminEvent(db, {
+      electionId: input.electionId,
+      event: "RACE_ADDED",
+      actor,
+      meta: { title: input.title },
+    }),
+  ]);
+  return { message: successMSG.raceSaved };
+}
+
+export async function updateRace(
+  data: UpdateRaceData,
+  actor: Actor
+): Promise<{ message: string }> {
+  const input = parseOrThrow(updateRaceSchema, data);
+  const race = await findDraftRace(input.id);
+
+  await db.$transaction([
+    db.electionRace.update({
+      where: { id: race.id },
+      data: {
+        title: input.title,
+        seats: input.seats,
+        alternates: input.alternates,
+        maxChoices: input.maxChoices,
+      },
+    }),
+    logAdminEvent(db, {
+      electionId: race.electionId,
+      event: "RACE_UPDATED",
+      actor,
+      meta: { raceId: race.id, title: input.title },
+    }),
+  ]);
+  return { message: successMSG.raceSaved };
+}
+
+/** Deletes the race and its candidates. Only a draft has neither ballots nor
+ *  tallies, so nothing else points at them. */
+export async function deleteRace(raceId: string, actor: Actor): Promise<{ message: string }> {
+  const race = await findDraftRace(raceId);
+
+  await db.$transaction([
+    db.electionCandidate.deleteMany({ where: { raceId: race.id } }),
+    db.electionRace.delete({ where: { id: race.id } }),
+    logAdminEvent(db, {
+      electionId: race.electionId,
+      event: "RACE_DELETED",
+      actor,
+      meta: { raceId: race.id, title: race.title },
+    }),
+  ]);
+  return { message: successMSG.raceDeleted };
+}
+
+/** The races in their new ballot order. */
+export async function reorderRaces(data: ReorderData): Promise<{ message: string }> {
+  const input = parseOrThrow(reorderSchema, data);
+  await findDraftElection(input.parentId);
+
+  const races = await db.electionRace.findMany({
+    where: { electionId: input.parentId },
+    select: { id: true },
+  });
+  assertSameIds(
+    races.map((race) => race.id),
+    input.ids
+  );
+
+  await db.$transaction(
+    input.ids.map((id, index) =>
+      db.electionRace.update({ where: { id }, data: { sortOrder: index + 1 } })
+    )
+  );
+  return { message: successMSG.orderSaved };
+}
