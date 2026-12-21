@@ -92,7 +92,9 @@ describe("the admin dashboard", () => {
       balances: {
         monthly: { unitCount: 3, debtorCount: 1, debtTotal: 200, creditorCount: 1, creditTotal: 50, net: -150, chargeTotal: 400, paymentTotal: 250 },
         proprietor: { unitCount: 3, debtorCount: 2, debtTotal: 1500, creditorCount: 0, creditTotal: 0, net: -1500, chargeTotal: 1500, paymentTotal: 0 },
-        rent: { unitCount: 2, debtorCount: 1, debtTotal: 500, creditorCount: 0, creditTotal: 0, net: -500, chargeTotal: 700, paymentTotal: 200 },
+        // The rent page's units only: the kiosk's proprietor debt is already in
+        // the proprietor card above.
+        rent: { unitCount: 1, debtorCount: 0, debtTotal: 0, creditorCount: 0, creditTotal: 0, net: 0, chargeTotal: 200, paymentTotal: 200 },
       },
       topDebtors: [
         { shopId: "s1", plaque: 101, ownerName: "owner 101", renterName: "renter", debt: 1200 },

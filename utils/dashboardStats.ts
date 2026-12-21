@@ -1,10 +1,11 @@
 import type { ShopType } from "@prisma/client";
-import { RENTABLE_SHOP_TYPES } from "./shopType";
+import { RENT_ONLY_SHOP_TYPES } from "./shopType";
 
-/** Charges that belong to each balance list, mirrored from the list pages so a
- *  dashboard figure always matches the page it links to. KIOSK deliberately
- *  appears in both the proprietor and the rent bucket — that is how the two
- *  lists already count it. */
+/** Charges that belong to each balance list. The list pages read their unit
+ *  types from here, so a dashboard figure always matches the page it links to.
+ *  KIOSK is in the monthly and proprietor lists and not in the rent list, as
+ *  the rent page has it: whether a kiosk's proprietor charge is rent is still
+ *  open, and counting it in both would count the same debt twice. */
 export const BALANCE_BUCKETS = {
   monthly: {
     types: ["STORE", "OFFICE", "KIOSK"] as ShopType[],
@@ -15,7 +16,7 @@ export const BALANCE_BUCKETS = {
     proprietor: true,
   },
   rent: {
-    types: [...RENTABLE_SHOP_TYPES] as ShopType[],
+    types: [...RENT_ONLY_SHOP_TYPES] as ShopType[],
     proprietor: true,
   },
 } as const;

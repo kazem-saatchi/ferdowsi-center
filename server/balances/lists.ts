@@ -6,7 +6,6 @@ import { ShopBalanceDetails } from "@/schema/balanceSchema";
 import { BALANCE_BUCKETS } from "@/utils/dashboardStats";
 import { successMSG } from "@/utils/messages";
 import { buildRentBalanceRows, RentBalanceData } from "@/utils/rentBalance";
-import { RENT_ONLY_SHOP_TYPES } from "@/utils/shopType";
 import { ShopType } from "@prisma/client";
 import { lastBankTransactionDate } from "./statement";
 
@@ -127,7 +126,7 @@ export async function findAllRentsBalance(): Promise<FindRentsBalanceResponse> {
   // management and are billed only as rent, so they get their own list. KIOSK
   // is deliberately not here: it carries a monthly charge as well as rent, so
   // it stays in the all-shops views until that split is designed.
-  const shopType: ShopType[] = [...RENT_ONLY_SHOP_TYPES];
+  const shopType: ShopType[] = [...BALANCE_BUCKETS.rent.types];
 
   // Four queries for every unit rather than a few per unit. On these types
   // `proprietor` marks rent owed by the occupant, not a مالکانه levy.
