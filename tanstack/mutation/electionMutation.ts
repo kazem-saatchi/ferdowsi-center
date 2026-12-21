@@ -23,6 +23,7 @@ import whatsappLink from "@/app/api/actions/election/whatsappLink";
 import reissueLink from "@/app/api/actions/election/reissueLink";
 import exportSmsLinks from "@/app/api/actions/election/exportSmsLinks";
 import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
+import castOfficeVote from "@/app/api/actions/election/castOfficeVote";
 
 //------------------ELECTION--------------------
 
@@ -79,3 +80,7 @@ export const useSetInspectorKey = () => useElectionWrite(setInspectorKey);
 export const useCopyLink = () => useElectionWrite(copyLink, { quiet: true });
 export const useWhatsappLink = () => useElectionWrite(whatsappLink, { quiet: true });
 export const useExportSmsLinks = () => useElectionWrite(exportSmsLinks, { quiet: true });
+
+/** ELEC-08: an in-person or proxy vote on the office device. Quiet: the
+ *  dialog shows the outcome itself (the receipt code, or the refusal). */
+export const useCastOfficeVote = () => useElectionWrite(castOfficeVote, { quiet: true });

@@ -10,7 +10,7 @@ import {
 } from "@/lib/election/labels";
 import { MESSAGE_TEMPLATE_MAX } from "@/lib/election/template";
 import { SMS_EXPORT_FILTERS } from "@/lib/election/linkStatus";
-import { jalaliMonthDays } from "@/lib/election/evidence";
+import { DOCUMENT_TYPES, jalaliMonthDays } from "@/lib/election/evidence";
 
 /** Persian and Arabic digits to Latin, so a national ID or phone typed on a
  *  Persian keyboard matches the one on file. */
@@ -308,3 +308,64 @@ export type BallotChoicesData = z.input<typeof ballotChoicesSchema>;
  *  always ONLINE, cast by the owner. */
 export const castBallotSchema = ballotChoicesSchema.extend({ browser: clientInfoSchema });
 export type CastBallotData = z.input<typeof castBallotSchema>;
+const seenDocumentSchema = z.object(
+  {
+    seen: z.literal(true, { errorMap: () => ({ message: errorMSG.documentNotSeen }) }),
+    type: z.enum(DOCUMENT_TYPES, { errorMap: () => ({ message: errorMSG.documentTypeRequired }) }),
+    number: z
+      .string({ required_error: errorMSG.documentNumberRequired })
+      .trim()
+      .min(1, errorMSG.documentNumberRequired)
+      .max(60),
+  },
+  { required_error: errorMSG.documentNotSeen, invalid_type_error: errorMSG.documentNotSeen }
+);
+
+const proxyText = (max: number) =>
+  z
+    .string({ required_error: errorMSG.proxyDocRequired, invalid_type_error: errorMSG.proxyDocRequired })
+    .trim()
+    .min(1, errorMSG.proxyDocRequired)
+    .max(max);
+
+/** The power of attorney (وکالت‌نامه), typed in; the paper stays in the
+ *  office, so the «filed» tick is required. */
+const proxyDocSchema = z.object(
+  {
+    number: proxyText(60),
+    date: proxyText(40),
+    notaryOffice: proxyText(120),
+    archived: z.literal(true, { errorMap: () => ({ message: errorMSG.proxyDocNotArchived }) }),
+  },
+  { required_error: errorMSG.proxyDocRequired, invalid_type_error: errorMSG.proxyDocRequired }
+);
+
+/** A vote recorded at the office (ELEC-08): in person, or by a
+ *  representative with a power of attorney. */
+export const officeVoteSchema = z
+  .discriminatedUnion("channel", [
+    z.object({
+      channel: z.literal("IN_PERSON"),
+      voterId: id,
+      document: seenDocumentSchema,
+      ballot: ballotChoicesSchema,
+    }),
+    z.object({
+      channel: z.literal("PROXY"),
+      voterId: id,
+      /** An existing Person as representative… */
+      representativeId: id.optional(),
+      /** …or a new one, created with the vote. */
+      newRepresentative: newRepresentativeSchema.optional(),
+      /** The representative's own document, not the owner's. */
+      document: seenDocumentSchema,
+      proxyDoc: proxyDocSchema,
+      ballot: ballotChoicesSchema,
+    }),
+  ])
+  .superRefine((value, ctx) => {
+    if (value.channel === "PROXY" && !value.representativeId === !value.newRepresentative) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.proxyRepresentativeRequired });
+    }
+  });
+export type OfficeVoteData = z.input<typeof officeVoteSchema>;

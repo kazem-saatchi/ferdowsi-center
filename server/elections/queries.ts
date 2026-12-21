@@ -328,6 +328,9 @@ export interface RollRow {
   channel: VoteChannel | null;
   voted: boolean;
   annulled: boolean;
+  /** After opening: may still vote (in person or by proxy at the office):
+   *  not voted, or annulled with a revote allowed. */
+  canVote: boolean;
 }
 
 export interface VoterRoll {
@@ -387,6 +390,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
       channel: null,
       voted: false,
       annulled: false,
+      canVote: false,
     }));
     const unitsByType: Partial<Record<ShopType, number>> = {};
     for (const unit of units) {
@@ -436,6 +440,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
         channel: true,
         votedAt: true,
         annulledAt: true,
+        revoteAllowed: true,
       },
       orderBy: { personName: "asc" },
     }),
@@ -456,6 +461,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
     channel: voter.channel,
     voted: voter.votedAt !== null && voter.annulledAt === null,
     annulled: voter.annulledAt !== null,
+    canVote: voter.votedAt === null && (voter.annulledAt === null || voter.revoteAllowed),
   }));
   const totalWeight = Math.round(rows.reduce((sum, row) => sum + row.weight, 0) * 100) / 100;
   const meta = (openedLog?.meta ?? {}) as { actorName?: unknown; inspectors?: unknown };

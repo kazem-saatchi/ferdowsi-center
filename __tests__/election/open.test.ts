@@ -291,7 +291,7 @@ describe("the Voters tab", () => {
       opened: { at: now, by: "سمیرا احمدی", inspectors: ["مهناز کریمی"] },
       totals: { voters: 1, totalWeight: 1, quorumWeight: 0.5 },
     });
-    expect(roll.rows[0]).toMatchObject({ voted: true, channel: "ONLINE" });
+    expect(roll.rows[0]).toMatchObject({ voted: true, channel: "ONLINE", canVote: false });
     const select = mockDb.electionVoter.findMany.mock.calls[0][0].select;
     expect(select).not.toHaveProperty("tokenCipher");
   });

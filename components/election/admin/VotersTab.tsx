@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Info, KeyRound, Lock, PhoneOff, Play, Search } from "lucide-react";
+import { Building, FilePenLine, Info, KeyRound, Lock, PhoneOff, Play, Search } from "lucide-react";
 import type { ShopType } from "@prisma/client";
 import type { ElectionDetail, RollRow } from "@/server/elections/queries";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { formatWeight } from "./SettingsTab";
 import { KeyStatus } from "./InspectorsTab";
 import OpenElectionDialog from "./OpenElectionDialog";
+import OfficeVoteDialog, { OfficeChannel } from "./OfficeVoteDialog";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -86,6 +87,14 @@ export default function VotersTab({
   const [query, setQuery] = useState("");
   const [problemsOnly, setProblemsOnly] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [office, setOffice] = useState<{ row: RollRow; channel: OfficeChannel } | null>(null);
+  // In-person and proxy votes are taken while the election takes votes; the
+  // server checks again under its lock.
+  const now = Date.now();
+  const takingVotes =
+    election.status === "OPEN" &&
+    new Date(election.opensAt).getTime() <= now &&
+    now < new Date(election.closesAt).getTime();
 
   const data = roll.data?.success ? roll.data.data : undefined;
   const rows = useMemo(
@@ -278,6 +287,7 @@ export default function VotersTab({
               </TableHead>
               <TableHead className="text-center">موبایل</TableHead>
               {!draft && <TableHead className="text-center">رأی</TableHead>}
+              {takingVotes && <TableHead />}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -305,6 +315,28 @@ export default function VotersTab({
                     <VoteChip row={row} />
                   </TableCell>
                 )}
+                {takingVotes && (
+                  <TableCell className="whitespace-nowrap text-end">
+                    {row.canVote && (
+                      <span className="inline-flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setOffice({ row, channel: "IN_PERSON" })}
+                        >
+                          <Building className="me-1 h-3.5 w-3.5" /> ثبت رأی حضوری
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setOffice({ row, channel: "PROXY" })}
+                        >
+                          <FilePenLine className="me-1 h-3.5 w-3.5" /> ثبت وکالت
+                        </Button>
+                      </span>
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -313,6 +345,15 @@ export default function VotersTab({
       <p className="text-xs text-muted-foreground">
         {toPersianDigits(rows.length)} از {toPersianDigits(data.rows.length)} ردیف
       </p>
+
+      {office && (
+        <OfficeVoteDialog
+          electionId={election.id}
+          voter={office.row}
+          channel={office.channel}
+          onClose={() => setOffice(null)}
+        />
+      )}
 
       {opening && (
         <OpenElectionDialog
