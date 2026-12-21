@@ -212,10 +212,25 @@ describe("updatePersonRole / deletePersonById", () => {
     expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { role: "MANAGER" } });
   });
 
-  it("deletes a person", async () => {
-    mock.person.findUnique.mockResolvedValue(personRow("p1"));
+  const noRecords = { ownedShops: 0, rentedShops: 0, histories: 0, charges: 0, payments: 0 };
+
+  it("deletes a person with no records, and their sessions", async () => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), _count: noRecords });
     expect((await deletePersonById("p1")).success).toBe(true);
     expect(mock.person.delete.mock.calls[0][0]).toEqual({ where: { id: "p1" } });
+    expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { personId: "p1" } });
+  });
+
+  it.each(Object.keys(noRecords))("refuses a person with %s", async (relation) => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), _count: { ...noRecords, [relation]: 1 } });
+    expect(await deletePersonById("p1")).toEqual({ success: false, message: errorMSG.personHasRecords });
+    expect(mock.person.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses an admin deleting themself", async () => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("admin"), role: "ADMIN", _count: noRecords });
+    expect(await deletePersonById("admin")).toEqual({ success: false, message: errorMSG.cannotDeleteSelf });
+    expect(mock.person.delete).not.toHaveBeenCalled();
   });
 
   it("refuses to delete an unknown person", async () => {

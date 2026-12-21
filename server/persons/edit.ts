@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import {
   AddPersonData,
   addPersonSchema,
+  SafePerson,
   UpdatePersonData,
   UpdatePersonRoleData,
   updatePersonRoleSchema,
@@ -269,14 +270,53 @@ export async function updatePersonRole(
   return { message: successMSG.personUpdated, lastName: updatedPerson.lastName };
 }
 
-export async function deletePerson(id: string): Promise<{ message: string }> {
-  const person = await db.person.findUnique({ where: { id } });
+/**
+ * Deletes a person who has no records. Units, history, charges and payments all
+ * point at the person, so deleting one who has any failed on the database's
+ * foreign keys with a raw error; deactivating keeps the records and locks the
+ * person out. An admin cannot delete themself.
+ */
+export async function deletePerson(
+  id: string,
+  actor: SafePerson
+): Promise<{ message: string }> {
+  if (id === actor.id) {
+    throw new Error(errorMSG.cannotDeleteSelf);
+  }
+
+  const person = await db.person.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      _count: {
+        select: {
+          ownedShops: true,
+          rentedShops: true,
+          histories: true,
+          charges: true,
+          payments: true,
+        },
+      },
+    },
+  });
 
   if (!person) {
     throw new Error(errorMSG.userNotFound);
   }
 
-  await db.person.delete({ where: { id } });
+  if (Object.values(person._count).some((count) => count > 0)) {
+    throw new Error(errorMSG.personHasRecords);
+  }
+
+  await assertNotLastAdmin(person);
+
+  // Sessions carry no foreign key, so they would outlive the person.
+  await db.$transaction([
+    db.session.deleteMany({ where: { personId: id } }),
+    db.person.delete({ where: { id } }),
+  ]);
 
   return { message: successMSG.personDeleted };
 }
