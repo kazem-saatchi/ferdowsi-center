@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { releaseBankTransaction } from "@/server/bank/release";
 
 export interface DeleteOperationResponse {
   success: boolean;
@@ -28,12 +29,11 @@ export async function undoOperation(
     await database.charge.deleteMany({ where: { operationId } });
 
     for (const charge of chargeBacks) {
-      // `referenceId` guards against clobbering a link that was since
-      // re-pointed at another record.
-      await database.bankTransaction.updateMany({
-        where: { id: charge.bankTransactionId!, referenceId: charge.id },
-        data: { registered: false, referenceId: null, referenceType: null },
-      });
+      await releaseBankTransaction(
+        database,
+        charge.bankTransactionId!,
+        charge.id
+      );
     }
 
     await database.operation.update({

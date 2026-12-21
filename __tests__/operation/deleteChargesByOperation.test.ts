@@ -34,7 +34,7 @@ describe("deleteChargesByOperation", () => {
     });
     expect(tx.bankTransaction.updateMany).toHaveBeenCalledWith({
       where: { id: "bank-1", referenceId: "charge-1" },
-      data: { registered: false, referenceId: null, referenceType: null },
+      data: { registered: false, referenceId: null, referenceType: null, category: null },
     });
     expect(tx.operation.update).toHaveBeenCalledWith({
       where: { id: "op-1" },

@@ -2,6 +2,7 @@
 // app/api/actions/payment, which add the session and role check.
 
 import { db } from "@/lib/db";
+import { releaseBankTransaction } from "@/server/bank/release";
 import { BALANCE_BUCKETS } from "@/utils/dashboardStats";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { resolveShopPersonAtDate } from "./occupant";
@@ -31,19 +32,7 @@ export async function deletePayment(
     await prisma.payment.delete({ where: { id: paymentId } });
 
     if (payment.bankTransactionId) {
-      // `referenceId: paymentId` guards against clobbering a link that was
-      // since re-pointed at another record.
-      await prisma.bankTransaction.updateMany({
-        where: {
-          id: payment.bankTransactionId,
-          referenceId: paymentId,
-        },
-        data: {
-          registered: false,
-          referenceId: null,
-          referenceType: null,
-        },
-      });
+      await releaseBankTransaction(prisma, payment.bankTransactionId, paymentId);
     }
   });
 

@@ -62,8 +62,8 @@ describe("deleteChargesByOperation", () => {
     });
     expect(tx.charge.deleteMany).toHaveBeenCalledWith({ where: { operationId: "op-1" } });
     expect(tx.bankTransaction.updateMany.mock.calls).toEqual([
-      [{ where: { id: "b1", referenceId: "c1" }, data: { registered: false, referenceId: null, referenceType: null } }],
-      [{ where: { id: "b2", referenceId: "c2" }, data: { registered: false, referenceId: null, referenceType: null } }],
+      [{ where: { id: "b1", referenceId: "c1" }, data: { registered: false, referenceId: null, referenceType: null, category: null } }],
+      [{ where: { id: "b2", referenceId: "c2" }, data: { registered: false, referenceId: null, referenceType: null, category: null } }],
     ]);
     expect(tx.operation.update).toHaveBeenCalledWith({ where: { id: "op-1" }, data: { deleted: true } });
   });
