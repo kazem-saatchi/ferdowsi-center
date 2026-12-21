@@ -172,6 +172,15 @@ export async function updatePerson(
     await assertNotLastAdmin(current);
   }
 
+  // National IDs are unique; a clash used to surface as a raw database error.
+  const idHolder = await db.person.findFirst({
+    where: { IdNumber: input.IdNumber, id: { not: input.id } },
+    select: { id: true },
+  });
+  if (idHolder) {
+    throw new Error(errorMSG.duplicateId);
+  }
+
   const nameChanged =
     current.firstName !== input.firstName ||
     current.lastName !== input.lastName;

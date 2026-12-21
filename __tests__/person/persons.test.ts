@@ -17,7 +17,7 @@ import { labels } from "@/utils/label";
 
 jest.mock("@/lib/db", () => {
   const model = () => ({
-    findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(),
+    findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(),
     updateMany: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(), count: jest.fn(), aggregate: jest.fn(),
   });
   const m = {
@@ -165,6 +165,15 @@ describe("updatePersonInfo", () => {
 
   it("refuses an unknown person", async () => {
     expect(await updatePersonInfo(data)).toEqual({ success: false, message: errorMSG.personNotFound });
+  });
+
+  it("refuses a national ID that belongs to someone else", async () => {
+    mock.person.findUnique.mockResolvedValue({ firstName: "علی", lastName: "رضایی" });
+    mock.person.findFirst.mockResolvedValue({ id: "p2" });
+
+    expect(await updatePersonInfo(data)).toEqual({ success: false, message: errorMSG.duplicateId });
+    expect(mock.person.findFirst).toHaveBeenCalledWith({ where: { IdNumber: "0011", id: { not: "p1" } }, select: { id: true } });
+    expect(mock.person.update).not.toHaveBeenCalled();
   });
 });
 
