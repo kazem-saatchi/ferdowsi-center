@@ -10,6 +10,7 @@ import getVoterRoll from "@/app/api/actions/election/getVoterRoll";
 import getLinkVoters from "@/app/api/actions/election/getLinkVoters";
 import getMyInspections from "@/app/api/actions/election/getMyInspections";
 import getInspectorElection from "@/app/api/actions/election/getInspectorElection";
+import getElectionResults from "@/app/api/actions/election/getElectionResults";
 
 //------------------ELECTION--------------------
 // Every key starts with "election", so one invalidation after a write
@@ -24,6 +25,7 @@ export const electionKeys = {
   candidates: (id: string) => ["election", "candidates", id] as const,
   roll: (id: string) => ["election", "roll", id] as const,
   links: (id: string) => ["election", "links", id] as const,
+  results: (id: string) => ["election", "results", id] as const,
   myInspections: ["election", "my-inspections"] as const,
   inspectorElection: (id: string) => ["election", "inspector", id] as const,
 };
@@ -112,5 +114,14 @@ export function useSearchOwners(query: string) {
     queryFn: async () => await searchOwners({ query: trimmed }),
     enabled: trimmed.length >= 2,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Only once the election is closed: the server refuses before. */
+export function useElectionResults(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: electionKeys.results(id),
+    queryFn: async () => await getElectionResults(id),
+    enabled,
   });
 }

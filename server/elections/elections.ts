@@ -30,6 +30,7 @@ import { SafePerson } from "@/schema/personSchema";
 import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
+import { BLANK_TALLY_KEY } from "@/lib/election/tally";
 import { logAdminEvent } from "./audit";
 import { openChecks } from "./openChecks";
 import { withDraftElection } from "./locks";
@@ -244,8 +245,9 @@ export async function cancelElection(
 //------------------------------------------------------------------------------
 // Opening (ELEC-04)
 
-/** The key of a race's tally row for ballots that chose nobody in it. */
-export const BLANK_TALLY_KEY = "BLANK";
+// The key of a race's BLANK tally row; it lives in lib/election/tally.ts so
+// the count (results.ts) can use it without importing this module's writes.
+export { BLANK_TALLY_KEY };
 
 /** Every ElectionTally row of an election, at zero: one per candidate and one
  *  BLANK per race. Made when the election opens, because candidates are fixed

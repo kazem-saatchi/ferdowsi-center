@@ -29,6 +29,7 @@ import CandidatesTab from "@/components/election/admin/CandidatesTab";
 import InspectorsTab from "@/components/election/admin/InspectorsTab";
 import VotersTab from "@/components/election/admin/VotersTab";
 import LinksTab from "@/components/election/admin/LinksTab";
+import ResultsTab from "@/components/election/admin/ResultsTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import CloseElectionDialog from "@/components/election/admin/CloseElectionDialog";
 import ComingSoon from "@/components/election/admin/ComingSoon";
@@ -51,7 +52,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const COMING: Partial<Record<Tab, string>> = {
-  results: "شمارش آرا پس از پایان رأی‌گیری.",
   log: "گزارش همه‌ی رویدادهای این انتخابات.",
 };
 
@@ -152,6 +152,7 @@ export default function ElectionDetailPage() {
           <VotersTab election={election} onShowInspectors={() => setTab("inspectors")} />
         )}
         {tab === "links" && <LinksTab election={election} />}
+        {tab === "results" && <ResultsTab election={election} />}
         {COMING[tab] && <ComingSoon what={COMING[tab]!} />}
       </PageBody>
       {closing && (
