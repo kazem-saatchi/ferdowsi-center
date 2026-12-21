@@ -42,6 +42,12 @@ export async function verifyToken(): Promise<AuthResult> {
       return { success: false, message: errorMSG.userNotFound };
     }
 
+    // Deactivating a person locks them out at once, sessions already open
+    // included.
+    if (!person.isActive) {
+      return { success: false, message: errorMSG.accountInactive };
+    }
+
     return { success: true, message: successMSG.userVerified, person };
   } catch (error) {
     if (error instanceof Error) {

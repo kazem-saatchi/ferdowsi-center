@@ -295,6 +295,13 @@ describe("loginUser", () => {
     expect(cookieSet).not.toHaveBeenCalled();
   });
 
+  it("refuses an inactive person once the password matches", async () => {
+    mock.person.findUnique.mockResolvedValue({ ...user, isActive: false });
+    expect(await loginUser({ IdNumber: "n-u1", password: "right" })).toEqual({ success: false, message: errorMSG.accountInactive });
+    expect(mock.session.create).not.toHaveBeenCalled();
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
   it("hides a database error behind a generic message", async () => {
     mock.person.findUnique.mockRejectedValue(new Error("db down"));
     jest.spyOn(console, "error").mockImplementation(() => {});

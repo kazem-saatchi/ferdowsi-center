@@ -4,6 +4,7 @@
 import { db } from "@/lib/db";
 import { comparePassword } from "@/utils/hashPassword";
 import { labels } from "@/utils/label";
+import { errorMSG } from "@/utils/messages";
 import { Role } from "@prisma/client";
 import { deleteExpiredSessions } from "./session";
 
@@ -32,6 +33,11 @@ export async function startSession(data: LoginData): Promise<LoginResult> {
 
   if (!isPasswordValid) {
     return { success: false, message: labels.invalidPassword };
+  }
+
+  // Said only after the password matched, so it tells a guesser nothing.
+  if (!user.isActive) {
+    return { success: false, message: errorMSG.accountInactive };
   }
 
   // Expired sessions are useless but are otherwise never removed.

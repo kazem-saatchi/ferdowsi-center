@@ -1,6 +1,7 @@
 export const errorMSG = {
   unauthorized: "دسترسی غیرمجاز. لطفاً وارد شوید.",
   sessionExpired: "لطفا ابتدا وارد حساب کاربری شوید",
+  accountInactive: "حساب کاربری شما غیرفعال است.",
   noPermission: "شما مجوز انجام این عمل را ندارید.",
   invalidInput: "داده‌های ورودی نامعتبر است.",
   invalidPassword: "رمز عبور فعلی اشتباه است",
