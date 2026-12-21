@@ -2,7 +2,8 @@
 // straight into object storage. Called by the action in app/api/actions/bucket,
 // which adds the session and role check.
 
-import { S3 } from "aws-sdk";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 import { errorMSG } from "@/utils/messages";
 import { isUploadFolder } from "@/utils/uploadFolders";
@@ -20,6 +21,8 @@ const EXTENSIONS: Record<string, string> = {
   "image/jpg": "jpg",
   "image/png": "png",
 };
+
+const UPLOAD_LINK_FAILED = "آدرس بارگذاری ساخته نشد. دوباره تلاش کنید.";
 
 export interface GenerateUploadUrlResponse {
   success: boolean;
@@ -49,22 +52,29 @@ export async function createUploadUrl(
   const key = `${folderName}/${randomUUID()}.${extension}`;
 
   try {
-    const s3 = new S3({
-      accessKeyId,
-      secretAccessKey,
+    const s3 = new S3Client({
+      credentials: { accessKeyId, secretAccessKey },
       endpoint,
-      s3ForcePathStyle: true,
-      signatureVersion: "v4",
+      forcePathStyle: true,
+      // The region aws-sdk v2 signed with when none was set; the storage's
+      // own S3 endpoint ignores it.
+      region: "us-east-1",
+      // Otherwise the signed link carries a checksum of an empty body, which
+      // the real file then fails. Checksums only where an operation needs one.
+      requestChecksumCalculation: "WHEN_REQUIRED",
     });
 
-    // A pre-signed URL for the client to put the file with.
-    const uploadUrl = await s3.getSignedUrlPromise("putObject", {
-      Bucket: bucket,
-      Key: key,
-      ContentType: fileType,
-      ACL: "public-read", // Make object public
-      Expires: 3600, // 1 hour
-    });
+    // A pre-signed URL for the client to put the file with, valid an hour.
+    const uploadUrl = await getSignedUrl(
+      s3,
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        ContentType: fileType,
+        ACL: "public-read", // Make object public
+      }),
+      { expiresIn: 3600 }
+    );
 
     return {
       success: true,
@@ -73,10 +83,8 @@ export async function createUploadUrl(
       message: "آدرس بارگذاری ساخته شد.",
     };
   } catch (error) {
-    return {
-      success: false,
-      message:
-        error instanceof Error ? error.message : "An unknown error occurred",
-    };
+    // The storage service's own English error is for the log, not the admin.
+    console.error("Failed to sign an upload link:", error);
+    return { success: false, message: UPLOAD_LINK_FAILED };
   }
 }
