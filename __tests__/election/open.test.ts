@@ -46,7 +46,18 @@ function setUp(over: { election?: object; races?: object[]; inspectors?: object[
   mockDb.election.findUnique.mockResolvedValue({ ...draft, ...over.election });
   mockDb.election.updateMany.mockResolvedValue({ count: 1 });
   mockDb.electionRace.findMany.mockResolvedValue(
-    over.races ?? [{ title: "هیئت مدیره", seats: 5, candidates: [{ id: "c1" }] }]
+    over.races ?? [
+      { id: "r1", title: "هیئت مدیره", seats: 1, candidates: [{ id: "c1", withdrawn: false }] },
+      {
+        id: "r2",
+        title: "بازرس",
+        seats: 1,
+        candidates: [
+          { id: "c2", withdrawn: false },
+          { id: "c3", withdrawn: false },
+        ],
+      },
+    ]
   );
   mockDb.electionInspector.findMany.mockResolvedValue(
     over.inspectors ?? [
@@ -56,6 +67,7 @@ function setUp(over: { election?: object; races?: object[]; inspectors?: object[
   );
   mockDb.shop.findMany.mockResolvedValue(SHOPS);
   mockDb.electionVoter.createMany.mockResolvedValue({ count: 0 });
+  mockDb.electionTally.createMany.mockResolvedValue({ count: 0 });
   mockDb.electionAccessLog.create.mockResolvedValue({});
 }
 
@@ -83,11 +95,34 @@ describe("opening an election", () => {
     expect(OPEN_TRANSACTION.timeout).toBeGreaterThan(5000);
   });
 
+  it("creates every tally row at zero: one per candidate and one BLANK per race", async () => {
+    setUp();
+    await openElection({ id: "e1" }, actor, now);
+    expect(mockDb.electionTally.createMany).toHaveBeenCalledTimes(1);
+    expect(mockDb.electionTally.createMany.mock.calls[0][0].data).toEqual([
+      { raceId: "r1", key: "c1", weight: 0, ballots: 0 },
+      { raceId: "r1", key: "BLANK", weight: 0, ballots: 0 },
+      { raceId: "r2", key: "c2", weight: 0, ballots: 0 },
+      { raceId: "r2", key: "c3", weight: 0, ballots: 0 },
+      { raceId: "r2", key: "BLANK", weight: 0, ballots: 0 },
+    ]);
+    expect(mockDb.electionTally.upsert).not.toHaveBeenCalled();
+  });
+
+  it("gives a race without candidates its BLANK row", async () => {
+    setUp({ races: [{ id: "r1", title: "هیئت مدیره", seats: 5, candidates: [] }] });
+    await openElection({ id: "e1" }, actor, now);
+    expect(mockDb.electionTally.createMany.mock.calls[0][0].data).toEqual([
+      { raceId: "r1", key: "BLANK", weight: 0, ballots: 0 },
+    ]);
+  });
+
   it("refuses when the conditional update changes nothing (opened meanwhile)", async () => {
     setUp();
     mockDb.election.updateMany.mockResolvedValue({ count: 0 });
     await expect(openElection({ id: "e1" }, actor, now)).rejects.toThrow(errorMSG.electionNotDraft);
     expect(mockDb.electionVoter.createMany).not.toHaveBeenCalled();
+    expect(mockDb.electionTally.createMany).not.toHaveBeenCalled();
     expect(mockDb.electionAccessLog.create).not.toHaveBeenCalled();
   });
 
@@ -119,7 +154,7 @@ describe("opening an election", () => {
   });
 
   it("only warns about a race with fewer candidates than seats", async () => {
-    setUp({ races: [{ title: "هیئت مدیره", seats: 5, candidates: [] }] });
+    setUp({ races: [{ id: "r1", title: "هیئت مدیره", seats: 5, candidates: [] }] });
     const result = await openElection({ id: "e1" }, actor, now);
     expect(result.warnings).toHaveLength(1);
     expect(result.voters).toBe(2);

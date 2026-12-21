@@ -242,6 +242,21 @@ export async function cancelElection(
 //------------------------------------------------------------------------------
 // Opening (ELEC-04)
 
+/** The key of a race's tally row for ballots that chose nobody in it. */
+export const BLANK_TALLY_KEY = "BLANK";
+
+/** Every ElectionTally row of an election, at zero: one per candidate and one
+ *  BLANK per race. Made when the election opens, because candidates are fixed
+ *  from then on (a withdrawn one keeps its row, at whatever it had). */
+export function tallyRows(
+  races: { id: string; candidates: { id: string }[] }[]
+): { raceId: string; key: string; weight: number; ballots: number }[] {
+  return races.flatMap((race) => [
+    ...race.candidates.map((c) => ({ raceId: race.id, key: c.id, weight: 0, ballots: 0 })),
+    { raceId: race.id, key: BLANK_TALLY_KEY, weight: 0, ballots: 0 },
+  ]);
+}
+
 /** Rows per createMany: a few hundred owners fit in one, but a bound keeps a
  *  single statement well under Postgres' parameter limit whatever the size. */
 const VOTER_BATCH = 500;
@@ -266,7 +281,11 @@ export const OPEN_TRANSACTION = { maxWait: 10_000, timeout: 60_000 } as const;
  *  4. Each voter gets a fresh token, stored only as its hash (lookup) and its
  *     encrypted copy (so an admin can send the same link again). The token
  *     itself is never stored.
- *  5. openedAt / openedBy, and ELECTION_OPENED in the log. */
+ *  5. Every tally row, at zero: one per candidate and one BLANK per race
+ *     (tallyRows). Casting a ballot only ever increments existing rows, so
+ *     two ballots cast at once can neither lose an increment nor both try
+ *     to create the same row.
+ *  6. openedAt / openedBy, and ELECTION_OPENED in the log. */
 export async function openElection(
   data: ElectionIdData,
   actor: Actor,
@@ -288,9 +307,10 @@ export async function openElection(
       tx.electionRace.findMany({
         where: { electionId: election.id },
         select: {
+          id: true,
           title: true,
           seats: true,
-          candidates: { where: { withdrawn: false }, select: { id: true } },
+          candidates: { select: { id: true, withdrawn: true } },
         },
       }),
       tx.electionInspector.findMany({
@@ -306,7 +326,7 @@ export async function openElection(
       races: races.map((race) => ({
         title: race.title,
         seats: race.seats,
-        candidates: race.candidates.length,
+        candidates: race.candidates.filter((c) => !c.withdrawn).length,
       })),
       closesAt: election.closesAt,
       inspectors: inspectors.map((i) => ({ personName: i.personName, hasKey: !!i.publicKey })),
@@ -334,6 +354,7 @@ export async function openElection(
     for (let i = 0; i < rows.length; i += VOTER_BATCH) {
       await tx.electionVoter.createMany({ data: rows.slice(i, i + VOTER_BATCH) });
     }
+    await tx.electionTally.createMany({ data: tallyRows(races) });
 
     const weights = summarizeWeights(owners, election.weighting, election.quorumPercent);
     await logAdminEvent(tx, {
