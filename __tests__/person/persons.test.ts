@@ -88,12 +88,12 @@ beforeEach(() => {
 });
 
 describe("addPerson", () => {
-  const data = { IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null, password: "secret" };
+  const data = { IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null, password: "secret-1" };
 
   it("creates a person with a hashed password", async () => {
     const result = await addPerson(data);
     expect(result).toEqual({ success: true, data: { id: "new", message: expect.any(String) } });
-    expect(mock.person.create.mock.calls[0][0]).toEqual({ data: { ...data, password: "hash:secret" } });
+    expect(mock.person.create.mock.calls[0][0]).toEqual({ data: { ...data, password: "hash:secret-1" } });
   });
 
   it("refuses a national ID already on file", async () => {
@@ -102,13 +102,14 @@ describe("addPerson", () => {
     expect(mock.person.create).not.toHaveBeenCalled();
   });
 
-  it("refuses a short password", async () => {
-    expect((await addPerson({ ...data, password: "1234" })).success).toBe(false);
+  it("refuses a password under 8 characters", async () => {
+    expect(await addPerson({ ...data, password: "1234567" })).toEqual({ success: false, message: errorMSG.passwordTooShort });
+    expect(mock.person.create).not.toHaveBeenCalled();
   });
 });
 
 describe("addPersonsFromFile", () => {
-  const row = (id: string) => ({ IdNumber: id, firstName: "ف", lastName: id, phoneOne: `0912${id}`, phoneTwo: null, password: "" });
+  const row = (id: string) => ({ IdNumber: id, firstName: "ف", lastName: id, phoneOne: `0912000${id}`, phoneTwo: null, password: "" });
 
   it("adds new people with their first phone as password and skips known IDs", async () => {
     mock.person.findUnique.mockImplementation(async ({ where }) => (where.IdNumber === "222" ? { id: "x" } : null));
@@ -117,7 +118,7 @@ describe("addPersonsFromFile", () => {
 
     expect(result).toEqual({ success: true, data: { message: expect.any(String), count: 1, skippedIdNumbers: ["222"] } });
     expect(mock.person.create.mock.calls.map((c) => c[0].data)).toEqual([
-      { IdNumber: "111", firstName: "ف", lastName: "111", phoneOne: "0912111", phoneTwo: null, password: "hash:0912111" },
+      { IdNumber: "111", firstName: "ف", lastName: "111", phoneOne: "0912000111", phoneTwo: null, password: "hash:0912000111" },
     ]);
   });
 
@@ -251,6 +252,10 @@ describe("updateUserPassword", () => {
     expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "u1" }, data: { password: "hash:new-secret" } });
   });
 
+  it("refuses a new password under 8 characters", async () => {
+    expect(await updateUserPassword({ ...change, password: "short" })).toEqual({ success: false, message: errorMSG.passwordTooShort });
+  });
+
   it("refuses a wrong current password", async () => {
     actor = { id: "u1", role: "USER", firstName: "", lastName: "" };
     expect(await updateUserPassword({ ...change, currentPassword: "nope" })).toEqual({ success: false, message: errorMSG.invalidPassword });
@@ -331,7 +336,7 @@ describe("loginUser", () => {
   });
 
   it.each([
-    ["an unknown national ID", null, "right", labels.userNotFound],
+    ["an unknown national ID", null, "right", labels.invalidPassword],
     ["a wrong password", user, "wrong", labels.invalidPassword],
   ])("refuses %s", async (_label, found, password, message) => {
     mock.person.findUnique.mockResolvedValue(found);
@@ -345,6 +350,12 @@ describe("loginUser", () => {
     expect(await loginUser({ IdNumber: "n-u1", password: "right" })).toEqual({ success: false, message: errorMSG.accountInactive });
     expect(mock.session.create).not.toHaveBeenCalled();
     expect(cookieSet).not.toHaveBeenCalled();
+  });
+
+  it("checks a password even for an unknown national ID, so both take as long", async () => {
+    const { comparePassword } = jest.requireMock("@/utils/hashPassword");
+    await loginUser({ IdNumber: "unknown", password: "guess" });
+    expect(comparePassword).toHaveBeenCalledWith("guess", expect.any(String));
   });
 
   it("hides a database error behind a generic message", async () => {

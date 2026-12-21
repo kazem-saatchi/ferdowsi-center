@@ -2,6 +2,7 @@ export const errorMSG = {
   unauthorized: "دسترسی غیرمجاز. لطفاً وارد شوید.",
   sessionExpired: "لطفا ابتدا وارد حساب کاربری شوید",
   accountInactive: "حساب کاربری شما غیرفعال است.",
+  passwordTooShort: "رمز عبور باید حداقل ۸ حرف باشد.",
   lastAdmin:
     "این شخص تنها مدیر فعال سامانه است. ابتدا شخص دیگری را مدیر کنید.",
   noPermission: "شما مجوز انجام این عمل را ندارید.",

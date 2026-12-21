@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { errorMSG } from "@/utils/messages";
 // Type-only import keeps @prisma/client out of the browser bundle: this file is
 // reached from client components.
 import type { Person } from "@prisma/client";
@@ -16,7 +17,7 @@ export const addPersonSchema = z.object({
   IdNumber: z.string(),
   firstName: z.string(),
   lastName: z.string(),
-  password: z.string().min(5),
+  password: z.string().min(8, errorMSG.passwordTooShort),
 });
 
 export type AddPersonData = z.infer<typeof addPersonSchema>;
@@ -62,7 +63,7 @@ export type UpdatePersonRoleData = z.infer<typeof updatePersonRoleSchema>;
 //--------------------------------------------------------------------------------------
 export const updatePersonPassword = z.object({
   userId: z.string(),
-  password: z.string().min(8),
+  password: z.string().min(8, errorMSG.passwordTooShort),
   currentPassword: z.string(),
 });
 
