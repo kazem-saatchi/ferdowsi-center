@@ -1,49 +1,8 @@
 "use server";
 
-import { db } from "@/lib/db";
+import { toggleRegisterAble } from "@/server/bank/registerAble";
 import { adminWriteAction } from "@/utils/handleServerAction";
-import { Person } from "@prisma/client";
-
-type Response = {
-  success: boolean;
-  message: string;
-};
-
-async function setAsRegisterAble(
-  id: string,
-  person: Person
-): Promise<Response> {
-  // Input validation
-  if (!id || typeof id !== "string") {
-    return { success: false, message: "شناسه تراکنش نامعتبر است." };
-  }
-
-  const bankTransaction = await db.bankTransaction.findUnique({
-    where: { id },
-  });
-
-  if (!bankTransaction) {
-    return { success: false, message: "تراکنش یافت نشد" };
-  }
-
-  try {
-    await db.bankTransaction.update({
-      where: { id: bankTransaction.id },
-      data: { registerAble: !bankTransaction.registerAble },
-    });
-  } catch (error) {
-    return {
-      success: false,
-      message: "عملیلت ناموفق بود",
-    };
-  }
-
-  return {
-    success: true,
-    message: `با موفقیت ${bankTransaction.registerAble ? "حذف" : "اضافه"} شد`,
-  };
-}
 
 export default async function setRegisterAbleAction(id: string) {
-  return adminWriteAction(async (person) => setAsRegisterAble(id, person));
+  return adminWriteAction(() => toggleRegisterAble(id));
 }
