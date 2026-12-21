@@ -21,9 +21,11 @@ const inspectorVoterHref = (electionId: string, voterId: string) =>
   `/user/inspector/elections/${electionId}/voters/${voterId}`;
 
 const RESTORE_BLOCKED = {
-  STATUS: "پس از انتشار نتایج، لغو ابطال ممکن نیست.",
+  STATUS: "پس از بستن انتخابات، لغو ابطال ممکن نیست.",
   NO_KEY_COPY: "برای کلید شما نسخه‌ای از پیوند برگه ثبت نشده است.",
 } as const;
+
+const ANNUL_UNTIL_CLOSE = "ابطال و لغو ابطال فقط تا بستن انتخابات ممکن است.";
 
 /** ELEC-14: the voter record for an inspector of the election, with the
  *  evidence, annul and restore. The key file is read in this page and held
@@ -79,6 +81,8 @@ export default function InspectorVoterRecordPage() {
               <span className="max-w-48 text-xs text-muted-foreground">
                 {RESTORE_BLOCKED[me.restoreBlocked]}
               </span>
+            ) : record.vote && record.election.status !== "OPEN" ? (
+              <span className="max-w-48 text-xs text-muted-foreground">{ANNUL_UNTIL_CLOSE}</span>
             ) : undefined
           }
           evidence={

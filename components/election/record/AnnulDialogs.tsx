@@ -214,7 +214,8 @@ export function AnnulDialog({
           <KeyStep record={record} keyFile={keyFile} onKey={onKey} state={state} />
           <p className="text-xs text-muted-foreground">
             وزن و یک برگه از شمارش هر نامزدِ این برگه (یا «سفید») کم می‌شود. چیزی پاک نمی‌شود: برگه،
-            ردیف رأی‌دهنده و گزارش کامل می‌مانند و با «لغو ابطال» تا پیش از انتشار نتایج برمی‌گردد.
+            ردیف رأی‌دهنده و گزارش کامل می‌مانند و با «لغو ابطال» تا بستن انتخابات برمی‌گردد. پس از بستن
+            انتخابات نه ابطال ممکن است نه لغو ابطال.
           </p>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
@@ -276,7 +277,7 @@ export function RestoreDialog({
               <CheckCircle2 className="h-4 w-4 text-emerald-600" /> رأی‌دهنده دوباره رأی نداده است
             </li>
             <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> نتایج هنوز منتشر نشده است
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> انتخابات هنوز بسته نشده است
             </li>
             {revote && (
               <li className="flex items-center gap-2">

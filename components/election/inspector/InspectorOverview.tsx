@@ -205,6 +205,11 @@ export default function InspectorOverview({ election }: { election: InspectorEle
         نتیجه‌ها تا پایان رأی‌گیری برای بازرسان هم پنهان است. کلید شما فقط پیوند رأی‌دهنده و برگه را
         باز می‌کند، نه انتخاب‌ها را.
       </p>
+      <p className="text-xs text-muted-foreground">
+        ابطال رأی و لغو ابطال فقط تا بستن انتخابات ممکن است؛ پس از آن جمع آرای هر نامزد دیده می‌شود
+        و هر تغییری رأی همان مالک را آشکار می‌کرد. باز کردن و بررسی شواهد هویت پس از بستن هم ممکن
+        است.
+      </p>
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">
         {(
           [

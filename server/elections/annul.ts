@@ -157,8 +157,9 @@ export interface MovedVote {
 // Annul
 
 /** Annuls one vote, in one transaction with the election row locked:
- *  1. the election is OPEN or CLOSED (never PUBLISHED or CANCELLED); a revote
- *     only while it still takes votes;
+ *  1. the election is OPEN (ANNUL_STATUSES: never after closing, when the
+ *     totals are visible to admins); a revote only while it still takes
+ *     votes;
  *  2. the voter is this election's, has voted and is not annulled (a vote
  *     cast on the new link after an annulment with a revote cleared that
  *     annulment, so it is annulled here like any other);
@@ -304,7 +305,7 @@ async function movedVoteOf(tx: Tx, voterId: string): Promise<MovedVote> {
 const date = (text: string | null | undefined) => (text ? new Date(text) : null);
 
 /** Undoes an annulment, in one transaction with the election row locked:
- *  only while the results are not published, the voter has not voted again,
+ *  only while the election is OPEN, the voter has not voted again,
  *  and with the same key check as the annulment. The ballot is counted
  *  again (weight and 1 ballot back on each of its tally rows) and the annul
  *  fields are cleared. After a revote that was not used, the vote and its

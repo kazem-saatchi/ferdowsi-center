@@ -34,7 +34,8 @@ export default function AdminVoterRecordPage() {
     );
   }
   const record = data.data;
-  const canRefer = record.election.status === "OPEN" || record.election.status === "CLOSED";
+  // Inspectors can annul only while the election is open (ANNUL_STATUSES).
+  const canRefer = record.election.status === "OPEN";
 
   return (
     <Page>

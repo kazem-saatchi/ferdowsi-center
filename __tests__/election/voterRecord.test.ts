@@ -255,11 +255,24 @@ describe("the voter record", () => {
     expect(record.inspector).toMatchObject({ canAnnul: false, canRestore: true, restoreBlocked: null });
     expect(record.annulment).toMatchObject({ byName: "داوود فرهمند", revoteAllowed: false });
 
-    mockDb.electionVoter.findUnique.mockResolvedValue(
-      voter({ annulledAt: min(30), election: { ...election, status: "PUBLISHED" } })
+    for (const status of ["CLOSED", "PUBLISHED"]) {
+      mockDb.electionVoter.findUnique.mockResolvedValue(
+        voter({ annulledAt: min(30), election: { ...election, status } })
+      );
+      record = await viewVoterRecord({ electionId: "e1", voterId: "v1" }, { kind: "INSPECTOR", inspector }, inspectorPerson, now);
+      expect(record.inspector).toMatchObject({ canAnnul: false, canRestore: false, restoreBlocked: "STATUS" });
+    }
+  });
+
+  it.each(["CLOSED", "PUBLISHED"])("offers no annul once the election is %s", async (status) => {
+    mockDb.electionVoter.findUnique.mockResolvedValue(voter({ election: { ...election, status } }));
+    const record = await viewVoterRecord(
+      { electionId: "e1", voterId: "v1" },
+      { kind: "INSPECTOR", inspector },
+      inspectorPerson,
+      now
     );
-    record = await viewVoterRecord({ electionId: "e1", voterId: "v1" }, { kind: "INSPECTOR", inspector }, inspectorPerson, now);
-    expect(record.inspector).toMatchObject({ canRestore: false, restoreBlocked: "STATUS" });
+    expect(record.inspector).toMatchObject({ canAnnul: false, canRestore: false, restoreBlocked: null });
   });
 
   it("refuses a voter of another election, and an inspector of another election", async () => {
@@ -328,15 +341,33 @@ describe("referral to the inspectors", () => {
     });
   });
 
-  it("needs a note, and an election between opening and publishing", async () => {
+  it("needs a note", async () => {
     await expect(referVoter({ electionId: "e1", voterId: "v1", note: " " }, admin)).rejects.toThrow(
       errorMSG.referNoteRequired
     );
-    mockDb.electionVoter.findUnique.mockResolvedValue(voter({ election: { ...election, status: "PUBLISHED" } }));
-    await expect(referVoter({ electionId: "e1", voterId: "v1", note: "یادداشت" }, admin)).rejects.toThrow(
-      errorMSG.referOnlyAfterOpen
-    );
     expect(mockDb.electionVoter.update).not.toHaveBeenCalled();
+  });
+
+  it.each(["CLOSED", "PUBLISHED", "CANCELLED"])(
+    "is refused once the election is %s: an inspector could no longer annul",
+    async (status) => {
+      mockDb.electionVoter.findUnique.mockResolvedValue(voter({ election: { ...election, status } }));
+      await expect(
+        referVoter({ electionId: "e1", voterId: "v1", note: "یادداشت" }, admin)
+      ).rejects.toThrow(errorMSG.referOnlyAfterOpen);
+      expect(mockDb.electionVoter.update).not.toHaveBeenCalled();
+      expect(logged("VOTER_REFERRED")).toEqual([]);
+    }
+  );
+
+  it("is allowed while OPEN, even past the closing time before an admin closes it", async () => {
+    mockDb.electionVoter.update.mockResolvedValue({});
+    mockDb.electionVoter.findUnique.mockResolvedValue(
+      voter({ election: { ...election, closesAt: new Date(now.getTime() - hour) } })
+    );
+    await expect(
+      referVoter({ electionId: "e1", voterId: "v1", note: "یادداشت" }, admin, now)
+    ).resolves.toEqual({ message: successMSG.voterReferred });
   });
 });
 

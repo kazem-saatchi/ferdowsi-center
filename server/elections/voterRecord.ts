@@ -42,9 +42,12 @@ import { acceptsVotes } from "./voting";
 type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
 
 /** When an inspector may annul or restore a vote (annul.ts), and an admin
- *  refer a voter to them: while voting and after closing, until the results
- *  are published. A cancelled election is never counted. */
-export const ANNUL_STATUSES: readonly ElectionStatus[] = ["OPEN", "CLOSED"];
+ *  refer a voter to them: only while the election is OPEN. Once it is
+ *  closed an admin sees each candidate's totals, so an annul or a restore
+ *  then would let them diff the totals before and after against the log
+ *  row that names the voter, and learn that vote. Opening and reviewing
+ *  evidence stay allowed after closing: they change no total. */
+export const ANNUL_STATUSES: readonly ElectionStatus[] = ["OPEN"];
 
 /** Who is looking: an admin (ADMIN only, through adminWriteAction since the
  *  view is logged) or an inspector of the voter's election. */
@@ -561,8 +564,8 @@ export async function viewVoterRecord(
 //------------------------------------------------------------------------------
 // Referral to the inspectors (admin)
 
-/** Statuses in which a voter can still be looked at by an inspector and,
- *  if need be, annulled. */
+/** Statuses in which a referred voter can still be annulled by an
+ *  inspector: a referral after that would lead nowhere. */
 const REFER_STATUSES: readonly ElectionStatus[] = ANNUL_STATUSES;
 
 /** "ارجاع به بازرس": sets referredAt, referredBy (the admin) and the note,

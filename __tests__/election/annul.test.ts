@@ -373,18 +373,25 @@ describe("annulling a vote", () => {
     expect(snapshot()).toBe(before);
   });
 
-  it.each(["PUBLISHED", "CANCELLED", "DRAFT"])("refuses when the election is %s", async (status) => {
+  it.each(["CLOSED", "PUBLISHED", "CANCELLED", "DRAFT"])("refuses when the election is %s", async (status) => {
     const c = await cast("v1", 3, BALLOTS.full);
+    const before = snapshot();
     mockDb.$queryRaw.mockImplementation(async () => [election(status)]);
     mockDb.electionVoter.findUnique.mockResolvedValue(voterRow(c));
     mockDb.ballot.findUnique.mockResolvedValue(ballotRow(c));
+    mockDb.electionVoter.updateMany.mockClear();
     await expect(annul(c)).rejects.toThrow(errorMSG.annulNotAllowed);
     expect(mockDb.ballot.updateMany).not.toHaveBeenCalled();
+    expect(mockDb.electionVoter.updateMany).not.toHaveBeenCalled();
+    expect(snapshot()).toBe(before);
+    expect(logged("VOTE_ANNULLED")).toEqual([]);
   });
 
-  it("is allowed after closing, but not with a revote", async () => {
+  it("is allowed while OPEN past the closing time, but not with a revote", async () => {
     const c = await cast("v1", 3, BALLOTS.full);
-    mockDb.$queryRaw.mockImplementation(async () => [election("CLOSED")]);
+    mockDb.$queryRaw.mockImplementation(async () => [
+      { ...election("OPEN"), closesAt: new Date(later.getTime() - 1) },
+    ]);
     mockDb.electionVoter.findUnique.mockResolvedValue(voterRow(c));
     mockDb.ballot.findUnique.mockResolvedValue(ballotRow(c));
     await expect(annul(c, { revoteAllowed: true })).rejects.toThrow(errorMSG.revoteOnlyWhileVoting);
@@ -517,10 +524,15 @@ describe("restoring an annulled vote", () => {
     expect(snapshot()).toBe(before);
   });
 
-  it.each(["PUBLISHED", "CANCELLED"])("refuses when the election is %s", async (status) => {
+  it.each(["CLOSED", "PUBLISHED", "CANCELLED"])("refuses when the election is %s", async (status) => {
     const { c } = await annulled("full");
+    const before = snapshot();
     mockDb.$queryRaw.mockImplementation(async () => [election(status)]);
+    mockDb.ballot.updateMany.mockClear();
     await expect(restore(c)).rejects.toThrow(errorMSG.annulNotAllowed);
+    expect(mockDb.ballot.updateMany).not.toHaveBeenCalled();
+    expect(snapshot()).toBe(before);
+    expect(logged("VOTE_RESTORED")).toEqual([]);
   });
 
   it("refuses a vote that is not annulled, and another voter's ballot", async () => {
