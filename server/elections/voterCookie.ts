@@ -59,6 +59,23 @@ export function verifyVoterCookie(
   value: string | undefined | null,
   now: Date = new Date()
 ): VoterCookie | null {
+  const session = readVoterCookie(value, now);
+  return session ? { voterId: session.voterId, tokenVersion: session.tokenVersion } : null;
+}
+
+export interface VoterSession extends VoterCookie {
+  /** When the link was opened and the cookie set: the voting session
+   *  starts here. The identity step must be filled in again in every session
+   *  (ELEC-07), so a later holder of the link cannot vote on the evidence the
+   *  owner entered earlier. */
+  startedAt: Date;
+}
+
+/** Like verifyVoterCookie, with the moment the session started. */
+export function readVoterCookie(
+  value: string | undefined | null,
+  now: Date = new Date()
+): VoterSession | null {
   if (!value) return null;
   const parts = value.split(".");
   if (parts.length !== 4) return null;
@@ -77,5 +94,9 @@ export function verifyVoterCookie(
     return null;
   }
   if (expiresAt * 1000 <= now.getTime()) return null;
-  return { voterId, tokenVersion };
+  return {
+    voterId,
+    tokenVersion,
+    startedAt: new Date((expiresAt - VOTER_COOKIE_MAX_AGE_SECONDS) * 1000),
+  };
 }

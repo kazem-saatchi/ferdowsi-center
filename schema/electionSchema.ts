@@ -10,6 +10,7 @@ import {
 } from "@/lib/election/labels";
 import { MESSAGE_TEMPLATE_MAX } from "@/lib/election/template";
 import { SMS_EXPORT_FILTERS } from "@/lib/election/linkStatus";
+import { jalaliMonthDays } from "@/lib/election/evidence";
 
 /** Persian and Arabic digits to Latin, so a national ID or phone typed on a
  *  Persian keyboard matches the one on file. */
@@ -224,3 +225,65 @@ export const smsExportSchema = z.object({
   reminderTemplate: z.string().trim().min(1).max(MESSAGE_TEMPLATE_MAX).nullable(),
 });
 export type SmsExportData = z.input<typeof smsExportSchema>;
+
+//--------------------------------------------------------------------------------------
+// Voting (ELEC-07, ELEC-08)
+
+/** What the browser reports from script (time zone, screen size), for the
+ *  log. A value that does not look right is dropped, never a reason to
+ *  refuse a vote. */
+export const clientInfoSchema = z
+  .object({
+    timeZone: z
+      .string()
+      .max(64)
+      .regex(/^[A-Za-z0-9_+\-/]+$/)
+      .optional()
+      .catch(undefined),
+    screen: z
+      .string()
+      .max(24)
+      .regex(/^\d{2,5}x\d{2,5}(@\d{1,2}(\.\d{1,3})?)?$/)
+      .optional()
+      .catch(undefined),
+  })
+  .default({})
+  .catch({});
+export type ClientInfoData = z.input<typeof clientInfoSchema>;
+
+/** The identity step. The national ID is any digits, Persian or Latin, with
+ *  spaces or dashes dropped; it is not compared with anything (many records
+ *  hold a phone number instead), and a length other than 10 only earns a
+ *  hint in the form. No message here repeats what was typed. */
+const datePart = (min: number, max: number) =>
+  z
+    .number({ required_error: errorMSG.birthDateRequired, invalid_type_error: errorMSG.birthDateRequired })
+    .int(errorMSG.birthDateInvalid)
+    .min(min, errorMSG.birthDateInvalid)
+    .max(max, errorMSG.birthDateInvalid);
+
+export const identitySchema = z.object({
+  nationalId: z
+    .string({ required_error: errorMSG.nationalIdRequired })
+    .transform((value) => latinDigits(value).replace(/[\s\-_.‐-―]/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, errorMSG.nationalIdRequired)
+        .max(20, errorMSG.nationalIdInvalid)
+        .regex(/^\d+$/, errorMSG.nationalIdInvalid)
+    ),
+  birthDate: z
+    .object(
+      {
+        year: datePart(1300, 1410),
+        month: datePart(1, 12),
+        day: datePart(1, 31),
+      },
+      { required_error: errorMSG.birthDateRequired, invalid_type_error: errorMSG.birthDateRequired }
+    )
+    .refine((date) => date.day <= jalaliMonthDays(date.month), errorMSG.birthDateInvalid),
+  declared: z.literal(true, { errorMap: () => ({ message: errorMSG.declarationRequired }) }),
+  browser: clientInfoSchema,
+});
+export type IdentityData = z.input<typeof identitySchema>;

@@ -22,6 +22,22 @@ const nextConfig = {
     ],
   },
   transpilePackages: ["xlsx"],
+  async headers() {
+    // The voting pages (ELEC-07). Same values as VOTING_PAGE_HEADERS in
+    // lib/election/votingPage.ts, which the link-opening Route Handler sets
+    // itself; this file cannot import TypeScript. Accept-CH asks Android
+    // Chrome for the phone model on the requests that follow.
+    const voting = [
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      {
+        key: "Accept-CH",
+        value: "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version",
+      },
+    ];
+    return [{ source: "/v", headers: voting }];
+  },
 };
 
 export default nextConfig;

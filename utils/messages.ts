@@ -143,9 +143,41 @@ export const errorMSG = {
   siteUrlMissing:
     "نشانی سایت (NEXT_PUBLIC_SITE_URL) در تنظیمات سرور نیست یا درست نیست؛ بدون آن لینک رأی ساخته نمی‌شود.",
   smsExportEmpty: "در این فهرست کسی با موبایل معتبر نیست.",
+  // Voting (ELEC-07, ELEC-08)
+  nationalIdRequired: "کد ملی را وارد کنید.",
+  nationalIdInvalid: "کد ملی فقط از رقم تشکیل می‌شود.",
+  birthDateRequired: "تاریخ تولد را کامل انتخاب کنید.",
+  birthDateInvalid: "این تاریخ تولد درست نیست.",
+  declarationRequired: "برای ادامه، متن اعلام را تأیید کنید.",
+  identityRequired:
+    "پیش از ثبت رأی، فرم کد ملی و تاریخ تولد را پر کنید. صفحه را تازه کنید.",
+  alreadyVoted: "رأی شما قبلاً ثبت شده است.",
+  voteAnnulled: "رأی شما توسط بازرس باطل شده است.",
+  ballotIncomplete:
+    "برای هر بخش کسی را انتخاب کنید یا «رأی سفید» را بزنید.",
+  ballotTooManyChoices: "در یکی از بخش‌ها بیش از حد مجاز انتخاب شده است.",
+  ballotBlankWithChoices: "رأی سفید با انتخاب نامزد در یک بخش جمع نمی‌شود.",
+  ballotDuplicateChoice: "یک نامزد دو بار انتخاب شده است.",
+  ballotInvalidCandidate: "نامزد انتخاب‌شده در این بخش نیست.",
+  ballotWithdrawnCandidate:
+    "یکی از نامزدهای انتخاب‌شده انصراف داده است. صفحه را تازه کنید.",
+  ballotNotSaved: "ثبت رأی انجام نشد. دوباره امتحان کنید.",
+  documentNotSeen: "تیک «مدرک شناسایی رؤیت شد» را بزنید.",
+  documentTypeRequired: "نوع مدرک شناسایی را انتخاب کنید.",
+  documentNumberRequired: "شماره‌ی مدرک شناسایی را وارد کنید.",
+  proxyDocRequired: "شماره، تاریخ و دفترخانه‌ی وکالت‌نامه را وارد کنید.",
+  proxyDocNotArchived:
+    "وکالت‌نامه را بایگانی کنید و تیک «اصل یا کپی وکالت‌نامه در دفتر بایگانی شد» را بزنید.",
+  proxyRepresentativeRequired: "نماینده (وکیل) را انتخاب کنید یا مشخصاتش را وارد کنید.",
+  proxyRepresentativeIsOwner: "نماینده نمی‌تواند خود مالک باشد.",
+  representativeIdTaken:
+    "شخصی با این کد ملی در سامانه هست؛ او را از جست‌وجو انتخاب کنید.",
 };
 
 export const successMSG = {
+  identitySubmitted: "ثبت شد. اکنون برگه‌ی رأی را پر کنید.",
+  ballotCast: "رأی شما ثبت شد.",
+  officeVoteCast: "رأی ثبت شد.",
   chargeUpdated: "شارژ با موفقیت به‌روزرسانی شد.",
   personAdded: "شخص با موفقیت اضافه شد.",
   personDeleted: "شخص با موفقیت حذف شد.",
