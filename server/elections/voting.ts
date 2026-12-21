@@ -11,17 +11,31 @@
 //   id, the receipt code or anything chosen;
 // - the receipt code goes back to the voter's own screen and nowhere else.
 
+import { createHash, randomBytes, randomInt, randomUUID } from "crypto";
 import { db } from "@/lib/db";
-import { Election, ElectionVoter } from "@prisma/client";
-import { IdentityData, identitySchema } from "@/schema/electionSchema";
+import { Election, ElectionVoter, Prisma, VoteChannel } from "@prisma/client";
+import {
+  BallotChoicesData,
+  ballotChoicesSchema,
+  CastBallotData,
+  castBallotSchema,
+  IdentityData,
+  identitySchema,
+} from "@/schema/electionSchema";
+import { SafePerson } from "@/schema/personSchema";
 import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
-import { formatBirthDate, OnlineEvidence } from "@/lib/election/evidence";
+import { formatBirthDate, IdentityEvidence, OnlineEvidence } from "@/lib/election/evidence";
+import { RECEIPT_ALPHABET, RECEIPT_LENGTH } from "@/lib/election/receipt";
 import { logVoterEvent } from "./audit";
-import { RequestDevice } from "./device";
+import { BrowserInfo, describeDevice, RequestDevice } from "./device";
+import { BLANK_TALLY_KEY } from "./elections";
+import { lockElection } from "./locks";
 import { sealForInspectors } from "./seal";
 import { hashToken } from "./tokens";
 import { readVoterCookie, signVoterCookie } from "./voterCookie";
+
+type Actor = Pick<SafePerson, "id" | "firstName" | "lastName">;
 
 export type CookieVoter = ElectionVoter & {
   election: Election;
@@ -200,4 +214,324 @@ export async function submitIdentity(
     });
   });
   return { message: successMSG.identitySubmitted };
+}
+
+//------------------------------------------------------------------------------
+// The ballot
+
+export interface BallotRaceRule {
+  id: string;
+  title: string;
+  maxChoices: number;
+  candidates: { id: string; withdrawn: boolean }[];
+}
+
+export interface BallotPlan {
+  /** BallotChoice rows, without the ballot id. */
+  candidateIds: string[];
+  /** Every tally row to add this ballot to, in a fixed order (race, then
+   *  key), so two ballots never lock tally rows in opposite orders and
+   *  deadlock. */
+  tallies: { raceId: string; key: string }[];
+  /** Blank in every race. */
+  blank: boolean;
+}
+
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Checks a ballot against the races of its election: every race answered
+ *  exactly once, either blank or with 1 to maxChoices distinct candidates of
+ *  that race who have not withdrawn. */
+export function planBallot(races: BallotRaceRule[], ballot: BallotChoicesData): BallotPlan {
+  const input = parseOrThrow(ballotChoicesSchema, ballot);
+  const answers = new Map<string, (typeof input.races)[number]>();
+  for (const answer of input.races) {
+    if (answers.has(answer.raceId)) throw new Error(errorMSG.ballotIncomplete);
+    answers.set(answer.raceId, answer);
+  }
+  if (answers.size !== races.length || races.some((race) => !answers.has(race.id))) {
+    throw new Error(errorMSG.ballotIncomplete);
+  }
+
+  const candidateIds: string[] = [];
+  const tallies: { raceId: string; key: string }[] = [];
+  for (const race of races) {
+    const answer = answers.get(race.id)!;
+    if (answer.blank) {
+      if (answer.candidateIds.length) throw new Error(errorMSG.ballotBlankWithChoices);
+      tallies.push({ raceId: race.id, key: BLANK_TALLY_KEY });
+      continue;
+    }
+    if (answer.candidateIds.length === 0) throw new Error(errorMSG.ballotIncomplete);
+    if (new Set(answer.candidateIds).size !== answer.candidateIds.length) {
+      throw new Error(errorMSG.ballotDuplicateChoice);
+    }
+    if (answer.candidateIds.length > race.maxChoices) {
+      throw new Error(errorMSG.ballotTooManyChoices);
+    }
+    const inRace = new Map(race.candidates.map((c) => [c.id, c]));
+    for (const candidateId of answer.candidateIds) {
+      const candidate = inRace.get(candidateId);
+      if (!candidate) throw new Error(errorMSG.ballotInvalidCandidate);
+      if (candidate.withdrawn) throw new Error(errorMSG.ballotWithdrawnCandidate);
+      candidateIds.push(candidateId);
+      tallies.push({ raceId: race.id, key: candidateId });
+    }
+  }
+
+  tallies.sort((a, b) => byText(a.raceId, b.raceId) || byText(a.key, b.key));
+  return { candidateIds, tallies, blank: candidateIds.length === 0 };
+}
+
+/** 8 characters from the unambiguous alphabet, uniformly at random. */
+export function newReceiptCode(): string {
+  let code = "";
+  for (let i = 0; i < RECEIPT_LENGTH; i++) {
+    code += RECEIPT_ALPHABET[randomInt(RECEIPT_ALPHABET.length)];
+  }
+  return code;
+}
+
+/** SHA-256(voterId|ballotId|nonce), hex: what ElectionVoter.ballotCheck
+ *  holds. An inspector who opens sealedBallot gets the ballot id and the
+ *  nonce, and the annul action proves with this that they belong to this
+ *  voter (ELEC-14). Without the nonce, which exists only inside the seal,
+ *  nobody can find the pair by hashing every voter with every ballot. */
+export function ballotCheckOf(voterId: string, ballotId: string, nonce: string): string {
+  return createHash("sha256").update(`${voterId}|${ballotId}|${nonce}`, "utf8").digest("hex");
+}
+
+/** How long a cast may take: Prisma's default of 5 s is tight from Vercel to
+ *  Supabase when ballots queue on the same tally rows. */
+export const CAST_TRANSACTION = { maxWait: 10_000, timeout: 20_000 } as const;
+
+const RECEIPT_ATTEMPTS = 3;
+
+/** Whether a failed write was a clash on Ballot.receiptCode. The whole
+ *  transaction has rolled back, so it can run again with another code. (A
+ *  failed statement aborts a Postgres transaction, so the retry cannot
+ *  happen inside it.) */
+function isReceiptClash(error: unknown): boolean {
+  const e = error as { code?: unknown; meta?: { target?: unknown } } | null;
+  return e?.code === "P2002" && JSON.stringify(e.meta?.target ?? "").includes("receiptCode");
+}
+
+export interface CastInput {
+  voter: Pick<ElectionVoter, "id" | "electionId" | "weight">;
+  channel: VoteChannel;
+  ballot: BallotChoicesData;
+  /** The request that cast it: the voter's phone online, the office
+   *  computer for IN_PERSON and PROXY. */
+  device: RequestDevice | null;
+  browser?: BrowserInfo;
+  /** ONLINE: the link's token version, and when this voting session
+   *  began; the identity step must have been sent since. */
+  online?: { tokenVersion: number; sessionStartedAt: Date };
+  /** IN_PERSON and PROXY: the staff member, and what they checked, sealed
+   *  now as the evidence; for PROXY, the representative and the power of
+   *  attorney. */
+  office?: {
+    actor: Actor;
+    evidence: IdentityEvidence;
+    proxy?: {
+      personId: string;
+      name: string;
+      docInfo: string;
+      /** A representative not yet on file, created with the vote. */
+      newPerson?: Prisma.PersonCreateInput;
+    };
+  };
+}
+
+/** Casts one ballot, for any channel, in one transaction:
+ *  1. the election row is locked FOR SHARE and must be taking votes, so a
+ *     close or cancel waits for the ballots in flight and none comes after;
+ *  2. the ballot is checked against the races as they are now: a candidate
+ *     who withdrew a moment ago cannot be chosen;
+ *  3. the voter row is marked voted by a conditional update that must change
+ *     exactly one row: not voted yet, not annulled without a revote, and,
+ *     online, the same link with identity evidence from this session. Of two
+ *     submits at once, the second waits on the first's row lock, then sees
+ *     votedAt set, changes nothing and is refused;
+ *  4. the same update stores sealedBallot and ballotCheck;
+ *  5. the Ballot (no voter, no weight, no time; a random id and receipt
+ *     code) and its BallotChoice rows;
+ *  6. the voter's weight and 1 ballot added to each chosen candidate's
+ *     tally row, or the race's BLANK row: rows made at opening, updated with
+ *     an atomic increment, never created here;
+ *  7. BALLOT_CAST in the log, without the ballot id or anything chosen.
+ *  Returns only the receipt code, for the voter's own screen. */
+export async function castBallot(
+  input: CastInput,
+  now: Date = new Date()
+): Promise<{ receiptCode: string }> {
+  const { voter, channel, online, office } = input;
+  if (
+    (channel === "ONLINE") !== !!online ||
+    (channel !== "ONLINE") !== !!office ||
+    (channel === "PROXY") !== !!office?.proxy
+  ) {
+    throw new Error(errorMSG.ballotNotSaved);
+  }
+
+  const inspectors = await sealingKeys(voter.electionId);
+  const ballotId = randomUUID();
+  const nonce = randomBytes(16).toString("base64url");
+  const sealedBallot = sealForInspectors(inspectors, { ballotId, nonce });
+  const ballotCheck = ballotCheckOf(voter.id, ballotId, nonce);
+  const evidence = office ? sealForInspectors(inspectors, office.evidence) : null;
+
+  for (let attempt = 1; ; attempt++) {
+    const receiptCode = newReceiptCode();
+    try {
+      await db.$transaction(async (tx) => {
+        const election = await lockElection(tx, voter.electionId, "SHARE");
+        if (!acceptsVotes(election, now)) throw new Error(errorMSG.electionNotAcceptingVotes);
+
+        const races = await tx.electionRace.findMany({
+          where: { electionId: voter.electionId },
+          select: {
+            id: true,
+            title: true,
+            maxChoices: true,
+            candidates: { select: { id: true, withdrawn: true } },
+          },
+        });
+        const plan = planBallot(races, input.ballot);
+
+        let previousEvidence: Prisma.JsonValue | null = null;
+        if (office) {
+          const current = await tx.electionVoter.findUnique({
+            where: { id: voter.id },
+            select: { evidence: true },
+          });
+          previousEvidence = current?.evidence ?? null;
+          if (office.proxy?.newPerson) await tx.person.create({ data: office.proxy.newPerson });
+        }
+
+        const { count } = await tx.electionVoter.updateMany({
+          where: {
+            id: voter.id,
+            electionId: voter.electionId,
+            votedAt: null,
+            OR: [{ annulledAt: null }, { revoteAllowed: true }],
+            ...(online
+              ? { tokenVersion: online.tokenVersion, evidenceAt: { gte: online.sessionStartedAt } }
+              : {}),
+          },
+          data: {
+            votedAt: now,
+            channel,
+            sealedBallot,
+            ballotCheck,
+            ...(online
+              ? {
+                  castIp: input.device?.ip ?? null,
+                  castUa: input.device?.userAgent ?? null,
+                  castCountry: input.device?.country ?? null,
+                  castCity: input.device?.city ?? null,
+                  castDevice: input.device ? describeDevice(input.device) : null,
+                }
+              : {
+                  // At the office the device is the office's own: it says
+                  // nothing about the voter, and goes in the log row.
+                  castIp: null,
+                  castUa: null,
+                  castCountry: null,
+                  castCity: null,
+                  castDevice: null,
+                  evidence: evidence!,
+                  evidenceAt: now,
+                }),
+            ...(office?.proxy
+              ? {
+                  proxyPersonId: office.proxy.personId,
+                  proxyName: office.proxy.name,
+                  proxyDocInfo: office.proxy.docInfo,
+                }
+              : {}),
+          },
+        });
+        if (count !== 1) throw new Error(await refusal(tx, voter.id, online?.tokenVersion));
+
+        await tx.ballot.create({
+          data: { id: ballotId, electionId: voter.electionId, receiptCode, blank: plan.blank },
+          select: { id: true },
+        });
+        if (plan.candidateIds.length) {
+          await tx.ballotChoice.createMany({
+            data: plan.candidateIds.map((candidateId) => ({ ballotId, candidateId })),
+          });
+        }
+        for (const tally of plan.tallies) {
+          await tx.electionTally.update({
+            where: { raceId_key: tally },
+            data: { weight: { increment: voter.weight }, ballots: { increment: 1 } },
+          });
+        }
+
+        await logVoterEvent(tx, {
+          electionId: voter.electionId,
+          voterId: voter.id,
+          event: "BALLOT_CAST",
+          device: input.device,
+          browser: input.browser,
+          actor: office?.actor,
+          meta: {
+            channel,
+            ...(office?.proxy
+              ? { proxyPersonId: office.proxy.personId, proxyName: office.proxy.name }
+              : {}),
+            ...(previousEvidence ? { sealedPrevious: previousEvidence } : {}),
+          },
+        });
+      }, CAST_TRANSACTION);
+      return { receiptCode };
+    } catch (error) {
+      if (attempt < RECEIPT_ATTEMPTS && isReceiptClash(error)) continue;
+      throw error;
+    }
+  }
+}
+
+/** Why the conditional update matched no row, for the message. */
+async function refusal(
+  tx: Prisma.TransactionClient,
+  voterId: string,
+  tokenVersion: number | undefined
+): Promise<string> {
+  const row = await tx.electionVoter.findUnique({
+    where: { id: voterId },
+    select: { votedAt: true, annulledAt: true, revoteAllowed: true, tokenVersion: true },
+  });
+  if (!row) return errorMSG.voterNotFound;
+  if (tokenVersion !== undefined && row.tokenVersion !== tokenVersion) {
+    return errorMSG.votingLinkInvalid;
+  }
+  if (row.annulledAt && !row.revoteAllowed) return errorMSG.voteAnnulled;
+  if (row.votedAt) return errorMSG.alreadyVoted;
+  return tokenVersion !== undefined ? errorMSG.identityRequired : errorMSG.alreadyVoted;
+}
+
+/** The owner's own ballot, through their link. Always ONLINE: nothing the
+ *  browser sends can make it a proxy or an office vote. */
+export async function castOnlineBallot(
+  data: CastBallotData,
+  voter: CookieVoter,
+  device: RequestDevice,
+  now: Date = new Date()
+): Promise<{ receiptCode: string; message: string }> {
+  const input = parseOrThrow(castBallotSchema, data);
+  const { receiptCode } = await castBallot(
+    {
+      voter,
+      channel: "ONLINE",
+      ballot: { races: input.races },
+      device,
+      browser: input.browser,
+      online: { tokenVersion: voter.tokenVersion, sessionStartedAt: voter.sessionStartedAt },
+    },
+    now
+  );
+  return { receiptCode, message: successMSG.ballotCast };
 }

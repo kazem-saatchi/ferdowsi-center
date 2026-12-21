@@ -22,34 +22,37 @@ export interface CandidateCardData {
 export { plaqueList };
 
 /** One candidate as voters see them. In "ballot" mode the card is a checkbox;
- *  a withdrawn candidate stays on it, greyed out, and cannot be chosen. */
+ *  a withdrawn candidate stays on it, greyed out, and cannot be chosen.
+ *  `disabled`: not choosable for now (the race already has its maximum). */
 export default function CandidateCard({
   candidate: c,
   mode = "view",
   checked = false,
+  disabled = false,
   onCheckedChange,
 }: {
   candidate: CandidateCardData;
   mode?: "view" | "ballot";
   checked?: boolean;
+  disabled?: boolean;
   onCheckedChange?: (checked: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const moreId = useId();
-  const selectable = mode === "ballot" && !c.withdrawn;
+  const selectable = mode === "ballot" && !c.withdrawn && (!disabled || checked);
   const toggle = () => selectable && onCheckedChange?.(!checked);
 
   return (
     <div
       className={cn(
         "rounded-lg border bg-background p-3 transition",
-        c.withdrawn && "opacity-60",
+        (c.withdrawn || (mode === "ballot" && disabled && !checked)) && "opacity-60",
         selectable && "cursor-pointer",
         checked && "border-primary bg-accent ring-1 ring-primary"
       )}
       role={mode === "ballot" ? "checkbox" : undefined}
       aria-checked={mode === "ballot" ? checked : undefined}
-      aria-disabled={mode === "ballot" && c.withdrawn ? true : undefined}
+      aria-disabled={mode === "ballot" && (c.withdrawn || (disabled && !checked)) ? true : undefined}
       tabIndex={selectable ? 0 : undefined}
       onClick={toggle}
       onKeyDown={(e) => {

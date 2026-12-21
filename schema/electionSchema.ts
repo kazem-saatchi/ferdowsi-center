@@ -287,3 +287,24 @@ export const identitySchema = z.object({
   browser: clientInfoSchema,
 });
 export type IdentityData = z.input<typeof identitySchema>;
+
+/** One entry per race of the election: the chosen candidates, or a blank
+ *  vote in that race. Checked against the races on the server (planBallot). */
+export const ballotChoicesSchema = z.object({
+  races: z
+    .array(
+      z.object({
+        raceId: id,
+        blank: z.boolean(),
+        candidateIds: z.array(id).max(50),
+      })
+    )
+    .min(1, errorMSG.ballotIncomplete)
+    .max(20),
+});
+export type BallotChoicesData = z.input<typeof ballotChoicesSchema>;
+
+/** The online ballot. There is no channel here: a ballot through the link is
+ *  always ONLINE, cast by the owner. */
+export const castBallotSchema = ballotChoicesSchema.extend({ browser: clientInfoSchema });
+export type CastBallotData = z.input<typeof castBallotSchema>;
