@@ -206,6 +206,7 @@ describe("participation", () => {
       annulledAt: null,
       annulReason: null,
       revoteAllowed: false,
+      earlierAnnulments: [],
     },
     {
       id: "v1",
@@ -217,6 +218,7 @@ describe("participation", () => {
       annulledAt: null,
       annulReason: null,
       revoteAllowed: false,
+      earlierAnnulments: [],
     },
     {
       id: "v3",
@@ -228,6 +230,7 @@ describe("participation", () => {
       annulledAt: at,
       annulReason: "وکالت‌نامه جعلی بود",
       revoteAllowed: false,
+      earlierAnnulments: [],
     },
   ];
 
@@ -279,7 +282,10 @@ describe("participation", () => {
     await expect(listParticipation("e1")).rejects.toThrow(errorMSG.electionNotStarted);
 
     mockDb.election.findUnique.mockResolvedValue({ status: "OPEN" });
-    mockDb.electionVoter.findMany.mockResolvedValue(VOTERS);
+    mockDb.electionVoter.findMany.mockResolvedValue(
+      VOTERS.map(({ earlierAnnulments: _none, ...voter }) => voter)
+    );
+    mockDb.electionAccessLog.findMany.mockResolvedValue([]);
     await expect(listParticipation("e1")).resolves.toEqual(VOTERS);
     expect(mockDb.ballot.findMany).not.toHaveBeenCalled();
     expect(mockDb.ballotChoice.findMany).not.toHaveBeenCalled();

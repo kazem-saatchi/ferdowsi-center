@@ -6,7 +6,7 @@
 import { toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { CHANNEL_LABEL } from "./labels";
-import { SMS_EXPORT_FILTER_LABEL, SmsExportFilter } from "./linkStatus";
+import { earlierAnnulmentOf, SMS_EXPORT_FILTER_LABEL, SmsExportFilter } from "./linkStatus";
 
 export const LOG_EVENT_LABEL: Record<string, string> = {
   ELECTION_CREATED: "ساخت انتخابات",
@@ -181,6 +181,8 @@ export function describeLogMeta(event: string, raw: unknown): string {
         parts.push(CHANNEL_LABEL[channel as keyof typeof CHANNEL_LABEL]);
       }
       parts.push(str(meta.proxyName) && `وکیل: ${str(meta.proxyName)}`);
+      // A vote on the new link after an annulment with a revote.
+      if (earlierAnnulmentOf(meta)) parts.push("رأی مجدد پس از ابطال");
       break;
     }
     case "VOTER_REFERRED":

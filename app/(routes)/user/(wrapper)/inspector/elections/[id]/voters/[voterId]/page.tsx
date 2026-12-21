@@ -21,7 +21,6 @@ const inspectorVoterHref = (electionId: string, voterId: string) =>
   `/user/inspector/elections/${electionId}/voters/${voterId}`;
 
 const RESTORE_BLOCKED = {
-  REVOTE_USED: "مالک با لینک جدید دوباره رأی داده؛ لغو ابطال ممکن نیست.",
   STATUS: "پس از انتشار نتایج، لغو ابطال ممکن نیست.",
   NO_KEY_COPY: "برای کلید شما نسخه‌ای از پیوند برگه ثبت نشده است.",
 } as const;

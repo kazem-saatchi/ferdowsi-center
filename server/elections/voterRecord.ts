@@ -24,7 +24,13 @@ import {
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
 import { parseOrThrow } from "@/server/validation";
-import { hasVoted, LinkStatus, linkStatus, voteCounts } from "@/lib/election/linkStatus";
+import {
+  earlierAnnulmentOf,
+  hasVoted,
+  LinkStatus,
+  linkStatus,
+  voteCounts,
+} from "@/lib/election/linkStatus";
 import { describeLogMeta } from "@/lib/election/logEvents";
 import { onFileIdKind, OnFileIdKind } from "@/lib/election/evidence";
 import { parseProxyDoc, ProxyDocInfo } from "@/lib/election/proxyDoc";
@@ -161,11 +167,13 @@ export interface VoterRecord {
     byName: string | null;
     reason: string | null;
     revoteAllowed: boolean;
-    /** Voted again on the new link since. */
-    revoted: boolean;
     /** With a revote: the annulled vote, moved into the log. */
     previous: { votedAt: Date | null; channel: VoteChannel | null } | null;
   } | null;
+  /** Annulments whose revote was used, oldest first: the owner voted again
+   *  on the new link, which took the annulment off the row (it is in the
+   *  BALLOT_CAST log row of that vote). Their ballots stay annulled. */
+  earlierAnnulments: { at: Date | null; byName: string | null; reason: string | null }[];
   evidence: {
     /** When the evidence now on the row was entered. Never the values. */
     at: Date | null;
@@ -190,7 +198,7 @@ export interface VoterRecord {
     canAnnul: boolean;
     canRestore: boolean;
     /** Why restore is not offered, when the voter is annulled. */
-    restoreBlocked: "REVOTE_USED" | "STATUS" | "NO_KEY_COPY" | null;
+    restoreBlocked: "STATUS" | "NO_KEY_COPY" | null;
   } | null;
 }
 
@@ -379,6 +387,7 @@ export async function viewVoterRecord(
   let phoneChange: VoterRecord["link"]["phoneChange"] = null;
   let referralBy: string | null = null;
   let lastAnnul: Meta | null = null;
+  const earlierAnnulments: ReturnType<typeof earlierAnnulmentOf>[] = [];
 
   for (const row of rows) {
     const meta = metaOf(row.meta);
@@ -402,6 +411,7 @@ export async function viewVoterRecord(
         staffName = str(meta, "actorName");
       }
       if (row.event === "BALLOT_CAST" && !row.actorId) staffName = null;
+      if (row.event === "BALLOT_CAST") earlierAnnulments.push(earlierAnnulmentOf(row.meta));
     } else if (VOTER_EVENTS.link.has(row.event)) {
       linkHistory.push(entry(row));
       const to = str(meta, "newPhone");
@@ -429,22 +439,22 @@ export async function viewVoterRecord(
   if (viewer.kind === "INSPECTOR") {
     const myBallot = sealed(voter.sealedBallot, viewer.inspector.id);
     const statusOk = ANNUL_STATUSES.includes(election.status);
-    const revoteUsed = !!voter.annulledAt && voter.revoteAllowed && voter.votedAt !== null;
+    // A vote cast after an annulment with a revote cleared that annulment
+    // from the row, so it is annulled like any vote. The earlier annulment
+    // is not restorable: its ballot link is no longer on the row.
     inspectorPart = {
       inspectorId: viewer.inspector.id,
       sealedBallot: myBallot,
       ballotCheck: voter.ballotCheck,
       canAnnul: statusOk && !voter.annulledAt && voter.votedAt !== null && !!myBallot,
-      canRestore: statusOk && !!voter.annulledAt && !revoteUsed && !!myBallot,
+      canRestore: statusOk && !!voter.annulledAt && !!myBallot,
       restoreBlocked: !voter.annulledAt
         ? null
-        : revoteUsed
-          ? "REVOTE_USED"
-          : !statusOk
-            ? "STATUS"
-            : !myBallot
-              ? "NO_KEY_COPY"
-              : null,
+        : !statusOk
+          ? "STATUS"
+          : !myBallot
+            ? "NO_KEY_COPY"
+            : null,
     };
   }
 
@@ -509,7 +519,6 @@ export async function viewVoterRecord(
           byName: voter.annulledBy ? inspectorName.get(voter.annulledBy) ?? null : null,
           reason: voter.annulReason,
           revoteAllowed: voter.revoteAllowed,
-          revoted: voter.revoteAllowed && voter.votedAt !== null,
           previous:
             voter.revoteAllowed && moved
               ? {
@@ -519,6 +528,13 @@ export async function viewVoterRecord(
               : null,
         }
       : null,
+    earlierAnnulments: earlierAnnulments
+      .filter((a): a is NonNullable<typeof a> => a !== null)
+      .map((a) => ({
+        at: a.annulledAt,
+        byName: a.annulledBy ? inspectorName.get(a.annulledBy) ?? null : null,
+        reason: a.annulReason,
+      })),
     evidence: { at: voter.evidenceAt, submissions },
     linkHistory,
     timeline,

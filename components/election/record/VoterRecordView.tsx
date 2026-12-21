@@ -116,7 +116,6 @@ function AnnulmentBanner({ record }: { record: VoterRecord }) {
     <div className="space-y-1 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
       <p className="font-semibold">
         رأی این مالک در {time(a.at)} باطل شد · رأی مجدد: {a.revoteAllowed ? "مجاز" : "مجاز نیست"}
-        {a.revoted && " · با لینک جدید دوباره رأی داد"}
       </p>
       {a.reason && <p>دلیل: «{a.reason}»</p>}
       <p className="text-xs">
@@ -131,6 +130,28 @@ function AnnulmentBanner({ record }: { record: VoterRecord }) {
         محدودیت شناخته‌شده: برگه‌ی باطل‌شده دیگر مخفی نیست. دارنده‌ی کلید بازرس، یا هر کس به پایگاه
         داده دسترسی دارد، می‌تواند این رأی‌دهنده را به آن برگه ربط دهد. رأی بقیه مخفی می‌ماند
         {a.revoteAllowed && "؛ رأی جدید این مالک هم برگه و مُهر تازه دارد و مثل بقیه مخفی است"}.
+      </p>
+    </div>
+  );
+}
+
+/** Annulments whose revote the owner used: the vote now on the record is the
+ *  new one, counted and open to annulment like any other. */
+function EarlierAnnulments({ record }: { record: VoterRecord }) {
+  const list = record.earlierAnnulments;
+  if (list.length === 0) return null;
+  return (
+    <div className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      {list.map((a, i) => (
+        <p key={i}>
+          رأی قبلی این مالک{a.at ? ` در ${time(a.at)}` : ""} باطل شد
+          {a.byName ? ` (${a.byName}، بازرس)` : ""} و با لینک جدید دوباره رأی داد
+          {a.reason ? ` · دلیل: «${a.reason}»` : ""}
+        </p>
+      ))}
+      <p className="text-xs">
+        برگه‌ی باطل‌شده‌ی قبلی باطل می‌ماند و لغو ابطالش دیگر ممکن نیست. رأی تازه مثل هر رأی دیگری
+        شمرده می‌شود و بازرس می‌تواند آن را هم باطل کند.
       </p>
     </div>
   );
@@ -560,6 +581,7 @@ export default function VoterRecordView({
         </div>
       )}
 
+      <EarlierAnnulments record={record} />
       <AnnulmentBanner record={record} />
 
       <div className="grid gap-4 lg:grid-cols-3">

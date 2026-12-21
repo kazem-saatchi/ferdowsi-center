@@ -18,12 +18,50 @@ type VoteFields = Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllow
 // - without a revote: annulledAt set, votedAt kept; the vote is off the
 //   count for good;
 // - with a revote: annulledAt set, revoteAllowed, and votedAt cleared (the
-//   old vote moved to the log) with a new link; once the owner votes again,
-//   votedAt is the new vote's, which counts.
+//   old vote moved to the log) with a new link;
+// - once the owner votes again on that link, the cast clears the annulment
+//   from the row and keeps it in the new vote's BALLOT_CAST log row
+//   (EARLIER_ANNULMENT_KEY): the row is a plain vote that counts, and can be
+//   annulled again like any other.
 
-/** Whether the voter has a vote that counts now: voted, and not annulled, or
- *  voted again on the new link after an annulment that allowed it. The one
- *  rule for turnout, the Voters tab and the inspector's list. */
+/** Where the cast keeps an annulment whose revote was used: the meta of the
+ *  new vote's BALLOT_CAST row. */
+export const EARLIER_ANNULMENT_KEY = "earlierAnnulment";
+
+/** What the cast moves off the voter row; annulledBy is the inspector id. */
+export interface EarlierAnnulmentMeta {
+  annulledAt: string | null;
+  annulledBy: string | null;
+  annulReason: string | null;
+}
+
+export interface EarlierAnnulment {
+  annulledAt: Date | null;
+  annulledBy: string | null;
+  annulReason: string | null;
+}
+
+/** The earlier annulment a BALLOT_CAST row's meta carries, if any. */
+export function earlierAnnulmentOf(meta: unknown): EarlierAnnulment | null {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return null;
+  const value = (meta as Record<string, unknown>)[EARLIER_ANNULMENT_KEY];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  const text = (x: unknown) => (typeof x === "string" && x ? x : null);
+  const at = text(v.annulledAt);
+  const date = at ? new Date(at) : null;
+  return {
+    annulledAt: date && !Number.isNaN(date.getTime()) ? date : null,
+    annulledBy: text(v.annulledBy),
+    annulReason: text(v.annulReason),
+  };
+}
+
+/** Whether the voter has a vote that counts now: voted, and not annulled.
+ *  (A row annulled with a revote has votedAt cleared until the owner votes
+ *  again, and that vote clears the annulment; the revoteAllowed branch only
+ *  keeps a row of the earlier shape, annulled and voted again, counted.) The
+ *  one rule for turnout, the Voters tab and the inspector's list. */
 export function voteCounts(voter: VoteFields): boolean {
   return voter.votedAt !== null && (voter.annulledAt === null || voter.revoteAllowed);
 }

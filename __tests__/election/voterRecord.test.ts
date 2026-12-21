@@ -216,13 +216,44 @@ describe("the voter record", () => {
     });
   });
 
-  it("says why a restore is not offered after the revote was used, or after publishing", async () => {
+  it("offers to annul a vote cast after an annulment with a revote, and lists that annulment", async () => {
+    // The revote cleared the annulment from the row; the BALLOT_CAST of the
+    // new vote carries it.
+    const earlier = { annulledAt: min(1).toISOString(), annulledBy: "ib", annulReason: "x".repeat(12) };
+    mockDb.electionAccessLog.findMany.mockImplementation(async ({ where }) => {
+      if (where.event === "LINKS_EXPORTED") return [];
+      if (where.voterId === "v1") {
+        return [
+          ...ROWS.slice(0, 3),
+          log({ at: min(4), event: "BALLOT_CAST", meta: { channel: "ONLINE", earlierAnnulment: earlier } }),
+        ];
+      }
+      return [];
+    });
+    const record = await viewVoterRecord(
+      { electionId: "e1", voterId: "v1" },
+      { kind: "INSPECTOR", inspector },
+      inspectorPerson,
+      now
+    );
+    expect(record.annulment).toBeNull();
+    expect(record.vote).toMatchObject({ counts: true });
+    expect(record.inspector).toMatchObject({ canAnnul: true, canRestore: false, restoreBlocked: null });
+    expect(record.earlierAnnulments).toEqual([
+      { at: min(1), byName: "داوود فرهمند", reason: "x".repeat(12) },
+    ]);
+    expect(record.timeline.find((e) => e.event === "BALLOT_CAST")?.details).toContain(
+      "رأی مجدد پس از ابطال"
+    );
+  });
+
+  it("offers a restore of the annulment on the row, and says why not once voting is closed", async () => {
     mockDb.electionVoter.findUnique.mockResolvedValue(
-      voter({ annulledAt: min(30), annulledBy: "ib", annulReason: "x".repeat(12), revoteAllowed: true })
+      voter({ annulledAt: min(30), annulledBy: "ib", annulReason: "x".repeat(12), revoteAllowed: false })
     );
     let record = await viewVoterRecord({ electionId: "e1", voterId: "v1" }, { kind: "INSPECTOR", inspector }, inspectorPerson, now);
-    expect(record.inspector).toMatchObject({ canAnnul: false, canRestore: false, restoreBlocked: "REVOTE_USED" });
-    expect(record.annulment).toMatchObject({ byName: "داوود فرهمند", revoted: true });
+    expect(record.inspector).toMatchObject({ canAnnul: false, canRestore: true, restoreBlocked: null });
+    expect(record.annulment).toMatchObject({ byName: "داوود فرهمند", revoteAllowed: false });
 
     mockDb.electionVoter.findUnique.mockResolvedValue(
       voter({ annulledAt: min(30), election: { ...election, status: "PUBLISHED" } })

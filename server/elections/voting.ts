@@ -27,6 +27,7 @@ import { parseOrThrow } from "@/server/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { formatBirthDate, IdentityEvidence, OnlineEvidence } from "@/lib/election/evidence";
 import { RECEIPT_ALPHABET, RECEIPT_LENGTH } from "@/lib/election/receipt";
+import { EARLIER_ANNULMENT_KEY, EarlierAnnulmentMeta } from "@/lib/election/linkStatus";
 import { logVoterEvent } from "./audit";
 import { BrowserInfo, describeDevice, RequestDevice } from "./device";
 import { BLANK_TALLY_KEY } from "./elections";
@@ -387,12 +388,19 @@ export interface CastInput {
  *  2. the ballot is checked against the races as they are now: a candidate
  *     who withdrew a moment ago cannot be chosen;
  *  3. the voter row is marked voted by a conditional update that must change
- *     exactly one row: not voted yet, not annulled without a revote, and,
+ *     exactly one row: not voted yet, not annulled without a revote, its
+ *     annulment (if any) the one read in this transaction, and,
  *     online, the same link with identity evidence entered by this session
  *     (its session id stored with the evidence) since it began. Of two
  *     submits at once, the second waits on the first's row lock, then sees
  *     votedAt set, changes nothing and is refused;
- *  4. the same update stores sealedBallot and ballotCheck;
+ *  4. the same update stores sealedBallot and ballotCheck. A vote on the new
+ *     link after an annulment with a revote also clears the annulment from
+ *     the row: the voter is then like any other voter, and this vote can be
+ *     annulled and restored like any other. The earlier annulment goes into
+ *     this BALLOT_CAST row (EARLIER_ANNULMENT_KEY), where the minutes and the
+ *     participation file read it; its ballot stays annulled, and since the
+ *     row no longer holds its ballot link it can never be restored;
  *  5. the Ballot (no voter, no weight, no time; a random id and receipt
  *     code) and its BallotChoice rows;
  *  6. the voter's weight and 1 ballot added to each chosen candidate's
@@ -438,21 +446,35 @@ export async function castBallot(
         });
         const plan = planBallot(races, input.ballot);
 
-        let previousEvidence: Prisma.JsonValue | null = null;
-        if (office) {
-          const current = await tx.electionVoter.findUnique({
-            where: { id: voter.id },
-            select: { evidence: true },
-          });
-          previousEvidence = current?.evidence ?? null;
-          if (office.proxy?.newPerson) await tx.person.create({ data: office.proxy.newPerson });
-        }
+        const current = await tx.electionVoter.findUnique({
+          where: { id: voter.id },
+          select: {
+            evidence: true,
+            annulledAt: true,
+            annulledBy: true,
+            annulReason: true,
+            revoteAllowed: true,
+          },
+        });
+        const previousEvidence = office ? current?.evidence ?? null : null;
+        const earlierAnnulment: EarlierAnnulmentMeta | null =
+          current?.annulledAt && current.revoteAllowed
+            ? {
+                annulledAt: current.annulledAt.toISOString(),
+                annulledBy: current.annulledBy,
+                annulReason: current.annulReason,
+              }
+            : null;
+        if (office?.proxy?.newPerson) await tx.person.create({ data: office.proxy.newPerson });
 
         const { count } = await tx.electionVoter.updateMany({
           where: {
             id: voter.id,
             electionId: voter.electionId,
             votedAt: null,
+            // The annulment read above, so the one moved into the log is the
+            // one cleared here; a restore or annul meanwhile refuses this.
+            annulledAt: current?.annulledAt ?? null,
             OR: [{ annulledAt: null }, { revoteAllowed: true }],
             ...(online
               ? {
@@ -467,6 +489,9 @@ export async function castBallot(
             channel,
             sealedBallot,
             ballotCheck,
+            ...(earlierAnnulment
+              ? { annulledAt: null, annulledBy: null, annulReason: null, revoteAllowed: false }
+              : {}),
             ...(online
               ? {
                   castIp: input.device?.ip ?? null,
@@ -526,6 +551,7 @@ export async function castBallot(
               ? { proxyPersonId: office.proxy.personId, proxyName: office.proxy.name }
               : {}),
             ...(previousEvidence ? { sealedPrevious: previousEvidence } : {}),
+            ...(earlierAnnulment ? { [EARLIER_ANNULMENT_KEY]: earlierAnnulment } : {}),
           },
         });
       }, CAST_TRANSACTION);

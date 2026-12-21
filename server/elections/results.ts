@@ -19,7 +19,7 @@ import { db } from "@/lib/db";
 import { ElectionStatus, VoteChannel, VoteWeighting } from "@prisma/client";
 import { errorMSG } from "@/utils/messages";
 import { BLANK_TALLY_KEY } from "@/lib/election/tally";
-import { voteCounts } from "@/lib/election/linkStatus";
+import { EarlierAnnulment, earlierAnnulmentOf, voteCounts } from "@/lib/election/linkStatus";
 
 /** The statuses whose results may be read. While OPEN they are hidden from
  *  everyone, admins included; a cancelled election is never counted. */
@@ -132,6 +132,27 @@ export interface Annulment {
   revoted: boolean;
 }
 
+/** Every annulment whose revote was used, by voter, oldest first. The cast
+ *  moved each off the voter row into the new vote's BALLOT_CAST row; none
+ *  of them can be restored any more, so each stands for good. Only the log
+ *  rows of votes are read, and only their meta. */
+export async function readEarlierAnnulments(
+  electionId: string
+): Promise<Map<string, EarlierAnnulment[]>> {
+  const rows = await db.electionAccessLog.findMany({
+    where: { electionId, event: "BALLOT_CAST", voterId: { not: null } },
+    select: { voterId: true, meta: true },
+    orderBy: { at: "asc" },
+  });
+  const byVoter = new Map<string, EarlierAnnulment[]>();
+  for (const row of rows) {
+    const earlier = row.voterId ? earlierAnnulmentOf(row.meta) : null;
+    if (!earlier) continue;
+    byVoter.set(row.voterId!, [...(byVoter.get(row.voterId!) ?? []), earlier]);
+  }
+  return byVoter;
+}
+
 export interface ElectionResults extends CountedResults {
   election: {
     id: string;
@@ -194,9 +215,9 @@ export function roundWeight(value: number): number {
   return Math.round(value * 1e6) / 1e6;
 }
 
-/** Whether a voter's vote counts now: they voted, and it was not annulled,
- *  or it was annulled with a revote allowed and they voted again (the revote
- *  clears votedAt, so votedAt is then the new vote's). */
+/** Whether a voter's vote counts now: they voted, and it was not annulled.
+ *  A vote on the new link after an annulment with a revote clears the
+ *  annulment, so it counts like any other (see voteCounts). */
 export function countsAsVoted(
   voter: Pick<CountVoter, "votedAt" | "annulledAt" | "revoteAllowed">
 ): boolean {
@@ -411,7 +432,7 @@ export async function getElectionResults(electionId: string): Promise<ElectionRe
   if (!election) throw new Error(errorMSG.electionNotFound);
   if (!RESULT_STATUSES.includes(election.status)) throw new Error(errorMSG.resultsHidden);
 
-  const [races, tallies, voters, ballotGroups, choices, inspectors, closedLog] = await Promise.all([
+  const [races, tallies, voters, ballotGroups, choices, inspectors, closedLog, earlier] = await Promise.all([
     db.electionRace.findMany({
       where: { electionId },
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
@@ -475,6 +496,7 @@ export async function getElectionResults(electionId: string): Promise<ElectionRe
       select: { meta: true },
       orderBy: { at: "desc" },
     }),
+    readEarlierAnnulments(electionId),
   ]);
 
   const ballots: BallotCounts = { counted: 0, annulled: 0, allBlank: 0 };
@@ -497,18 +519,37 @@ export async function getElectionResults(electionId: string): Promise<ElectionRe
   });
 
   const inspectorName = new Map(inspectors.map((i) => [i.id, i.personName]));
+  const nameOf = (id: string | null) => (id ? inspectorName.get(id) ?? null : null);
+  // The annulment on each voter row now, and every earlier one whose revote
+  // was used (from the log). A voter annulled, revoted and annulled again is
+  // listed twice: two ballots were annulled.
   const annulments: Annulment[] = voters
-    .filter((v) => v.annulledAt !== null)
-    .map((v) => ({
-      voterId: v.id,
-      personName: v.personName,
-      plaques: v.plaques,
-      reason: v.annulReason,
-      annulledAt: v.annulledAt,
-      annulledBy: v.annulledBy ? inspectorName.get(v.annulledBy) ?? null : null,
-      revoteAllowed: v.revoteAllowed,
-      revoted: v.revoteAllowed && v.votedAt !== null,
-    }))
+    .flatMap((v): Annulment[] => [
+      ...(earlier.get(v.id) ?? []).map((a) => ({
+        voterId: v.id,
+        personName: v.personName,
+        plaques: v.plaques,
+        reason: a.annulReason,
+        annulledAt: a.annulledAt,
+        annulledBy: nameOf(a.annulledBy),
+        revoteAllowed: true,
+        revoted: true,
+      })),
+      ...(v.annulledAt !== null
+        ? [
+            {
+              voterId: v.id,
+              personName: v.personName,
+              plaques: v.plaques,
+              reason: v.annulReason,
+              annulledAt: v.annulledAt,
+              annulledBy: nameOf(v.annulledBy),
+              revoteAllowed: v.revoteAllowed,
+              revoted: v.revoteAllowed && v.votedAt !== null,
+            },
+          ]
+        : []),
+    ])
     .sort((a, b) => (a.annulledAt?.getTime() ?? 0) - (b.annulledAt?.getTime() ?? 0));
 
   const closedMeta = (closedLog?.meta ?? {}) as { actorName?: unknown };
@@ -545,6 +586,9 @@ export interface ParticipationVoter {
   annulledAt: Date | null;
   annulReason: string | null;
   revoteAllowed: boolean;
+  /** Annulments whose revote was used, oldest first (readEarlierAnnulments):
+   *  no longer on the row, which now holds the vote cast after them. */
+  earlierAnnulments: { annulledAt: Date | null; annulReason: string | null }[];
 }
 
 /** Every voter of the frozen roll with whether, how and when they voted, for
@@ -558,19 +602,29 @@ export async function listParticipation(electionId: string): Promise<Participati
   });
   if (!election) throw new Error(errorMSG.electionNotFound);
   if (election.status === "DRAFT") throw new Error(errorMSG.electionNotStarted);
-  return db.electionVoter.findMany({
-    where: { electionId },
-    select: {
-      id: true,
-      personName: true,
-      plaques: true,
-      weight: true,
-      votedAt: true,
-      channel: true,
-      annulledAt: true,
-      annulReason: true,
-      revoteAllowed: true,
-    },
-    orderBy: { personName: "asc" },
-  });
+  const [voters, earlier] = await Promise.all([
+    db.electionVoter.findMany({
+      where: { electionId },
+      select: {
+        id: true,
+        personName: true,
+        plaques: true,
+        weight: true,
+        votedAt: true,
+        channel: true,
+        annulledAt: true,
+        annulReason: true,
+        revoteAllowed: true,
+      },
+      orderBy: { personName: "asc" },
+    }),
+    readEarlierAnnulments(electionId),
+  ]);
+  return voters.map((voter) => ({
+    ...voter,
+    earlierAnnulments: (earlier.get(voter.id) ?? []).map((a) => ({
+      annulledAt: a.annulledAt,
+      annulReason: a.annulReason,
+    })),
+  }));
 }

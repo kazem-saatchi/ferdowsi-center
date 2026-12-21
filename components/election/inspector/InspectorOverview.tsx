@@ -40,11 +40,9 @@ const href = (electionId: string, voterId: string) =>
 
 function VoterRow({ electionId, row }: { electionId: string; row: InspectorVoterRow }) {
   const sub = [
-    row.annulled && row.revoteAllowed
-      ? row.voted
-        ? "باطل شد · با لینک جدید دوباره رأی داد"
-        : "رأی باطل شد · رأی مجدد مجاز"
-      : null,
+    // A revote that was used clears the annulment from the row, so an
+    // annulled row with a revote allowed is still waiting for it.
+    row.annulled && row.revoteAllowed ? "رأی باطل شد · رأی مجدد مجاز" : null,
     row.channel && row.channel !== "ONLINE"
       ? `${CHANNEL_LABEL[row.channel]} در دفتر${row.proxyName ? ` · نماینده: ${row.proxyName}` : ""}`
       : null,

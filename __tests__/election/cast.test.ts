@@ -138,6 +138,7 @@ describe("casting a ballot online", () => {
       id: "v1",
       electionId: "e1",
       votedAt: null,
+      annulledAt: null,
       OR: [{ annulledAt: null }, { revoteAllowed: true }],
       tokenVersion: 1,
       evidenceAt: { gte: sessionStartedAt },
@@ -214,6 +215,49 @@ describe("casting a ballot online", () => {
     for (const secret of [createdBallot().id, result.receiptCode, "c1", "c2", "BLANK", "blank"]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it("on the new link after an annulment with a revote, clears the annulment into the log", async () => {
+    const annulledAt = new Date(now.getTime() - hour);
+    mockDb.electionVoter.findUnique.mockImplementation(async () => ({
+      votedAt: voted ? now : null,
+      annulledAt: voted ? null : annulledAt,
+      annulledBy: "ia",
+      annulReason: "کس دیگری با لینک رأی داد",
+      revoteAllowed: !voted,
+      tokenVersion: 1,
+      evidence: null,
+    }));
+    await castOnline();
+    // Pinned to the annulment read, so the one logged is the one cleared.
+    expect(voterUpdate().where).toMatchObject({
+      annulledAt,
+      OR: [{ annulledAt: null }, { revoteAllowed: true }],
+    });
+    expect(voterUpdate().data).toMatchObject({
+      votedAt: now,
+      annulledAt: null,
+      annulledBy: null,
+      annulReason: null,
+      revoteAllowed: false,
+    });
+    const log = mockDb.electionAccessLog.create.mock.calls[0][0].data;
+    expect(log.meta).toMatchObject({
+      channel: "ONLINE",
+      earlierAnnulment: {
+        annulledAt: annulledAt.toISOString(),
+        annulledBy: "ia",
+        annulReason: "کس دیگری با لینک رأی داد",
+      },
+    });
+  });
+
+  it("leaves the annul fields alone on a first vote", async () => {
+    await castOnline();
+    expect(voterUpdate().data).not.toHaveProperty("annulledAt");
+    expect(mockDb.electionAccessLog.create.mock.calls[0][0].data.meta).not.toHaveProperty(
+      "earlierAnnulment"
+    );
   });
 
   it("returns only the receipt code and a message", async () => {

@@ -127,7 +127,8 @@ function CrossChecks({ results }: { results: ElectionResults }) {
           <span>
             باطل شده: <b>{toPersianDigits(results.ballots.annulled)} برگه</b> (
             {results.annulments.map((a, i) => (
-              <span key={a.voterId}>
+              // A voter annulled, revoted and annulled again is listed twice.
+              <span key={`${a.voterId}-${i}`}>
                 {i > 0 && "، "}
                 <Link
                   href={voterRecordHref(results.election.id, a.voterId)}

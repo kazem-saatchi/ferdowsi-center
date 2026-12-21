@@ -340,6 +340,7 @@ describe("getElectionResults", () => {
       { id: "insp-1", personName: "مهناز کریمی" },
     ]);
     mockDb.electionAccessLog.findFirst.mockResolvedValue({ meta: { actorName: "سمیرا احمدی" } });
+    mockDb.electionAccessLog.findMany.mockResolvedValue([]);
   }
 
   it.each(["DRAFT", "OPEN", "CANCELLED"])("is refused while %s, before reading anything else", async (status) => {
@@ -381,6 +382,38 @@ describe("getElectionResults", () => {
     ]);
     // Nothing that names a ballot leaves the count.
     expect(JSON.stringify(results)).not.toMatch(/"b[1-4]"/);
+  });
+
+  it("lists an annulment whose revote was used, from the new vote's log row, next to the row's own", async () => {
+    setUp();
+    const earlierAt = new Date(at.getTime() - 3600_000);
+    mockDb.electionAccessLog.findMany.mockResolvedValue([
+      { voterId: "v1", meta: { channel: "ONLINE" } },
+      {
+        voterId: "v5",
+        meta: {
+          channel: "ONLINE",
+          earlierAnnulment: { annulledAt: earlierAt.toISOString(), annulledBy: "insp-1", annulReason: "اول" },
+        },
+      },
+    ]);
+    const results = await getElectionResults("e1");
+    expect(mockDb.electionAccessLog.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { electionId: "e1", event: "BALLOT_CAST", voterId: { not: null } } })
+    );
+    expect(results.annulments).toEqual([
+      {
+        voterId: "v5",
+        personName: "مالک 5",
+        plaques: [5],
+        reason: "اول",
+        annulledAt: earlierAt,
+        annulledBy: "مهناز کریمی",
+        revoteAllowed: true,
+        revoted: true,
+      },
+      expect.objectContaining({ voterId: "v5", annulledAt: at, revoteAllowed: false, revoted: false }),
+    ]);
   });
 
   it("reads the same results twice", async () => {

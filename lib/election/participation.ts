@@ -45,15 +45,28 @@ export function participationRows(voters: ParticipationVoter[]): ParticipationRo
       voted: voter.votedAt ? "بله" : "خیر",
       channel: voter.votedAt && voter.channel ? CHANNEL_LABEL[voter.channel] : "",
       votedAt: voter.votedAt ? formatTehranDateTimeLatin(voter.votedAt) : "",
-      // A revote clears votedAt, so with a revote allowed votedAt is the new
-      // vote's: "voted" and the time above are that vote, which counts.
-      annulled: voter.annulledAt
-        ? voter.revoteAllowed
-          ? voter.votedAt
-            ? "بله، دوباره رأی داد"
-            : "بله، رأی مجدد مجاز"
-          : "بله"
-        : "",
-      annulReason: voter.annulledAt ? voter.annulReason ?? "" : "",
+      annulled: annulledLabel(voter),
+      annulReason: [
+        ...voter.earlierAnnulments.map((a) => a.annulReason),
+        voter.annulledAt ? voter.annulReason : null,
+      ]
+        .filter((reason): reason is string => !!reason)
+        .join(" | "),
     }));
+}
+
+/** The annulment column. The row's own annulment, if any, decides; an
+ *  earlier one whose revote was used means the vote above (votedAt) is the
+ *  new one, which counts. More than one annulment shows the count. */
+function annulledLabel(voter: ParticipationVoter): string {
+  const total = voter.earlierAnnulments.length + (voter.annulledAt ? 1 : 0);
+  if (total === 0) return "";
+  const label = voter.annulledAt
+    ? voter.revoteAllowed
+      ? voter.votedAt
+        ? "بله، دوباره رأی داد"
+        : "بله، رأی مجدد مجاز"
+      : "بله"
+    : "بله، دوباره رأی داد";
+  return total > 1 ? `${label} (${total} بار)` : label;
 }

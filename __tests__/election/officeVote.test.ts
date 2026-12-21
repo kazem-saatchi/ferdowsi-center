@@ -103,6 +103,7 @@ describe("an in-person vote", () => {
       id: "v1",
       electionId: "e1",
       votedAt: null,
+      annulledAt: null,
       OR: [{ annulledAt: null }, { revoteAllowed: true }],
     });
     expect(voterUpdate().data).toMatchObject({

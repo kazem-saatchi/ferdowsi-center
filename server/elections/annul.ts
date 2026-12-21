@@ -159,7 +159,9 @@ export interface MovedVote {
 /** Annuls one vote, in one transaction with the election row locked:
  *  1. the election is OPEN or CLOSED (never PUBLISHED or CANCELLED); a revote
  *     only while it still takes votes;
- *  2. the voter is this election's, has voted and is not annulled;
+ *  2. the voter is this election's, has voted and is not annulled (a vote
+ *     cast on the new link after an annulment with a revote cleared that
+ *     annulment, so it is annulled here like any other);
  *  3. SHA-256(voterId|ballotId|nonce) equals voter.ballotCheck;
  *  4. the voter row takes the annulment (a conditional update: of two
  *     annuls at once, the second changes nothing and is refused);
@@ -323,6 +325,8 @@ export async function restoreVote(
     await lockForAnnul(tx, inspector.electionId);
     const voter = await readVoter(tx, input.voterId, inspector.electionId);
     if (!voter.annulledAt) throw new Error(errorMSG.voteNotAnnulled);
+    // A vote on the new link clears the annulment (castBallot), so the
+    // restore above already refuses; this guards a row of the older shape.
     if (voter.revoteAllowed && voter.votedAt) throw new Error(errorMSG.revoteAlreadyUsed);
     if (!matchesBallotCheck(voter.id, input.ballotId, input.nonce, voter.ballotCheck)) {
       throw new Error(errorMSG.ballotCheckMismatch);

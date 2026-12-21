@@ -510,7 +510,7 @@ describe("restoring an annulled vote", () => {
     }
   );
 
-  it("refuses once the owner has voted again on the new link", async () => {
+  it("refuses a row of the older shape, annulled and voted again on the new link", async () => {
     const { c } = await annulled("full", { revoteAllowed: true, votedAt: later });
     const before = snapshot();
     await expect(restore(c)).rejects.toThrow(errorMSG.revoteAlreadyUsed);
@@ -581,6 +581,117 @@ describe("restoring an annulled vote", () => {
       tokenVersion: 3,
       sealedPrevious: { ia: "v1.new-a", ib: "v1.new-b" },
     });
+  });
+});
+
+describe("a revote, annulled again", () => {
+  /** The voter row after `c` was annulled with a revote, before a new vote. */
+  const pending = (c: Cast) =>
+    voterRow(c, {
+      annulledAt: later,
+      annulledBy: "ia",
+      annulReason: REASON,
+      revoteAllowed: true,
+      votedAt: null,
+      channel: null,
+      evidence: null,
+      evidenceAt: null,
+      tokenVersion: 2,
+    });
+
+  /** Annul → revote: returns the first and the second cast. */
+  async function revoted() {
+    const first = await cast("v1", 3, BALLOTS.full);
+    mockDb.electionVoter.findUnique.mockResolvedValue(voterRow(first));
+    mockDb.ballot.findUnique.mockResolvedValue(ballotRow(first));
+    await annul(first, { revoteAllowed: true });
+    expect(nonZero()).toEqual([]);
+
+    // The owner votes again (at the office here; online is the same cast).
+    mockDb.electionVoter.findUnique.mockResolvedValue(pending(first));
+    const second = await cast("v1", 3, BALLOTS.partial);
+    return { first, second };
+  }
+
+  it("the new vote clears the annulment from the row, counts once, and keeps the first in the log", async () => {
+    const { second } = await revoted();
+    const { where, data } = mockDb.electionVoter.updateMany.mock.calls.at(-1)![0];
+    expect(where).toMatchObject({ annulledAt: later, votedAt: null });
+    expect(data).toMatchObject({
+      annulledAt: null,
+      annulledBy: null,
+      annulReason: null,
+      revoteAllowed: false,
+      ballotCheck: second.ballotCheck,
+    });
+    const cast = logged("BALLOT_CAST").at(-1)!;
+    expect(cast.meta.earlierAnnulment).toEqual({
+      annulledAt: later.toISOString(),
+      annulledBy: "ia",
+      annulReason: REASON,
+    });
+    // Only the second ballot is on the tally, once.
+    for (const key of nonZero()) expect(tally.get(key)).toEqual({ weight: 3, ballots: 1 });
+    expect(nonZero().sort()).toEqual(["r1|c3", "r2|BLANK"]);
+  });
+
+  it("can be annulled like any vote, taking exactly the second ballot off", async () => {
+    const { first, second } = await revoted();
+    const voted = voterRow(second, { votedAt: later, tokenVersion: 2 });
+    mockDb.electionVoter.findUnique.mockResolvedValue(voted);
+    mockDb.ballot.findUnique.mockResolvedValue(ballotRow(second));
+    await expect(annul(second, {}, new Date(later.getTime() + hour))).resolves.toEqual({
+      message: successMSG.voteAnnulled,
+    });
+    expect(nonZero()).toEqual([]);
+    // Both ballots flagged; the first was never unflagged.
+    const flags = mockDb.ballot.updateMany.mock.calls.map((c) => c[0]);
+    expect(flags).toEqual([
+      { where: { id: first.ballotId, annulled: false }, data: { annulled: true } },
+      { where: { id: second.ballotId, annulled: false }, data: { annulled: true } },
+    ]);
+    expect(logged("VOTE_ANNULLED")).toHaveLength(2);
+  });
+
+  it("the second annulment can be restored, putting back exactly the second ballot", async () => {
+    const { second } = await revoted();
+    const afterRevote = snapshot();
+    mockDb.electionVoter.findUnique.mockResolvedValue(voterRow(second, { votedAt: later, tokenVersion: 2 }));
+    mockDb.ballot.findUnique.mockResolvedValue(ballotRow(second));
+    await annul(second);
+    mockDb.electionVoter.findUnique.mockResolvedValue(
+      voterRow(second, { votedAt: later, tokenVersion: 2, annulledAt: later, annulReason: REASON })
+    );
+    mockDb.ballot.findUnique.mockResolvedValue(ballotRow(second, { annulled: true }));
+    await restoreVote(
+      { electionId: "e1", voterId: "v1", ...(await refOf(second)) },
+      inspector,
+      actor,
+      later
+    );
+    expect(snapshot()).toBe(afterRevote);
+  });
+
+  it("never restores the first annulment once the revote was used", async () => {
+    const { first, second } = await revoted();
+    const before = snapshot();
+    const ballotUpdates = mockDb.ballot.updateMany.mock.calls.length;
+    const restoreFirst = async () =>
+      restoreVote({ electionId: "e1", voterId: "v1", ...(await refOf(first)) }, inspector, actor, later);
+
+    // After the revote: the row is a plain vote, nothing to restore.
+    mockDb.electionVoter.findUnique.mockResolvedValue(voterRow(second, { votedAt: later, tokenVersion: 2 }));
+    mockDb.ballot.findUnique.mockResolvedValue(ballotRow(first, { annulled: true }));
+    await expect(restoreFirst()).rejects.toThrow(errorMSG.voteNotAnnulled);
+
+    // After the second annulment: the row's ballot link is the second one.
+    mockDb.electionVoter.findUnique.mockResolvedValue(
+      voterRow(second, { votedAt: later, tokenVersion: 2, annulledAt: later, annulReason: REASON })
+    );
+    await expect(restoreFirst()).rejects.toThrow(errorMSG.ballotCheckMismatch);
+
+    expect(snapshot()).toBe(before);
+    expect(mockDb.ballot.updateMany.mock.calls.length).toBe(ballotUpdates);
   });
 });
 
