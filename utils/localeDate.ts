@@ -76,3 +76,9 @@ export function formatTehranDateTime(date: Date | string | number): string {
   const p = tehranParts(date);
   return toPersianDigits(`${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`);
 }
+
+/** The same in Latin digits, "1405/10/22 20:00", for the Excel exports. */
+export function formatTehranDateTimeLatin(date: Date | string | number): string {
+  const p = tehranParts(date);
+  return `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`;
+}

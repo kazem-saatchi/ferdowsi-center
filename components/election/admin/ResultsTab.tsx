@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   Ban,
   Building,
@@ -8,6 +10,8 @@ import {
   CircleCheck,
   CircleX,
   FilePenLine,
+  FileSpreadsheet,
+  FileText,
   Info,
   ListChecks,
   LockKeyhole,
@@ -24,10 +28,14 @@ import type {
   RaceResult,
   TieFlag,
 } from "@/server/elections/results";
+import { Button } from "@/components/ui/button";
 import LoadingComponent from "@/components/LoadingComponent";
 import ErrorComponent from "@/components/ErrorComponent";
 import { WEIGHTING_LABEL } from "@/lib/election/labels";
 import { plaqueList } from "@/lib/election/plaques";
+import { buildMinutes } from "@/lib/election/minutes";
+import { participationRows } from "@/lib/election/participation";
+import getParticipation from "@/app/api/actions/election/getParticipation";
 import { useElectionResults, useVoterRoll } from "@/tanstack/query/electionQuery";
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
@@ -396,6 +404,61 @@ function Turnout({ results }: { results: ElectionResults }) {
   );
 }
 
+/** A file name without the characters Windows refuses. */
+const fileSafe = (text: string) => text.replace(/[\\/:*?"<>|]+/g, " ").trim();
+
+/** ELEC-11: the minutes PDF and the participation Excel, both made in the
+ *  browser. jsPDF, ExcelJS and the font load only when asked for. */
+function Downloads({ results }: { results: ElectionResults }) {
+  const [busy, setBusy] = useState<"pdf" | "excel" | null>(null);
+  const title = fileSafe(results.election.title);
+
+  const minutes = async () => {
+    setBusy("pdf");
+    try {
+      const { downloadMinutesPdf } = await import("@/utils/electionMinutesPdf");
+      downloadMinutesPdf(buildMinutes(results, new Date()), `صورتجلسه ${title}`);
+    } catch (error) {
+      toast.error((error as Error).message || labels.somethingWentWrong);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const participation = async () => {
+    setBusy("excel");
+    try {
+      const response = await getParticipation(results.election.id);
+      if (!response.success || !response.data) {
+        toast.error(response.message);
+        return;
+      }
+      const { downloadParticipationExcel } = await import("@/utils/electionParticipationExcel");
+      await downloadParticipationExcel(
+        "مشارکت در انتخابات",
+        `${results.election.title} · بدون انتخاب‌ها`,
+        participationRows(response.data),
+        `مشارکت ${title}`
+      );
+    } catch (error) {
+      toast.error((error as Error).message || labels.somethingWentWrong);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" onClick={minutes} disabled={busy !== null}>
+        <FileText className="me-1 h-4 w-4" /> صورتجلسه (PDF)
+      </Button>
+      <Button variant="outline" onClick={participation} disabled={busy !== null}>
+        <FileSpreadsheet className="me-1 h-4 w-4" /> اکسل مشارکت (بدون انتخاب‌ها)
+      </Button>
+    </div>
+  );
+}
+
 /** ELEC-09: the count, once the election is closed. Hidden before, here and
  *  on the server. */
 export default function ResultsTab({ election }: { election: ElectionDetail }) {
@@ -459,6 +522,7 @@ export default function ResultsTab({ election }: { election: ElectionDetail }) {
           totalBallots={results.ballots.counted}
         />
       ))}
+      <Downloads results={results} />
     </div>
   );
 }

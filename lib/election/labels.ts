@@ -1,7 +1,7 @@
 // Persian names for the election enums, shared by the admin pages and,
 // later, the voter and owner pages. Type-only Prisma imports: client-safe.
 
-import type { ElectionStatus, VoteWeighting } from "@prisma/client";
+import type { ElectionStatus, VoteChannel, VoteWeighting } from "@prisma/client";
 
 export const ELECTION_STATUS_LABEL: Record<ElectionStatus, string> = {
   DRAFT: "پیش‌نویس",
@@ -29,6 +29,12 @@ export const WEIGHTING_HELP: Record<VoteWeighting, string> = {
     "وزن هر مالک = تعداد واحدهای تجاری و اداری او. مالک سه مغازه یک لینک و وزن ۳ دارد.",
   BY_AREA:
     "وزن هر مالک = مجموع متراژ واحدهای تجاری و اداری او (مترمربع). مالک ۱۲۰ متر وزنی چهار برابر مالک ۳۰ متر دارد.",
+};
+
+export const CHANNEL_LABEL: Record<VoteChannel, string> = {
+  ONLINE: "آنلاین",
+  IN_PERSON: "حضوری",
+  PROXY: "وکالتی",
 };
 
 /** Lengths the candidate texts are held to, on the form and on the server. */

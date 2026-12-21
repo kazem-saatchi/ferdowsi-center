@@ -530,3 +530,46 @@ export async function getElectionResults(electionId: string): Promise<ElectionRe
     ...counted,
   };
 }
+
+//------------------------------------------------------------------------------
+// Participation (ELEC-11): who voted, never what
+
+export interface ParticipationVoter {
+  id: string;
+  personName: string;
+  plaques: number[];
+  weight: number;
+  votedAt: Date | null;
+  channel: VoteChannel | null;
+  annulledAt: Date | null;
+  annulReason: string | null;
+  revoteAllowed: boolean;
+}
+
+/** Every voter of the frozen roll with whether, how and when they voted, for
+ *  the participation Excel. Nothing here comes from a ballot. Admins see the
+ *  same on the Voters tab during voting, so only a draft (no roll yet) is
+ *  refused. */
+export async function listParticipation(electionId: string): Promise<ParticipationVoter[]> {
+  const election = await db.election.findUnique({
+    where: { id: electionId },
+    select: { status: true },
+  });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  if (election.status === "DRAFT") throw new Error(errorMSG.electionNotStarted);
+  return db.electionVoter.findMany({
+    where: { electionId },
+    select: {
+      id: true,
+      personName: true,
+      plaques: true,
+      weight: true,
+      votedAt: true,
+      channel: true,
+      annulledAt: true,
+      annulReason: true,
+      revoteAllowed: true,
+    },
+    orderBy: { personName: "asc" },
+  });
+}
