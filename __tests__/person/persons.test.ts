@@ -167,8 +167,36 @@ describe("updatePersonInfo", () => {
   });
 });
 
+describe("keeping an active admin", () => {
+  const admin = { id: "a1", role: "ADMIN", isActive: true, firstName: "علی", lastName: "رضایی" };
+  const edit = { id: "a1", IdNumber: "0011", firstName: "علی", lastName: "رضایی", phoneOne: "0912", phoneTwo: null };
+
+  it.each([
+    ["demoting", () => updatePersonRole({ userId: "a1", role: "MANAGER" })],
+    ["deactivating", () => updatePersonInfo({ ...edit, isActive: false })],
+  ])("refuses %s the only active admin", async (_label, run) => {
+    mock.person.findUnique.mockResolvedValue(admin);
+    mock.person.count.mockResolvedValue(0);
+
+    expect(await run()).toEqual({ success: false, message: errorMSG.lastAdmin });
+    expect(mock.person.count).toHaveBeenCalledWith({ where: { role: "ADMIN", isActive: true, id: { not: "a1" } } });
+    expect(mock.person.update).not.toHaveBeenCalled();
+  });
+
+  it("allows it while another active admin remains", async () => {
+    mock.person.findUnique.mockResolvedValue(admin);
+    mock.person.count.mockResolvedValue(1);
+    expect((await updatePersonRole({ userId: "a1", role: "MANAGER" })).success).toBe(true);
+  });
+
+  it("refuses a role change for someone who does not exist", async () => {
+    expect(await updatePersonRole({ userId: "nobody", role: "USER" })).toEqual({ success: false, message: errorMSG.personNotFound });
+  });
+});
+
 describe("updatePersonRole / deletePersonById", () => {
   it("sets the role", async () => {
+    mock.person.findUnique.mockResolvedValue(personRow("p1"));
     const result = await updatePersonRole({ userId: "p1", role: "MANAGER" });
     expect(result).toEqual({ success: true, data: { lastName: "p1", message: expect.any(String) } });
     expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { role: "MANAGER" } });

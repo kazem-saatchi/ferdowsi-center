@@ -15,6 +15,30 @@ import { hashPassword } from "@/utils/hashPassword";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { PrismaClient } from "@prisma/client";
 
+/**
+ * Refuses a change that would take `person` out of the active admins when
+ * nobody else is in them. Only an active ADMIN can change data, so losing the
+ * last one leaves nobody able to change anything — or to put it right —
+ * without going to the database directly.
+ */
+async function assertNotLastAdmin(person: {
+  id: string;
+  role: string;
+  isActive: boolean;
+}) {
+  if (person.role !== "ADMIN" || !person.isActive) {
+    return;
+  }
+  const otherAdmins = await db.person.count({
+    where: { role: "ADMIN", isActive: true, id: { not: person.id } },
+  });
+  if (otherAdmins === 0) {
+    throw new Error(errorMSG.lastAdmin);
+  }
+}
+
+//------------------------------------------------------------------------------
+
 export async function createPerson(
   data: AddPersonData
 ): Promise<{ id: string; message: string }> {
@@ -137,11 +161,15 @@ export async function updatePerson(
 
   const current = await db.person.findUnique({
     where: { id: input.id },
-    select: { firstName: true, lastName: true },
+    select: { id: true, firstName: true, lastName: true, role: true, isActive: true },
   });
 
   if (!current) {
     throw new Error(errorMSG.personNotFound);
+  }
+
+  if (!input.isActive) {
+    await assertNotLastAdmin(current);
   }
 
   const nameChanged =
@@ -211,6 +239,18 @@ export async function updatePersonRole(
   data: UpdatePersonRoleData
 ): Promise<{ lastName: string; message: string }> {
   const input = parseOrThrow(updatePersonRoleSchema, data);
+
+  const person = await db.person.findUnique({
+    where: { id: input.userId },
+    select: { id: true, role: true, isActive: true },
+  });
+  if (!person) {
+    throw new Error(errorMSG.personNotFound);
+  }
+
+  if (input.role !== "ADMIN") {
+    await assertNotLastAdmin(person);
+  }
 
   const updatedPerson = await db.person.update({
     where: { id: input.userId },
