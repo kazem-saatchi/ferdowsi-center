@@ -15,6 +15,10 @@ import getElectionLog from "@/app/api/actions/election/getElectionLog";
 import getVoterRecord from "@/app/api/actions/election/getVoterRecord";
 import getInspectorVoterRecord from "@/app/api/actions/election/getInspectorVoterRecord";
 import getInspectorVoters from "@/app/api/actions/election/getInspectorVoters";
+import getOwnerElections from "@/app/api/actions/election/getOwnerElections";
+import getOwnerElection from "@/app/api/actions/election/getOwnerElection";
+import getReceiptList from "@/app/api/actions/election/getReceiptList";
+import getElectionNews from "@/app/api/actions/election/getElectionNews";
 import type { ElectionLogData } from "@/schema/electionSchema";
 
 //------------------ELECTION--------------------
@@ -37,6 +41,10 @@ export const electionKeys = {
   inspectorVoters: (id: string) => ["election", "inspector-voters", id] as const,
   voterRecord: (electionId: string, voterId: string, side: "admin" | "inspector") =>
     ["election", "voter-record", side, electionId, voterId] as const,
+  ownerList: ["election", "owner", "list"] as const,
+  owner: (id: string) => ["election", "owner", id] as const,
+  receipts: (id: string) => ["election", "owner-receipts", id] as const,
+  news: ["election", "news"] as const,
 };
 
 export function useElections() {
@@ -177,5 +185,41 @@ export function useInspectorVoters(id: string, enabled: boolean) {
     queryKey: electionKeys.inspectorVoters(id),
     queryFn: async () => await getInspectorVoters(id),
     enabled,
+  });
+}
+
+//------------------ OWNER PORTAL (ELEC-10) --------------------
+
+/** The elections an owner may see (never a draft). */
+export function useOwnerElections() {
+  return useQuery({
+    queryKey: electionKeys.ownerList,
+    queryFn: async () => await getOwnerElections(),
+  });
+}
+
+/** One election in the owner portal: candidates, or results once published. */
+export function useOwnerElection(id: string) {
+  return useQuery({
+    queryKey: electionKeys.owner(id),
+    queryFn: async () => await getOwnerElection(id),
+  });
+}
+
+/** Every receipt code with its status, only when the owner opens the list. */
+export function useReceiptList(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: electionKeys.receipts(id),
+    queryFn: async () => await getReceiptList(id),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+/** The owner portal's news: published elections. */
+export function useElectionNews() {
+  return useQuery({
+    queryKey: electionKeys.news,
+    queryFn: async () => await getElectionNews(),
   });
 }

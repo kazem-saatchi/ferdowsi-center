@@ -113,10 +113,11 @@ const navigationCards: NavigationCard[] = [
     textColor: "text-orange-600 dark:text-orange-50",
   },
   {
-    // The news page is still a placeholder.
+    // For now the news are the published election results (ELEC-10).
     title: labels.newsTitle,
     description: labels.newsHint,
     icon: <FileText className="h-6 w-6" />,
+    href: "/user/news",
     bgColor: "bg-purple-50 dark:bg-purple-500/30",
     textColor: "text-purple-600 dark:text-purple-50",
   },

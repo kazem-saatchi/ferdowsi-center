@@ -754,6 +754,7 @@ export const labels = {
   adminPanel: "پنل مدیریت",
   personalAccount: "حساب شخصی",
   inspection: "بازرسی",
+  elections: "انتخابات",
   buildingName: "مجتمع تجاری فردوسی",
   accountMenu: "منوی حساب کاربری",
   theme: "پوسته",

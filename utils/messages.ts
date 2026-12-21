@@ -98,6 +98,7 @@ export const errorMSG = {
   electionNotClosed: "فقط انتخاباتی که بسته و شمرده شده است منتشر می‌شود.",
   electionPublishChanged:
     "انتشار انجام نشد: وضعیت انتخابات تغییر کرده است. صفحه را تازه کنید.",
+  receiptsNotPublished: "بررسی کد رهگیری پس از انتشار نتایج ممکن است.",
   electionNotStarted: "این بخش پس از شروع انتخابات در دسترس است.",
   raceNotFound: "بخش یافت نشد.",
   raceSeatsMin: "تعداد کرسی باید دست‌کم ۱ باشد.",

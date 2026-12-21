@@ -23,15 +23,13 @@ import {
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/election/weight";
 import DateTimeField from "./DateTimeField";
 
 /** A weight in its unit: "۱۷۲" units or "۹٬۶۸۴٫۵ متر". */
-export function formatWeight(value: number, weighting: VoteWeighting): string {
-  const rounded = Math.round(value * 10) / 10;
-  const [whole, fraction] = rounded.toString().split(".");
-  const text = formatNumber(Number(whole)) + (fraction ? `٫${toPersianDigits(fraction)}` : "");
-  return weighting === "BY_AREA" ? `${text} متر` : text;
-}
+// Moved to lib/election/weight.ts for the owner portal; re-exported for the
+// admin components that import it from here.
+export { formatWeight };
 
 function percent(share: number): string {
   return `${toPersianDigits((share * 100).toFixed(1))}٪`;

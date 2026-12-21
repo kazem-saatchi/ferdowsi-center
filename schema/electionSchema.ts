@@ -199,6 +199,14 @@ export type WithdrawCandidateData = z.input<typeof withdrawCandidateSchema>;
 export const electionIdSchema = z.object({ id });
 export type ElectionIdData = z.input<typeof electionIdSchema>;
 
+/** The owner portal's receipt check (ELEC-10). The code is normalised by the
+ *  lookup itself (normalizeReceiptCode); the bound only keeps junk out. */
+export const receiptLookupSchema = z.object({
+  electionId: id,
+  code: z.string().max(64, errorMSG.invalidInput),
+});
+export type ReceiptLookupData = z.input<typeof receiptLookupSchema>;
+
 export const setInspectorKeySchema = z.object({
   electionId: id,
   /** The public half only, as a JWK string; checked on the server. */

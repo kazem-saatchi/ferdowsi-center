@@ -11,6 +11,8 @@ import Link from "next/link";
 import {
   Banknote,
   House,
+  Newspaper,
+  Vote,
   User,
   ShieldCheck,
   ShieldPlus,
@@ -53,6 +55,22 @@ function UserSidePanel() {
               <Link href="/user/building-info/bank-report">
                 <Banknote className="me-2 h-4 w-4" />
                 <span>{labels.buildingBankReport}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/user/news">
+                <Newspaper className="me-2 h-4 w-4" />
+                <span>{labels.newsTitle}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/user/elections">
+                <Vote className="me-2 h-4 w-4" />
+                <span>{labels.elections}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
