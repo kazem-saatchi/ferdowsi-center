@@ -113,8 +113,8 @@ describe("voterAction", () => {
   });
 
   it("refuses a forged cookie without looking the voter up", async () => {
-    const [, version, expires, sig] = signVoterCookie({ voterId: "v1", tokenVersion: 1 }).split(".");
-    cookieValue = ["v2", version, expires, sig].join(".");
+    const [, version, expires, session, sig] = signVoterCookie({ voterId: "v1", tokenVersion: 1 }).split(".");
+    cookieValue = ["v2", version, expires, session, sig].join(".");
     const action = jest.fn();
     const result = await voterAction(action);
     expect(result).toEqual({ success: false, message: errorMSG.votingSessionExpired });

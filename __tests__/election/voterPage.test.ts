@@ -1,7 +1,8 @@
-import { randomBytes } from "crypto";
+import { createHmac, randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { getVoterPage } from "@/server/elections/voterPage";
-import { signVoterCookie } from "@/server/elections/voterCookie";
+import { electionKey, KEY_PURPOSE } from "@/server/elections/keys";
+import { signVoterCookie, VOTER_COOKIE_MAX_AGE_SECONDS } from "@/server/elections/voterCookie";
 import type { DbMock } from "./dbMock";
 
 jest.mock("@/lib/db", () => ({ db: require("./dbMock").makeDbMock() }));
@@ -10,6 +11,9 @@ const mockDb = db as unknown as DbMock;
 const hour = 3600_000;
 const now = new Date("2027-01-06T09:00:00Z");
 const sessionStart = new Date(now.getTime() - 10 * 60_000);
+/** This page's voting session, and another one (a copy of the link). */
+const SESSION = "thisSessionAAAAAAAAAAA";
+const OTHER_SESSION = "otherSessionBBBBBBBBBB";
 
 const election = {
   id: "e1",
@@ -48,7 +52,9 @@ const voterRow = {
   ballotCheck: "check",
 };
 
-const cookie = () => signVoterCookie({ voterId: "v1", tokenVersion: 1 }, sessionStart);
+const cookie = () => signVoterCookie({ voterId: "v1", tokenVersion: 1 }, sessionStart, SESSION);
+/** Evidence entered by `session`. */
+const evidenceOf = (session: string) => ({ i1: "sealed", session });
 
 function voterIs(over: Partial<typeof voterRow> = {}, electionOver: Partial<typeof election> = {}) {
   mockDb.electionVoter.findUnique.mockResolvedValue({
@@ -96,8 +102,20 @@ afterAll(() => {
 describe("the voting page", () => {
   it("says the session ended when there is no cookie, or a forged one", async () => {
     await expect(getVoterPage(undefined, {}, now)).resolves.toEqual({ kind: "expired" });
-    const [, v, e, s] = cookie().split(".");
-    await expect(getVoterPage(["v2", v, e, s].join("."), {}, now)).resolves.toEqual({ kind: "expired" });
+    const [, v, e, id, s] = cookie().split(".");
+    await expect(getVoterPage(["v2", v, e, id, s].join("."), {}, now)).resolves.toEqual({
+      kind: "expired",
+    });
+    expect(mockDb.electionVoter.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("treats a cookie of the older format, without a session id, as an ended session", async () => {
+    const expires = Math.floor(sessionStart.getTime() / 1000) + VOTER_COOKIE_MAX_AGE_SECONDS;
+    const payload = `v1.1.${expires}`;
+    const sig = createHmac("sha256", electionKey(KEY_PURPOSE.voterCookie))
+      .update(payload, "utf8")
+      .digest("base64url");
+    await expect(getVoterPage(`${payload}.${sig}`, {}, now)).resolves.toEqual({ kind: "expired" });
     expect(mockDb.electionVoter.findUnique).not.toHaveBeenCalled();
   });
 
@@ -120,12 +138,24 @@ describe("the voting page", () => {
   });
 
   it("asks again in a new session, even when evidence was given before", async () => {
-    voterIs({ evidenceAt: new Date(sessionStart.getTime() - 60_000) });
+    voterIs({ evidence: evidenceOf(OTHER_SESSION), evidenceAt: new Date(sessionStart.getTime() - 60_000) });
+    await expect(getVoterPage(cookie(), {}, now)).resolves.toMatchObject({ kind: "identity" });
+  });
+
+  it("asks a session opened earlier from a copy of the link, after the owner's identity step", async () => {
+    // The copy was opened at 08:50 (this cookie); the owner opened the link
+    // and filled in the identity step at 08:56, in their own session.
+    voterIs({ evidence: evidenceOf(OTHER_SESSION), evidenceAt: new Date(sessionStart.getTime() + 6 * 60_000) });
+    await expect(getVoterPage(cookie(), {}, now)).resolves.toMatchObject({ kind: "identity" });
+  });
+
+  it("asks again for evidence without a session id (office evidence)", async () => {
+    voterIs({ evidence: { i1: "sealed" }, evidenceAt: new Date(sessionStart.getTime() + 60_000) });
     await expect(getVoterPage(cookie(), {}, now)).resolves.toMatchObject({ kind: "identity" });
   });
 
   it("shows the ballot once the identity step was sent in this session", async () => {
-    voterIs({ evidenceAt: new Date(sessionStart.getTime() + 60_000) });
+    voterIs({ evidence: evidenceOf(SESSION), evidenceAt: new Date(sessionStart.getTime() + 60_000) });
     const state = await getVoterPage(cookie(), {}, now);
     expect(state.kind).toBe("ballot");
     if (state.kind !== "ballot") return;
@@ -226,9 +256,11 @@ describe("the voting page", () => {
   });
 
   it("never sends the token, the evidence or the sealed ballot to the page", async () => {
-    voterIs({ evidenceAt: new Date(sessionStart.getTime() + 60_000) });
-    const text = JSON.stringify(await getVoterPage(cookie(), {}, now));
-    for (const secret of ["cipher", "\"hash\"", "sealed", "check", "09352207714"]) {
+    voterIs({ evidence: evidenceOf(SESSION), evidenceAt: new Date(sessionStart.getTime() + 60_000) });
+    const state = await getVoterPage(cookie(), {}, now);
+    expect(state.kind).toBe("ballot");
+    const text = JSON.stringify(state);
+    for (const secret of ["cipher", "\"hash\"", "sealed", "check", "09352207714", SESSION]) {
       expect(text).not.toContain(secret);
     }
   });

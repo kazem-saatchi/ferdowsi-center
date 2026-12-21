@@ -11,7 +11,7 @@
 import { db } from "@/lib/db";
 import { VoteChannel, VoteWeighting } from "@prisma/client";
 import type { CandidateCardData } from "@/components/election/CandidateCard";
-import { acceptsVotes, loadCookieVoter } from "./voting";
+import { acceptsVotes, identifiedInSession, loadCookieVoter } from "./voting";
 import { listCandidates } from "./queries";
 
 export interface PublicElection {
@@ -168,8 +168,9 @@ export async function getVoterPage(
     weight: voter.weight,
     weighting: e.weighting,
   };
-  const identified =
-    voter.evidenceAt !== null && voter.evidenceAt.getTime() >= voter.sessionStartedAt.getTime();
-  if (!identified) return { kind: "identity", election, voter: publicVoter };
+  // The identity step counts only in the session that filled it in: a
+  // session opened earlier from a copy of the link, or any other session,
+  // gets the identity step, not the ballot.
+  if (!identifiedInSession(voter, voter)) return { kind: "identity", election, voter: publicVoter };
   return { kind: "ballot", election, voter: publicVoter, races: await ballotRaces(e.id) };
 }

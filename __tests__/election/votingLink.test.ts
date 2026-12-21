@@ -59,7 +59,12 @@ describe("opening a voting link", () => {
     });
     expect(result.ok).toBe(true);
     const cookie = readVoterCookie(result.ok ? result.cookie : "", now);
-    expect(cookie).toEqual({ voterId: "v1", tokenVersion: 2, startedAt: now });
+    expect(cookie).toEqual({
+      voterId: "v1",
+      tokenVersion: 2,
+      startedAt: now,
+      sessionId: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/),
+    });
   });
 
   it("sets firstOpenedAt only the first time, and logs LINK_OPENED with the device", async () => {

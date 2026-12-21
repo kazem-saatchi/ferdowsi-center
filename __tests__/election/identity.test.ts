@@ -13,7 +13,8 @@ jest.mock("@/app/api/actions/election/submitIdentity", () => jest.fn());
 
 const mockDb = db as unknown as DbMock;
 const now = new Date("2027-01-06T09:00:00Z");
-const voter = { id: "v1", electionId: "e1", tokenVersion: 1, votedAt: null };
+const SESSION = "thisSessionAAAAAAAAAAA";
+const voter = { id: "v1", electionId: "e1", tokenVersion: 1, votedAt: null, sessionId: SESSION };
 const device: RequestDevice = {
   ip: "5.160.12.9",
   userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/124.0.0.0 Mobile",
@@ -58,7 +59,7 @@ describe("the identity step", () => {
   it("seals what was entered once per inspector, each opening only with its own key", async () => {
     await submitIdentity(form, voter, device, now);
     const { evidence, evidenceAt } = stored();
-    expect(Object.keys(evidence).sort()).toEqual(["ia", "ib"]);
+    expect(Object.keys(evidence).sort()).toEqual(["ia", "ib", "session"]);
     expect(evidenceAt).toBe(now);
     const expected = {
       kind: "ONLINE",
@@ -69,6 +70,15 @@ describe("the identity step", () => {
     await expect(openSealed(a.privateKeyJwk, evidence.ia)).resolves.toEqual(expected);
     await expect(openSealed(b.privateKeyJwk, evidence.ib)).resolves.toEqual(expected);
     await expect(openSealed(a.privateKeyJwk, evidence.ib)).rejects.toThrow();
+  });
+
+  it("stores this voting session's id next to the sealed boxes, so only it can vote on them", async () => {
+    await submitIdentity(form, voter, device, now);
+    expect(stored().evidence.session).toBe(SESSION);
+    await submitIdentity(form, { ...voter, sessionId: "otherSessionBBBBBBBBBB" }, device, now);
+    expect(mockDb.electionVoter.updateMany.mock.calls[1][0].data.evidence.session).toBe(
+      "otherSessionBBBBBBBBBB"
+    );
   });
 
   it("writes only to a voter who has not voted, on the same link", async () => {

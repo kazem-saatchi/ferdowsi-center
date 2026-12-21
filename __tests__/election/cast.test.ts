@@ -20,6 +20,7 @@ const mockDb = db as unknown as DbMock;
 const hour = 3600_000;
 const now = new Date("2027-01-06T09:00:00Z");
 const sessionStartedAt = new Date(now.getTime() - 5 * 60_000);
+const sessionId = "thisSessionAAAAAAAAAAA";
 
 const openElection = {
   id: "e1",
@@ -65,6 +66,7 @@ const voter = {
   weight: 3,
   tokenVersion: 1,
   sessionStartedAt,
+  sessionId,
 } as unknown as CookieVoter;
 
 const ballot = {
@@ -139,6 +141,7 @@ describe("casting a ballot online", () => {
       OR: [{ annulledAt: null }, { revoteAllowed: true }],
       tokenVersion: 1,
       evidenceAt: { gte: sessionStartedAt },
+      evidence: { path: ["session"], equals: sessionId },
     });
     expect(voterUpdate().data).toMatchObject({
       votedAt: now,
@@ -380,7 +383,7 @@ describe("planBallot", () => {
 describe("the shared cast", () => {
   it("refuses a channel that does not match what came with it", async () => {
     await expect(
-      castBallot({ voter, channel: "PROXY", ballot, device, online: { tokenVersion: 1, sessionStartedAt } }, now)
+      castBallot({ voter, channel: "PROXY", ballot, device, online: { tokenVersion: 1, sessionStartedAt, sessionId } }, now)
     ).rejects.toThrow(errorMSG.ballotNotSaved);
     await expect(castBallot({ voter, channel: "ONLINE", ballot, device }, now)).rejects.toThrow(
       errorMSG.ballotNotSaved

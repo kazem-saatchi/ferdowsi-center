@@ -41,7 +41,37 @@ export type CookieVoter = ElectionVoter & {
   election: Election;
   /** When this voting session (cookie) began; see readVoterCookie. */
   sessionStartedAt: Date;
+  /** The random id of this voting session (cookie). */
+  sessionId: string;
 };
+
+/** The key in ElectionVoter.evidence, next to the inspectors' sealed boxes
+ *  (keyed by inspector id, a uuid, so never this), that holds the id of the
+ *  voting session that entered the evidence. Not sealed: it is random and
+ *  says nothing about the voter or the evidence. Only that session may vote
+ *  on it; another session (someone with a copy of the link) has to fill in
+ *  the identity step itself. Office evidence has none. */
+export const EVIDENCE_SESSION_KEY = "session";
+
+/** The voting session the evidence on a voter row was entered in, if any. */
+export function evidenceSessionOf(evidence: Prisma.JsonValue | null | undefined): string | null {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) return null;
+  const session = (evidence as Record<string, unknown>)[EVIDENCE_SESSION_KEY];
+  return typeof session === "string" ? session : null;
+}
+
+/** Whether this voting session filled in the identity step: the evidence on
+ *  the row was entered since the session began, and by this session. */
+export function identifiedInSession(
+  voter: Pick<ElectionVoter, "evidence" | "evidenceAt">,
+  session: { sessionId: string; sessionStartedAt: Date }
+): boolean {
+  return (
+    voter.evidenceAt !== null &&
+    voter.evidenceAt.getTime() >= session.sessionStartedAt.getTime() &&
+    evidenceSessionOf(voter.evidence) === session.sessionId
+  );
+}
 
 export type CookieVoterResult =
   | { ok: true; voter: CookieVoter }
@@ -79,7 +109,10 @@ export async function loadCookieVoter(
   if (!voter || voter.tokenVersion !== session.tokenVersion) {
     return { ok: false, reason: "INVALID" };
   }
-  return { ok: true, voter: { ...voter, sessionStartedAt: session.startedAt } };
+  return {
+    ok: true,
+    voter: { ...voter, sessionStartedAt: session.startedAt, sessionId: session.sessionId },
+  };
 }
 
 /** The voter behind a voting cookie, if the cookie is genuine and unexpired,
@@ -166,14 +199,15 @@ function sealingKeys(electionId: string) {
 }
 
 /** Seals what the voter entered to every inspector and stores it with the
- *  time. Nothing is compared and there are no attempts to count: it is
- *  evidence for an inspector, not a check. A resubmit replaces it, and the
- *  log keeps the earlier one, still sealed, in `sealedPrevious`. Neither the
- *  national ID nor the birth date is stored, logged or returned in the
- *  clear. */
+ *  time and the id of this voting session (EVIDENCE_SESSION_KEY), so only
+ *  this session can vote on it. Nothing is compared and there are no
+ *  attempts to count: it is evidence for an inspector, not a check. A
+ *  resubmit, from this session or another, replaces it, and the log keeps
+ *  the earlier one, still sealed, in `sealedPrevious`. Neither the national
+ *  ID nor the birth date is stored, logged or returned in the clear. */
 export async function submitIdentity(
   data: IdentityData,
-  voter: Pick<ElectionVoter, "id" | "electionId" | "tokenVersion" | "votedAt">,
+  voter: Pick<CookieVoter, "id" | "electionId" | "tokenVersion" | "votedAt" | "sessionId">,
   device: RequestDevice,
   now: Date = new Date()
 ): Promise<{ message: string }> {
@@ -186,7 +220,10 @@ export async function submitIdentity(
     birthDate: formatBirthDate(input.birthDate),
     declaredAt: now.toISOString(),
   };
-  const sealed = sealForInspectors(await sealingKeys(voter.electionId), evidence);
+  const sealed = {
+    ...sealForInspectors(await sealingKeys(voter.electionId), evidence),
+    [EVIDENCE_SESSION_KEY]: voter.sessionId,
+  };
 
   await db.$transaction(async (tx) => {
     const previous = await tx.electionVoter.findUnique({
@@ -324,9 +361,10 @@ export interface CastInput {
    *  computer for IN_PERSON and PROXY. */
   device: RequestDevice | null;
   browser?: BrowserInfo;
-  /** ONLINE: the link's token version, and when this voting session
-   *  began; the identity step must have been sent since. */
-  online?: { tokenVersion: number; sessionStartedAt: Date };
+  /** ONLINE: the link's token version, and this voting session: when it
+   *  began and its id. The identity step must have been sent since, by this
+   *  same session. */
+  online?: { tokenVersion: number; sessionStartedAt: Date; sessionId: string };
   /** IN_PERSON and PROXY: the staff member, and what they checked, sealed
    *  now as the evidence; for PROXY, the representative and the power of
    *  attorney. */
@@ -350,7 +388,8 @@ export interface CastInput {
  *     who withdrew a moment ago cannot be chosen;
  *  3. the voter row is marked voted by a conditional update that must change
  *     exactly one row: not voted yet, not annulled without a revote, and,
- *     online, the same link with identity evidence from this session. Of two
+ *     online, the same link with identity evidence entered by this session
+ *     (its session id stored with the evidence) since it began. Of two
  *     submits at once, the second waits on the first's row lock, then sees
  *     votedAt set, changes nothing and is refused;
  *  4. the same update stores sealedBallot and ballotCheck;
@@ -416,7 +455,11 @@ export async function castBallot(
             votedAt: null,
             OR: [{ annulledAt: null }, { revoteAllowed: true }],
             ...(online
-              ? { tokenVersion: online.tokenVersion, evidenceAt: { gte: online.sessionStartedAt } }
+              ? {
+                  tokenVersion: online.tokenVersion,
+                  evidenceAt: { gte: online.sessionStartedAt },
+                  evidence: { path: [EVIDENCE_SESSION_KEY], equals: online.sessionId },
+                }
               : {}),
           },
           data: {
@@ -529,7 +572,11 @@ export async function castOnlineBallot(
       ballot: { races: input.races },
       device,
       browser: input.browser,
-      online: { tokenVersion: voter.tokenVersion, sessionStartedAt: voter.sessionStartedAt },
+      online: {
+        tokenVersion: voter.tokenVersion,
+        sessionStartedAt: voter.sessionStartedAt,
+        sessionId: voter.sessionId,
+      },
     },
     now
   );

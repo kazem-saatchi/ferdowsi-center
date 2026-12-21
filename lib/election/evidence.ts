@@ -1,8 +1,10 @@
 // What a voter's identity evidence holds once an inspector opens it
 // (ELEC-07, ELEC-08, ELEC-14). On the server it only ever exists sealed to
 // the inspectors' keys (server/elections/seal.ts): ElectionVoter.evidence is
-// `{[inspectorId]: sealed IdentityEvidence}`. Client-safe, so the inspector's
-// page can read it back with the same types.
+// `{[inspectorId]: sealed IdentityEvidence}`, plus, for evidence entered
+// online, `session`: the unsealed id of the voting session that entered it
+// (EVIDENCE_SESSION_KEY in server/elections/voting.ts). Client-safe, so the
+// inspector's page can read it back with the same types.
 
 /** Identity documents the office can check (ELEC-08). */
 export const DOCUMENT_TYPES = [

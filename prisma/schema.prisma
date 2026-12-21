@@ -482,7 +482,7 @@ model ElectionVoter {
   unitCount     Int
   area          Float
   weight        Float // unitCount or area, by Election.weighting, fixed at opening
-  evidence      Json? // {inspectorId: sealed {nationalId, birthDate, declaredAt}}: what the voter entered, one copy per inspector key
+  evidence      Json? // {inspectorId: sealed {nationalId, birthDate, declaredAt}}: what the voter entered, one copy per inspector key; online also {session: the voting session id that entered it, unsealed}
   evidenceAt    DateTime?
   referredAt    DateTime? // an admin referred this voter to the inspectors
   referredBy    String?
