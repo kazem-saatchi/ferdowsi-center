@@ -33,8 +33,15 @@ export type AdminLogEvent =
   | "LINK_REISSUED"
   | "LINKS_EXPORTED"
   | "REPORT_VIEWED"
+  // The voter record (ELEC-14): by an admin or an inspector.
+  | "VOTER_VIEWED"
+  | "VOTER_REFERRED"
   // By an inspector on their own page, not an admin; same shape of row.
-  | "INSPECTOR_KEY_SET";
+  | "INSPECTOR_KEY_SET"
+  | "EVIDENCE_OPENED"
+  | "EVIDENCE_REVIEWED"
+  | "VOTE_ANNULLED"
+  | "VOTE_RESTORED";
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -42,7 +49,7 @@ export function actorName(actor: Pick<SafePerson, "firstName" | "lastName">): st
   return `${actor.firstName} ${actor.lastName}`.trim();
 }
 
-/** One log row by an admin (or an inspector, for INSPECTOR_KEY_SET). The
+/** One log row by an admin (or an inspector, for their own events). The
  *  actor's name goes into `meta` too, like the other denormalized names, so
  *  the log reads without a join. `voterId` when the event is about one voter. */
 export function logAdminEvent(
@@ -115,21 +122,10 @@ export function logVoterEvent(
 const text = (meta: Record<string, unknown>, key: string): string | null =>
   typeof meta[key] === "string" ? (meta[key] as string) : null;
 
-/** The report, available from opening on (during voting too, so cheating can
- *  be caught in time). Every view is logged as REPORT_VIEWED with who viewed
- *  it, before the report is returned. Reads the log's own columns and a few
- *  named fields of its meta, never the sealed ones. */
-export async function viewSuspiciousReport(
-  electionId: string,
-  actor: Pick<SafePerson, "id" | "firstName" | "lastName">
-): Promise<SuspiciousReport & { flags: number }> {
-  const election = await db.election.findUnique({
-    where: { id: electionId },
-    select: { id: true, status: true },
-  });
-  if (!election) throw new Error(errorMSG.electionNotFound);
-  if (election.status === "DRAFT") throw new Error(errorMSG.electionNotStarted);
-
+/** The report of an election, built from its log, without logging the view:
+ *  the voter record uses it for the flags of one voter. Reads the log's own
+ *  columns and a few named fields of its meta, never the sealed ones. */
+export async function buildElectionReport(electionId: string): Promise<SuspiciousReport> {
   const [rows, voters] = await Promise.all([
     db.electionAccessLog.findMany({
       where: { electionId, event: { in: [...REPORT_EVENTS] } },
@@ -170,7 +166,25 @@ export async function viewSuspiciousReport(
       reason: text(meta, "reason"),
     };
   });
-  const report = buildReport(events, voters);
+  return buildReport(events, voters);
+}
+
+/** The report, available from opening on (during voting too, so cheating can
+ *  be caught in time), to an admin or an inspector of the election. Every
+ *  view is logged as REPORT_VIEWED with who viewed it, before the report is
+ *  returned. */
+export async function viewSuspiciousReport(
+  electionId: string,
+  actor: Pick<SafePerson, "id" | "firstName" | "lastName">
+): Promise<SuspiciousReport & { flags: number }> {
+  const election = await db.election.findUnique({
+    where: { id: electionId },
+    select: { id: true, status: true },
+  });
+  if (!election) throw new Error(errorMSG.electionNotFound);
+  if (election.status === "DRAFT") throw new Error(errorMSG.electionNotStarted);
+
+  const report = await buildElectionReport(electionId);
   const flags =
     report.sameDevice.length + report.afterCopy.length + report.repeated.length + report.abroad.length;
 

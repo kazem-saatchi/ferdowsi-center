@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Page, PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
 import EmptyState from "@/components/EmptyState";
 import LoadingComponent from "@/components/LoadingComponent";
 import ErrorComponent from "@/components/ErrorComponent";
 import ElectionStatusBadge from "@/components/election/ElectionStatusBadge";
 import KeySetup from "@/components/election/inspector/KeySetup";
+import InspectorOverview from "@/components/election/inspector/InspectorOverview";
 import { useInspectorElection } from "@/tanstack/query/electionQuery";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { errorMSG } from "@/utils/messages";
@@ -16,9 +17,9 @@ import { labels } from "@/utils/label";
 import { cn } from "@/lib/utils";
 
 /** One election for its inspector. While DRAFT: the key setup (ELEC-04) and
- *  every inspector's key status. After opening: the voter list, referrals
- *  and the report come with ELEC-14 and ELEC-12. The action refuses anyone
- *  without an ElectionInspector row for this election. */
+ *  every inspector's key status. After opening: the referrals, the voter list
+ *  and the report (ELEC-14), each voter linking to their record. The actions
+ *  refuse anyone without an ElectionInspector row for this election. */
 export default function InspectorElectionPage() {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, isError, error, refetch } = useInspectorElection(id);
@@ -91,14 +92,7 @@ export default function InspectorElectionPage() {
             </div>
           </>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-12 text-center text-muted-foreground">
-            <Clock className="h-8 w-8" />
-            <p className="font-semibold">به‌زودی</p>
-            <p className="max-w-md text-sm">
-              فهرست رأی‌دهندگان، ارجاع‌های مدیران و گزارش فعالیت مشکوک در این صفحه نمایش داده
-              می‌شود. فایل کلید خود را نگه دارید؛ برای باز کردن شواهد هویت و ابطال رأی لازم است.
-            </p>
-          </div>
+          <InspectorOverview election={election} />
         )}
       </PageBody>
     </Page>

@@ -77,3 +77,36 @@ export function formatBirthDate(date: { year: number; month: number; day: number
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.year}/${pad(date.month)}/${pad(date.day)}`;
 }
+
+//------------------------------------------------------------------------------
+// The national ID on file, next to the one entered (ELEC-14)
+
+/** Persian or Arabic digits to Latin, everything else dropped. */
+function digitsOf(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/\D/g, "");
+}
+
+/** What Person.IdNumber holds: many owners have a phone number there in
+ *  place of their national ID, which the inspector must be told plainly. */
+export type OnFileIdKind = "NATIONAL_ID" | "PHONE" | "OTHER";
+
+export function onFileIdKind(value: string | null | undefined): OnFileIdKind {
+  const digits = digitsOf(value ?? "");
+  // 09…, 021…, +98 9…, 0098 9…
+  // (A bare 9XXXXXXXXX is 10 digits like a national ID, which may start
+  // with any digit, so it is not taken for a phone.)
+  if (/^0\d{10}$/.test(digits) || /^(98|0098)9\d{9}$/.test(digits)) {
+    return "PHONE";
+  }
+  return /^\d{10}$/.test(digits) ? "NATIONAL_ID" : "OTHER";
+}
+
+/** Whether two national IDs are the same digits, whatever the digit script
+ *  or separators. */
+export function sameNationalId(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = digitsOf(a ?? "");
+  return x.length > 0 && x === digitsOf(b ?? "");
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Building, FilePenLine, Info, KeyRound, Lock, PhoneOff, Play, Search } from "lucide-react";
 import type { ShopType } from "@prisma/client";
 import type { ElectionDetail, RollRow } from "@/server/elections/queries";
@@ -25,6 +26,7 @@ import { formatTehranDateTime } from "@/utils/localeDate";
 import { shopTypeLabel } from "@/utils/shopType";
 import { cn } from "@/lib/utils";
 import { formatWeight } from "./SettingsTab";
+import { voterRecordHref } from "./ResultsTab";
 import { KeyStatus } from "./InspectorsTab";
 import OpenElectionDialog from "./OpenElectionDialog";
 import OfficeVoteDialog, { OfficeChannel } from "./OfficeVoteDialog";
@@ -293,7 +295,19 @@ export default function VotersTab({
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id} className={cn(!row.phoneOk && draft && "bg-red-50")}>
-                <TableCell className="font-medium">{row.personName}</TableCell>
+                <TableCell className="font-medium">
+                  {draft ? (
+                    row.personName
+                  ) : (
+                    // Once open, the id is the voter's: their record (ELEC-14).
+                    <Link
+                      href={voterRecordHref(election.id, row.id)}
+                      className="hover:text-primary hover:underline"
+                    >
+                      {row.personName}
+                    </Link>
+                  )}
+                </TableCell>
                 <TableCell>{plaqueList(row.plaques)}</TableCell>
                 <TableCell className="text-center">{toPersianDigits(row.unitCount)}</TableCell>
                 <TableCell className="whitespace-nowrap text-center">

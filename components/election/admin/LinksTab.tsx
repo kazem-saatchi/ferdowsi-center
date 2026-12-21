@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Copy,
   EyeOff,
@@ -34,6 +35,7 @@ import EmptyState from "@/components/EmptyState";
 import LoadingComponent from "@/components/LoadingComponent";
 import ErrorComponent from "@/components/ErrorComponent";
 import { plaqueList } from "@/lib/election/plaques";
+import { voterRecordHref } from "./ResultsTab";
 import {
   LINK_FILTERS,
   LINK_STATUS_CLASS,
@@ -290,7 +292,14 @@ export default function LinksTab({ election }: { election: ElectionDetail }) {
               const disabled = !row.canSend || busy !== null;
               return (
                 <TableRow key={row.id}>
-                  <TableCell className="font-medium">{row.personName}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link
+                      href={voterRecordHref(election.id, row.id)}
+                      className="hover:text-primary hover:underline"
+                    >
+                      {row.personName}
+                    </Link>
+                  </TableCell>
                   <TableCell>{plaqueList(row.plaques)}</TableCell>
                   <TableCell className="whitespace-nowrap text-center">
                     {row.phone ? (

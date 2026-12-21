@@ -51,7 +51,8 @@ export default function InspectorPage() {
         ) : (
           inspections.map((row) => {
             const draft = row.status === "DRAFT";
-            const active = draft || row.status === "OPEN" || row.status === "CLOSED";
+            const active = row.status !== "CANCELLED";
+            const readOnly = row.status === "PUBLISHED";
             return (
               <div key={row.electionId} className="space-y-3 rounded-lg border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -79,7 +80,7 @@ export default function InspectorPage() {
                   <div>
                     <Button asChild className="w-full sm:w-auto">
                       <Link href={`/user/inspector/elections/${row.electionId}`}>
-                        {draft ? (row.keySetAt ? "کلید" : "ساخت کلید") : "ورود"}
+                        {draft ? (row.keySetAt ? "کلید" : "ساخت کلید") : readOnly ? "مشاهده" : "ورود"}
                         <ArrowLeft className="ms-1 h-4 w-4" />
                       </Link>
                     </Button>

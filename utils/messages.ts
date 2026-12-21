@@ -182,6 +182,10 @@ export const errorMSG = {
   proxyRepresentativeIsOwner: "نماینده نمی‌تواند خود مالک باشد.",
   representativeIdTaken:
     "شخصی با این کد ملی در سامانه هست؛ او را از جست‌وجو انتخاب کنید.",
+  // Voter record, evidence and annulment (ELEC-14)
+  referNoteRequired: "یادداشتی برای بازرس بنویسید (دست‌کم ۳ نویسه).",
+  referOnlyAfterOpen:
+    "ارجاع به بازرس فقط از شروع رأی‌گیری تا پیش از انتشار نتایج ممکن است.",
 };
 
 export const successMSG = {
@@ -241,6 +245,7 @@ export const successMSG = {
   linkCopied: "پیام کپی شد. این کپی با نام شما در گزارش ثبت شد.",
   linkReissued: "لینک جدید ساخته شد. لینک قبلی دیگر کار نمی‌کند.",
   linksExported: "فایل ساخته شد. این خروجی با نام شما در گزارش ثبت شد.",
+  voterReferred: "به بازرسان ارجاع شد. این ارجاع با نام شما در گزارش ثبت شد.",
   historyUpdatedChargesKept:
     "تاریخچه به‌روزرسانی شد، اما در برخی دوره‌ها هیچ فردی در واحد نبود و شارژ آن دوره‌ها بدون تغییر باقی ماند.",
 };

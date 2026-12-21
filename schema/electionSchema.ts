@@ -384,3 +384,19 @@ export const officeVoteSchema = z
     }
   });
 export type OfficeVoteData = z.input<typeof officeVoteSchema>;
+
+//--------------------------------------------------------------------------------------
+// The voter record, evidence and annulment (ELEC-14)
+
+/** One voter of one election. The election id is checked against the
+ *  voter's own: for an inspector it is what chose their inspector row. */
+export const voterRecordSchema = z.object({ electionId: id, voterId: id });
+export type VoterRecordData = z.input<typeof voterRecordSchema>;
+
+export const VOTER_REFER_NOTE_MAX = 500;
+export const referVoterSchema = z.object({
+  electionId: id,
+  voterId: id,
+  note: text(VOTER_REFER_NOTE_MAX).min(3, errorMSG.referNoteRequired),
+});
+export type ReferVoterData = z.input<typeof referVoterSchema>;

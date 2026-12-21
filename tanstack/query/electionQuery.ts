@@ -12,6 +12,9 @@ import getMyInspections from "@/app/api/actions/election/getMyInspections";
 import getInspectorElection from "@/app/api/actions/election/getInspectorElection";
 import getElectionResults from "@/app/api/actions/election/getElectionResults";
 import getElectionLog from "@/app/api/actions/election/getElectionLog";
+import getVoterRecord from "@/app/api/actions/election/getVoterRecord";
+import getInspectorVoterRecord from "@/app/api/actions/election/getInspectorVoterRecord";
+import getInspectorVoters from "@/app/api/actions/election/getInspectorVoters";
 import type { ElectionLogData } from "@/schema/electionSchema";
 
 //------------------ELECTION--------------------
@@ -31,6 +34,9 @@ export const electionKeys = {
   log: (id: string) => ["election", "log", id] as const,
   myInspections: ["election", "my-inspections"] as const,
   inspectorElection: (id: string) => ["election", "inspector", id] as const,
+  inspectorVoters: (id: string) => ["election", "inspector-voters", id] as const,
+  voterRecord: (electionId: string, voterId: string, side: "admin" | "inspector") =>
+    ["election", "voter-record", side, electionId, voterId] as const,
 };
 
 export function useElections() {
@@ -136,5 +142,40 @@ export function useElectionLog(filters: ElectionLogData) {
     queryKey: [...electionKeys.log(filters.electionId), filters] as const,
     queryFn: async () => await getElectionLog(filters),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The voter record (ELEC-14). Every load is logged as VOTER_VIEWED, so it
+ *  loads when the page opens and after a change on it, never on its own
+ *  (no refetch on focus or reconnect, never stale). */
+const RECORD_QUERY = {
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  retry: false,
+} as const;
+
+export function useVoterRecord(electionId: string, voterId: string) {
+  return useQuery({
+    queryKey: electionKeys.voterRecord(electionId, voterId, "admin"),
+    queryFn: async () => await getVoterRecord({ electionId, voterId }),
+    ...RECORD_QUERY,
+  });
+}
+
+export function useInspectorVoterRecord(electionId: string, voterId: string) {
+  return useQuery({
+    queryKey: electionKeys.voterRecord(electionId, voterId, "inspector"),
+    queryFn: async () => await getInspectorVoterRecord({ electionId, voterId }),
+    ...RECORD_QUERY,
+  });
+}
+
+/** The inspector's voter list, once the election has opened. */
+export function useInspectorVoters(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: electionKeys.inspectorVoters(id),
+    queryFn: async () => await getInspectorVoters(id),
+    enabled,
   });
 }

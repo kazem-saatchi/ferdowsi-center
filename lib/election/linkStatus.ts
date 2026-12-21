@@ -12,6 +12,16 @@ export interface LinkStatusFields {
   revoteAllowed: boolean;
 }
 
+/** Whether the voter has a vote that counts now: voted, and not annulled, or
+ *  voted again on a new link after an annulment that allowed it (the
+ *  annulment clears votedAt then). The rule of the count (results.ts), for
+ *  the voter record and the inspector's list. */
+export function voteCounts(
+  voter: Pick<LinkStatusFields, "votedAt" | "annulledAt" | "revoteAllowed">
+): boolean {
+  return voter.votedAt !== null && (voter.annulledAt === null || voter.revoteAllowed);
+}
+
 /** Whether the voter has a vote that counts, or an annulled one with no
  *  second chance: either way a link would be of no use, so copy, WhatsApp,
  *  a new link and the export all skip them. */

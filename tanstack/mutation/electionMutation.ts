@@ -26,6 +26,8 @@ import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 import castOfficeVote from "@/app/api/actions/election/castOfficeVote";
 import closeElection from "@/app/api/actions/election/closeElection";
 import viewSuspiciousReport from "@/app/api/actions/election/viewSuspiciousReport";
+import viewInspectorReport from "@/app/api/actions/election/viewInspectorReport";
+import referVoter from "@/app/api/actions/election/referVoter";
 
 //------------------ELECTION--------------------
 
@@ -90,11 +92,15 @@ export const useCastOfficeVote = () => useElectionWrite(castOfficeVote, { quiet:
 
 /** Shows the suspicious-activity report. Each view is logged, so it runs only
  *  on a click (a mutation, not a query that refetches on its own), and then
- *  refreshes the log, where the view now shows. */
-export function useViewSuspiciousReport() {
+ *  refreshes the log, where the view now shows. The inspector's page uses
+ *  the inspector's action. */
+export function useViewSuspiciousReport(side: "admin" | "inspector" = "admin") {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (electionId: string) => await viewSuspiciousReport(electionId),
+    mutationFn: async (electionId: string) =>
+      side === "inspector"
+        ? await viewInspectorReport(electionId)
+        : await viewSuspiciousReport(electionId),
     onSuccess: (response, electionId) => {
       if (response.success) {
         queryClient.invalidateQueries({ queryKey: electionKeys.log(electionId) });
@@ -107,3 +113,8 @@ export function useViewSuspiciousReport() {
     },
   });
 }
+
+//------------------------------------------------------------------------------
+// The voter record (ELEC-14)
+
+export const useReferVoter = () => useElectionWrite(referVoter);

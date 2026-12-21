@@ -45,7 +45,7 @@ const regionNames =
     ? new Intl.DisplayNames(["fa"], { type: "region" })
     : null;
 
-function countryName(code: string | null): string {
+export function countryName(code: string | null): string {
   if (!code) return "";
   try {
     return regionNames?.of(code.toUpperCase()) ?? code;
@@ -54,7 +54,7 @@ function countryName(code: string | null): string {
   }
 }
 
-function place(row: Pick<LogRow, "city" | "country">): string {
+export function place(row: Pick<LogRow, "city" | "country">): string {
   if (!row.city && !row.country) return "";
   if (row.country && row.country.toUpperCase() !== "IR") {
     return [row.city, countryName(row.country)].filter(Boolean).join("، ");
@@ -253,12 +253,14 @@ function ElectionLog({ election }: { election: ElectionDetail }) {
 //------------------------------------------------------------------------------
 // The suspicious-activity report
 
+type VoterHref = (voterId: string) => string;
+
 function VoterLink({
-  electionId,
+  voterHref,
   voter,
   bold,
 }: {
-  electionId: string;
+  voterHref: VoterHref;
   voter: FlaggedVoter | undefined;
   bold?: boolean;
 }) {
@@ -266,7 +268,7 @@ function VoterLink({
   return (
     <span>
       <Link
-        href={voterRecordHref(electionId, voter.id)}
+        href={voterHref(voter.id)}
         className={cn("underline", bold && "font-semibold")}
       >
         {voter.personName}
@@ -317,7 +319,7 @@ function Card({
 
 const time = (date: Date) => formatTehranDateTime(date);
 
-function Report({ electionId, report }: { electionId: string; report: SuspiciousReport }) {
+function Report({ voterHref, report }: { voterHref: VoterHref; report: SuspiciousReport }) {
   const v = (id: string) => report.voters[id];
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -342,7 +344,7 @@ function Report({ electionId, report }: { electionId: string; report: Suspicious
             </p>
             <p className="flex flex-wrap gap-x-2">
               {flag.voterIds.map((id) => (
-                <VoterLink key={id} electionId={electionId} voter={v(id)} />
+                <VoterLink key={id} voterHref={voterHref} voter={v(id)} />
               ))}
             </p>
           </div>
@@ -356,7 +358,7 @@ function Report({ electionId, report }: { electionId: string; report: Suspicious
       >
         {report.afterCopy.map((flag) => (
           <p key={`${flag.voterId}-${flag.castAt}`}>
-            <VoterLink electionId={electionId} voter={v(flag.voterId)} bold /> ·{" "}
+            <VoterLink voterHref={voterHref} voter={v(flag.voterId)} bold /> ·{" "}
             {flag.via === "LINK_WHATSAPP" ? "واتس‌اپ" : "کپی"}: {flag.copiedBy ?? "—"}{" "}
             {time(flag.copiedAt)} · رأی: {time(flag.castAt)}{" "}
             <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-800">
@@ -373,7 +375,7 @@ function Report({ electionId, report }: { electionId: string; report: Suspicious
       >
         {report.repeated.map((flag) => (
           <p key={flag.voterId}>
-            <VoterLink electionId={electionId} voter={v(flag.voterId)} bold />
+            <VoterLink voterHref={voterHref} voter={v(flag.voterId)} bold />
             {flag.identityTimes.length > 1 && (
               <>
                 {" "}
@@ -410,7 +412,7 @@ function Report({ electionId, report }: { electionId: string; report: Suspicious
                 </p>
                 <p className="flex flex-wrap gap-x-2">
                   {report.abroad.map((flag) => (
-                    <VoterLink key={flag.voterId} electionId={electionId} voter={v(flag.voterId)} />
+                    <VoterLink key={flag.voterId} voterHref={voterHref} voter={v(flag.voterId)} />
                   ))}
                 </p>
               </div>,
@@ -421,8 +423,18 @@ function Report({ electionId, report }: { electionId: string; report: Suspicious
   );
 }
 
-function SuspiciousActivity({ election }: { election: ElectionDetail }) {
-  const view = useViewSuspiciousReport();
+/** The report with its «نمایش گزارش» button, for the admin's Log tab and the
+ *  inspector's page; each side views it through its own action. */
+export function SuspiciousActivity({
+  election,
+  side = "admin",
+  voterHref = (voterId) => voterRecordHref(election.id, voterId),
+}: {
+  election: Pick<ElectionDetail, "id" | "status">;
+  side?: "admin" | "inspector";
+  voterHref?: VoterHref;
+}) {
+  const view = useViewSuspiciousReport(side);
   const report = view.data?.success ? view.data.data : undefined;
 
   return (
@@ -454,7 +466,7 @@ function SuspiciousActivity({ election }: { election: ElectionDetail }) {
             این موارد <b>نشانه‌اند، نه حکم</b>. وای‌فای مشترک مجتمع، یک گوشی خانوادگی یا VPN هم
             همین الگوها را می‌سازند. پیش از هر نتیجه‌گیری با خود مالک صحبت کنید.
           </div>
-          {report && <Report electionId={election.id} report={report} />}
+          {report && <Report voterHref={voterHref} report={report} />}
         </>
       )}
     </div>
