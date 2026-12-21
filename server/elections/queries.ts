@@ -1,7 +1,8 @@
 // Election reads for the admin pages (ELEC-02 to ELEC-05, the log of ELEC-12)
 // and the inspector page (ELEC-04). Kept apart from the modules that write,
 // like the other domains' queries.ts, so the read actions stay plain reads. The admin ones
-// are ADMIN only (electionAdminReadAction); the inspector ones say so.
+// are ADMIN only, and MANAGER's too once the results are published
+// (electionAdminReadAction); the inspector ones say so.
 
 import { db } from "@/lib/db";
 import {
@@ -47,8 +48,13 @@ export interface ElectionListRow {
   cancelReason: string | null;
 }
 
-export async function listElections(): Promise<ElectionListRow[]> {
+/** Every election, newest first. `publishedOnly` for MANAGER, who sees an
+ *  election only once its results are published. */
+export async function listElections(
+  { publishedOnly = false }: { publishedOnly?: boolean } = {}
+): Promise<ElectionListRow[]> {
   const elections = await db.election.findMany({
+    where: publishedOnly ? { status: "PUBLISHED" } : undefined,
     orderBy: { createdAt: "desc" },
     select: {
       id: true,

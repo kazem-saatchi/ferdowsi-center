@@ -94,6 +94,10 @@ export const errorMSG = {
   ballotShuffleMismatch:
     "بازنویسی برگه‌ها کامل نشد و هیچ تغییری ذخیره نشد. دوباره امتحان کنید.",
   resultsHidden: "نتایج تا بسته شدن انتخابات پنهان است، حتی برای مدیران.",
+  // Publishing (ELEC-10)
+  electionNotClosed: "فقط انتخاباتی که بسته و شمرده شده است منتشر می‌شود.",
+  electionPublishChanged:
+    "انتشار انجام نشد: وضعیت انتخابات تغییر کرده است. صفحه را تازه کنید.",
   electionNotStarted: "این بخش پس از شروع انتخابات در دسترس است.",
   raceNotFound: "بخش یافت نشد.",
   raceSeatsMin: "تعداد کرسی باید دست‌کم ۱ باشد.",
@@ -256,6 +260,7 @@ export const successMSG = {
   candidateWithdrawn: "انصراف نامزد ثبت شد.",
   electionOpened: "انتخابات شروع شد و لینک‌های شخصی ساخته شدند.",
   electionClosed: "رأی‌گیری بسته شد و آرا شمرده شد.",
+  resultsPublished: "نتایج منتشر شد و در بخش اخبار پنل مالکان اعلام شد.",
   inspectorKeySet: "نیمه‌ی عمومی کلید شما ذخیره شد.",
   linkCopied: "پیام کپی شد. این کپی با نام شما در گزارش ثبت شد.",
   linkReissued: "لینک جدید ساخته شد. لینک قبلی دیگر کار نمی‌کند.",

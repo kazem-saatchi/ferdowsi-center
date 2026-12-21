@@ -14,6 +14,7 @@ import {
   FileText,
   Info,
   ListChecks,
+  Megaphone,
   LockKeyhole,
   Smartphone,
   TriangleAlert,
@@ -41,7 +42,9 @@ import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
 import { cn } from "@/lib/utils";
+import { useCanWrite } from "@/components/auth/WriteAccess";
 import { formatWeight } from "./SettingsTab";
+import PublishResultsDialog from "./PublishResultsDialog";
 
 export function percentText(share: number): string {
   return `${toPersianDigits((share * 100).toFixed(1))}٪`;
@@ -460,9 +463,11 @@ function Downloads({ results }: { results: ElectionResults }) {
 }
 
 /** ELEC-09: the count, once the election is closed. Hidden before, here and
- *  on the server. */
+ *  on the server. ELEC-10: «انتشار نتایج» once it is closed (ADMIN only). */
 export default function ResultsTab({ election }: { election: ElectionDetail }) {
   const counted = election.status === "CLOSED" || election.status === "PUBLISHED";
+  const canWrite = useCanWrite();
+  const [publishing, setPublishing] = useState(false);
   const { data, isLoading, isError, error, refetch } = useElectionResults(election.id, counted);
   const roll = useVoterRoll(election.id);
 
@@ -506,12 +511,29 @@ export default function ResultsTab({ election }: { election: ElectionDetail }) {
 
   return (
     <div className="space-y-4">
-      {results.election.closedAt && (
-        <p className="text-sm text-muted-foreground">
-          بسته شد: {formatTehranDateTime(results.election.closedAt)}
-          {results.election.closedByName && ` توسط ${results.election.closedByName}`}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-0.5 text-sm text-muted-foreground">
+          {results.election.closedAt && (
+            <p>
+              بسته شد: {formatTehranDateTime(results.election.closedAt)}
+              {results.election.closedByName && ` توسط ${results.election.closedByName}`}
+            </p>
+          )}
+          {results.election.publishedAt ? (
+            <p className="flex items-center gap-1 text-foreground">
+              <Megaphone className="h-4 w-4 text-primary" /> منتشر شد:{" "}
+              {formatTehranDateTime(results.election.publishedAt)}
+            </p>
+          ) : (
+            <p>هنوز منتشر نشده است؛ مالکان و هیئت مدیره نتایج را نمی‌بینند.</p>
+          )}
+        </div>
+        {canWrite && results.election.status === "CLOSED" && (
+          <Button onClick={() => setPublishing(true)}>
+            <Megaphone className="me-1 h-4 w-4" /> انتشار نتایج
+          </Button>
+        )}
+      </div>
       <Turnout results={results} />
       <CrossChecks results={results} />
       {results.races.map((race) => (
@@ -523,6 +545,9 @@ export default function ResultsTab({ election }: { election: ElectionDetail }) {
         />
       ))}
       <Downloads results={results} />
+      {publishing && (
+        <PublishResultsDialog results={results} onClose={() => setPublishing(false)} />
+      )}
     </div>
   );
 }

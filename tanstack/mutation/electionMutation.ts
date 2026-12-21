@@ -25,6 +25,7 @@ import exportSmsLinks from "@/app/api/actions/election/exportSmsLinks";
 import setInspectorKey from "@/app/api/actions/election/setInspectorKey";
 import castOfficeVote from "@/app/api/actions/election/castOfficeVote";
 import closeElection from "@/app/api/actions/election/closeElection";
+import publishResults from "@/app/api/actions/election/publishResults";
 import viewSuspiciousReport from "@/app/api/actions/election/viewSuspiciousReport";
 import viewInspectorReport from "@/app/api/actions/election/viewInspectorReport";
 import referVoter from "@/app/api/actions/election/referVoter";
@@ -81,6 +82,7 @@ export const useWithdrawCandidate = () => useElectionWrite(withdrawCandidate);
 
 export const useOpenElection = () => useElectionWrite(openElection);
 export const useCloseElection = () => useElectionWrite(closeElection);
+export const usePublishResults = () => useElectionWrite(publishResults);
 export const useReissueLink = () => useElectionWrite(reissueLink);
 export const useSetInspectorKey = () => useElectionWrite(setInspectorKey);
 

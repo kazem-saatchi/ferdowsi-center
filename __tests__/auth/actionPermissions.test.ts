@@ -91,17 +91,18 @@ const WRITE_GUARD = /\b(adminWriteAction|inspectorAction|voterAction)\s*[<(]/;
 /** Calls that establish who is calling. `voterAction` has no login, but its
  *  signed cookie is the voter's session. */
 const SESSION_CHECK =
-  /\b(adminWriteAction|adminReadAction|electionAdminReadAction|handleServerAction|inspectorAction|voterAction|verifyToken)\s*[<(]/;
+  /\b(adminWriteAction|adminReadAction|electionAdminReadAction|electionListReadAction|handleServerAction|inspectorAction|voterAction|verifyToken)\s*[<(]/;
 
 /** Election actions must say which of the election's callers they serve
  *  (docs/election/tickets.md, "Code layout"), so a bare verifyToken is not
  *  enough there: it would let any signed-in owner through. */
 const ELECTION_WRAPPER =
-  /\b(adminWriteAction|electionAdminReadAction|handleServerAction|inspectorAction|voterAction)\s*[<(]/;
+  /\b(adminWriteAction|electionAdminReadAction|electionListReadAction|handleServerAction|inspectorAction|voterAction)\s*[<(]/;
 
 /** adminReadAction lets MANAGER in, and MANAGER is the sitting board: it sees
  *  nothing of an election before the results are published. Election admin
- *  reads use electionAdminReadAction (ADMIN only) instead. */
+ *  reads use electionAdminReadAction (MANAGER only for a published election)
+ *  or, for the list, electionListReadAction (published ones only) instead. */
 const MANAGER_READ = /\badminReadAction\s*[<(]/;
 
 /** Types that must come from the session or the voting cookie, never from

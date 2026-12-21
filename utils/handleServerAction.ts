@@ -7,6 +7,7 @@
 import { ElectionInspector, Person, Role } from "@prisma/client";
 import { cookies } from "next/headers";
 import { SafePerson } from "@/schema/personSchema";
+import { listPublishedOnly, mayReadElectionAdmin } from "@/server/elections/access";
 import { findInspector } from "@/server/elections/inspectors";
 import { VOTER_COOKIE } from "@/server/elections/voterCookie";
 import { CookieVoter, findCookieVoter } from "@/server/elections/voting";
@@ -98,15 +99,46 @@ export async function adminReadAction<T, TUser extends SafePerson = Person>(
   return handleServerAction(action, { allow: ADMIN_PANEL_ROLES });
 }
 
-/** An election admin page reading data: ADMIN only. MANAGER is the sitting
- *  board, often standing again, so it sees nothing of an election before the
- *  results are published (docs/election/README.md). Hence `WRITE_ROLES`, not
- *  `ADMIN_PANEL_ROLES` like `adminReadAction`. */
+/** An election admin page reading data. ADMIN always; MANAGER only for an
+ *  election whose results are published, and only when the read names that
+ *  election in `electionId` (README, "Election admin pages"). MANAGER is the
+ *  sitting board, often standing again, so before publishing it sees
+ *  nothing; a read without an election (a search) stays ADMIN only. Writes
+ *  are never this wrapper's: they use adminWriteAction. `electionId` comes
+ *  from the browser, which is fine: it only says which election to check,
+ *  and the read itself must be about that same election. */
 export async function electionAdminReadAction<
   T,
   TUser extends SafePerson = Person,
->(action: (user: TUser) => Promise<T>): Promise<ActionResponse<T>> {
-  return handleServerAction(action, { allow: WRITE_ROLES });
+>(
+  action: (user: TUser) => Promise<T>,
+  electionId?: string
+): Promise<ActionResponse<T>> {
+  return handleServerAction<T, TUser>(
+    async (user) => {
+      if (!(await mayReadElectionAdmin(user.role, electionId))) {
+        throw new Error(errorMSG.noPermission);
+      }
+      return action(user);
+    },
+    { allow: ADMIN_PANEL_ROLES }
+  );
+}
+
+/** The election list of the admin panel: ADMIN sees every election, MANAGER
+ *  only the published ones. `action` gets `publishedOnly` and must filter by
+ *  it; everyone else is refused. */
+export async function electionListReadAction<T, TUser extends SafePerson = Person>(
+  action: (user: TUser, publishedOnly: boolean) => Promise<T>
+): Promise<ActionResponse<T>> {
+  return handleServerAction<T, TUser>(
+    async (user) => {
+      const publishedOnly = listPublishedOnly(user.role);
+      if (publishedOnly === null) throw new Error(errorMSG.noPermission);
+      return action(user, publishedOnly);
+    },
+    { allow: ADMIN_PANEL_ROLES }
+  );
 }
 
 /** An election inspector's action (بازرس): signed in, any role, and an

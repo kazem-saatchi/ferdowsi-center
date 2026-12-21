@@ -20,6 +20,7 @@ import ErrorComponent from "@/components/ErrorComponent";
 import EmptyState from "@/components/EmptyState";
 import ElectionStatusBadge from "@/components/election/ElectionStatusBadge";
 import NewElectionDialog from "@/components/election/admin/NewElectionDialog";
+import { useCanWrite } from "@/components/auth/WriteAccess";
 import { useElections } from "@/tanstack/query/electionQuery";
 import { formatTehranDate } from "@/utils/localeDate";
 import { normalizeForSearch, toPersianDigits } from "@/utils/formatNumber";
@@ -40,6 +41,8 @@ export default function ElectionsPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [creating, setCreating] = useState(false);
+  // MANAGER reads published elections only (the server filters the list).
+  const canWrite = useCanWrite();
 
   const rows = useMemo(() => {
     const statuses = FILTERS.find((f) => f.value === filter)?.statuses;
@@ -70,23 +73,30 @@ export default function ElectionsPage() {
         <div className="space-y-1.5">
           <PageTitle>لیست انتخابات</PageTitle>
           <PageDescription>
-            انتخابات هیئت مدیره و بازرس مالکان. نتایج هر انتخابات تا پایان رأی‌گیری برای هیچ‌کس،
-            حتی مدیران، نمایش داده نمی‌شود.
+            {canWrite
+              ? "انتخابات هیئت مدیره و بازرس مالکان. نتایج هر انتخابات تا پایان رأی‌گیری برای هیچ‌کس، حتی مدیران، نمایش داده نمی‌شود."
+              : "انتخاباتی که نتایجشان منتشر شده است. انتخابات دیگر تا انتشار نتایج فقط برای مدیر سامانه در دسترس است."}
           </PageDescription>
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="me-1 h-4 w-4" /> انتخابات جدید
-        </Button>
+        {canWrite && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="me-1 h-4 w-4" /> انتخابات جدید
+          </Button>
+        )}
       </PageHeader>
       <PageBody className="space-y-4">
         {elections.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
             <Vote className="h-10 w-10 text-muted-foreground" />
-            <p className="font-semibold">هنوز انتخاباتی ساخته نشده است</p>
-            <p className="max-w-md text-sm text-muted-foreground">
-              یک انتخابات بسازید، بخش‌ها (هیئت مدیره، بازرس) و نامزدها را اضافه کنید، سپس فهرست
-              رأی‌دهندگان را بررسی و انتخابات را شروع کنید.
+            <p className="font-semibold">
+              {canWrite ? "هنوز انتخاباتی ساخته نشده است" : "هنوز نتایج انتخاباتی منتشر نشده است"}
             </p>
+            {canWrite && (
+              <p className="max-w-md text-sm text-muted-foreground">
+                یک انتخابات بسازید، بخش‌ها (هیئت مدیره، بازرس) و نامزدها را اضافه کنید، سپس فهرست
+                رأی‌دهندگان را بررسی و انتخابات را شروع کنید.
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -179,7 +189,7 @@ export default function ElectionsPage() {
           </>
         )}
       </PageBody>
-      <NewElectionDialog open={creating} onOpenChange={setCreating} />
+      {canWrite && <NewElectionDialog open={creating} onOpenChange={setCreating} />}
     </Page>
   );
 }

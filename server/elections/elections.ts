@@ -1,6 +1,6 @@
-// Elections and their races (ELEC-02), opening (ELEC-04) and closing
-// (ELEC-09). Called by the actions in app/api/actions/election, which only
-// check that the caller is an ADMIN.
+// Elections and their races (ELEC-02), opening (ELEC-04), closing (ELEC-09)
+// and publishing (ELEC-10). Called by the actions in app/api/actions/election,
+// which only check that the caller is an ADMIN.
 //
 // The rule that matters here: everything is editable only while the election
 // is a DRAFT. Once it opens, the voter roll, the weights and the ballot are
@@ -33,6 +33,7 @@ import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
 import { BLANK_TALLY_KEY } from "@/lib/election/tally";
 import { logAdminEvent } from "./audit";
 import { openChecks } from "./openChecks";
+import { getElectionResults } from "./results";
 import { withDraftElection } from "./locks";
 import { buildRoll, findRollUnits, summarizeWeights } from "./roll";
 import { encryptToken, hashToken, newToken } from "./tokens";
@@ -501,6 +502,58 @@ export async function closeElection(
     });
     return { message: successMSG.electionClosed, ballots: ballots.length };
   }, CLOSE_TRANSACTION);
+}
+
+//------------------------------------------------------------------------------
+// Publishing (ELEC-10)
+
+/** «انتشار نتایج»: CLOSED → PUBLISHED, once.
+ *
+ *  1. The count is read first, only to record in the log whether its
+ *     cross-checks held. A failed check does not block publishing: the
+ *     dialog warns, the admin decides, and the log keeps that it was
+ *     published anyway.
+ *  2. The status flips with a conditional update that must change exactly
+ *     one row, so two publishes, or a publish racing a cancel, cannot both
+ *     win. The update waits for any annulment in flight (those hold the
+ *     election row FOR SHARE); one that comes after sees PUBLISHED and is
+ *     refused, so the published count no longer changes.
+ *  3. publishedAt, and RESULTS_PUBLISHED in the log with the actor.
+ *
+ *  The owner portal reads PUBLISHED elections for its news page and the
+ *  election page (ownerPortal.ts); there is nothing else to write. */
+export async function publishResults(
+  data: ElectionIdData,
+  actor: Actor,
+  now: Date = new Date()
+): Promise<{ message: string }> {
+  const input = parseOrThrow(electionIdSchema, data);
+  const election = await findElectionOrThrow(input.id);
+  if (election.status !== "CLOSED") throw new Error(errorMSG.electionNotClosed);
+
+  const counted = await getElectionResults(election.id);
+  const failedChecks = counted.checks.filter((check) => !check.ok).length;
+
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.election.updateMany({
+      where: { id: election.id, status: "CLOSED" },
+      data: { status: "PUBLISHED", publishedAt: now },
+    });
+    if (count !== 1) throw new Error(errorMSG.electionPublishChanged);
+    await logAdminEvent(tx, {
+      electionId: election.id,
+      event: "RESULTS_PUBLISHED",
+      actor,
+      meta: {
+        checksOk: failedChecks === 0,
+        failedChecks,
+        votedVoters: counted.turnout.votedVoters,
+        ballots: counted.ballots.counted,
+      },
+    });
+  });
+
+  return { message: successMSG.resultsPublished };
 }
 
 //------------------------------------------------------------------------------

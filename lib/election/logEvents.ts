@@ -119,6 +119,17 @@ export function describeLogMeta(event: string, raw: unknown): string {
     case "ELECTION_CANCELLED":
       parts.push(str(meta.reason) && `دلیل: ${str(meta.reason)}`);
       break;
+    case "RESULTS_PUBLISHED": {
+      const failed = num(meta.failedChecks);
+      parts.push(
+        meta.checksOk === false
+          ? `با وجود ${toPersianDigits(failed ?? 0)} ناهمخوانی در بررسی شمارش`
+          : meta.checksOk === true
+            ? "بررسی‌های شمارش درست"
+            : null
+      );
+      break;
+    }
     case "CLOSE_EXTENDED": {
       const from = when(meta.from);
       const to = when(meta.to);

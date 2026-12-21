@@ -6,5 +6,5 @@ import { electionAdminReadAction } from "@/utils/handleServerAction";
 
 /** One page of the election's log, filtered. */
 export default async function getElectionLog(data: ElectionLogData) {
-  return electionAdminReadAction(() => listElectionLog(data));
+  return electionAdminReadAction(() => listElectionLog(data), data?.electionId);
 }

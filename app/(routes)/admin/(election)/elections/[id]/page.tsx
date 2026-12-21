@@ -9,6 +9,7 @@ import {
   CalendarClock,
   ChartColumn,
   Layers,
+  Megaphone,
   Play,
   ScrollText,
   Send,
@@ -33,6 +34,7 @@ import ResultsTab from "@/components/election/admin/ResultsTab";
 import LogTab from "@/components/election/admin/LogTab";
 import CancelElectionDialog from "@/components/election/admin/CancelElectionDialog";
 import CloseElectionDialog from "@/components/election/admin/CloseElectionDialog";
+import { useCanWrite } from "@/components/auth/WriteAccess";
 import { useElection } from "@/tanstack/query/electionQuery";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
@@ -57,6 +59,8 @@ export default function ElectionDetailPage() {
   const [tab, setTab] = useState<Tab>("settings");
   const [cancelling, setCancelling] = useState(false);
   const [closing, setClosing] = useState(false);
+  // MANAGER reaches this page only once the results are published, to read.
+  const canWrite = useCanWrite();
 
   if (isLoading) return <LoadingComponent text={labels.loadingData} />;
   if (isError || !data?.success || !data.data) {
@@ -93,31 +97,38 @@ export default function ElectionDetailPage() {
               {formatTehranDateTime(election.opensAt)} تا {formatTehranDateTime(election.closesAt)}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {election.status === "DRAFT" && tab !== "voters" && (
-              <Button onClick={() => setTab("voters")}>
-                <Play className="me-1 h-4 w-4" /> بررسی فهرست و شروع
-              </Button>
-            )}
-            {election.status === "OPEN" && (
-              <Button
-                onClick={() => setClosing(true)}
-                disabled={!votingOver}
-                title={
-                  votingOver
-                    ? undefined
-                    : `از ${formatTehranDateTime(election.closesAt)} فعال می‌شود`
-                }
-              >
-                <Square className="me-1 h-4 w-4" /> بستن و شمارش
-              </Button>
-            )}
-            {cancellable && (
-              <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
-                <Ban className="me-1 h-4 w-4" /> لغو انتخابات
-              </Button>
-            )}
-          </div>
+          {canWrite && (
+            <div className="flex flex-wrap gap-2">
+              {election.status === "CLOSED" && tab !== "results" && (
+                <Button onClick={() => setTab("results")}>
+                  <Megaphone className="me-1 h-4 w-4" /> بررسی و انتشار نتایج
+                </Button>
+              )}
+              {election.status === "DRAFT" && tab !== "voters" && (
+                <Button onClick={() => setTab("voters")}>
+                  <Play className="me-1 h-4 w-4" /> بررسی فهرست و شروع
+                </Button>
+              )}
+              {election.status === "OPEN" && (
+                <Button
+                  onClick={() => setClosing(true)}
+                  disabled={!votingOver}
+                  title={
+                    votingOver
+                      ? undefined
+                      : `از ${formatTehranDateTime(election.closesAt)} فعال می‌شود`
+                  }
+                >
+                  <Square className="me-1 h-4 w-4" /> بستن و شمارش
+                </Button>
+              )}
+              {cancellable && (
+                <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
+                  <Ban className="me-1 h-4 w-4" /> لغو انتخابات
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1 no-scrollbar" role="tablist">
           {TABS.map(({ key, label, icon: Icon }) => (

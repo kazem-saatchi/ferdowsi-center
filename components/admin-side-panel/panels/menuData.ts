@@ -61,9 +61,10 @@ export type MenuItems = {
   icon: LucideIcon;
   /** Changes data, so only roles in WRITE_ROLES see it. */
   write?: boolean;
-  /** Reads that only WRITE_ROLES (ADMIN) may see, though they change
-   *  nothing: the election pages, which MANAGER, the sitting board, must
-   *  not see before results are published. The page itself refuses too. */
+  /** Shown to WRITE_ROLES (ADMIN) only, though it changes nothing: the
+   *  election pages, which MANAGER, the sitting board, must not see before
+   *  results are published. MANAGER reaches a published election from its
+   *  owner-portal page instead; the pages and actions check the rule. */
   adminOnly?: boolean;
 };
 
