@@ -38,6 +38,7 @@ import type {
 import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatJalaliDate } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
+import { accountTypeLabel } from "@/utils/accountType";
 import { SHOP_TYPE_LABELS } from "@/utils/shopType";
 import type { ShopType } from "@prisma/client";
 
@@ -135,23 +136,31 @@ export default function AdminDashboardPage() {
             href="/admin/card-transfer"
             emphasis={bank.pendingCardTransfers > 0 ? "warning" : "default"}
           />
-          <StatCard
-            title={labels.bankBalanceTitle}
-            value={
-              bank.lastBalance != null
-                ? formatNumber(bank.lastBalance)
-                : labels.noBankDataYet
-            }
-            hint={
-              bank.lastTransactionDate
-                ? `${labels.lastBankTransactionTitle}: ${formatJalaliDate(
-                    new Date(bank.lastTransactionDate)
-                  )}`
-                : undefined
-            }
-            icon={Banknote}
-            href="/admin/import-net-bank"
-          />
+          {bank.accounts.length === 0 ? (
+            <StatCard
+              title={labels.bankBalanceTitle}
+              value={labels.noBankDataYet}
+              icon={Banknote}
+              href="/admin/import-net-bank"
+            />
+          ) : (
+            // One card per account: the two balances are separate money and
+            // each is as of its own newest imported day.
+            bank.accounts.map((account) => (
+              <StatCard
+                key={account.accountNumber}
+                title={`${labels.bankBalanceTitle} ${accountTypeLabel(
+                  account.accountType
+                )}`}
+                value={formatNumber(account.balance)}
+                hint={`${account.accountNumber} · ${
+                  labels.lastBankTransactionTitle
+                }: ${formatJalaliDate(new Date(account.date))}`}
+                icon={Banknote}
+                href="/admin/import-net-bank"
+              />
+            ))
+          )}
           <StatCard
             title={labels.unitsCountTitle}
             value={formatNumber(shops.total)}

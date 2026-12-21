@@ -15,25 +15,12 @@ import {
 } from "@/utils/label";
 import { formatJalaliDate } from "@/utils/localeDate";
 import LtrDigits from "@/components/LtrDigits";
-import { AccountType } from "@prisma/client";
+import { accountTypeLabel } from "@/utils/accountType";
 import { AlertCircle, Banknote, Calendar, Hash, Landmark } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 
 interface TransactionInfoProps {
   bankTransactionId: string;
-}
-
-function accountTypeLabel(accountType: AccountType): string {
-  switch (accountType) {
-    case "PROPRIETOR":
-      return labels.proprietorType;
-    case "BUSINESS":
-      return labels.businessType;
-    case "GENERAL":
-      return labels.generalType;
-    default:
-      return String(accountType);
-  }
 }
 
 function DetailRow({

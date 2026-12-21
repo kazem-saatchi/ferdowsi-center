@@ -50,7 +50,22 @@ describe("the admin dashboard", () => {
       sum("s1", false, 100), sum("s2", false, 150), sum("s3", true, null), sum("s4", true, 200),
     ]);
     mock.person.count.mockResolvedValue(42);
-    mock.bankTransaction.findFirst.mockResolvedValue({ date: new Date("2026-12-17T00:00:00Z"), balance: BigInt(4_592_125_862) });
+    mock.bankTransaction.groupBy.mockResolvedValue([
+      { bankAccountNumber: "2504-101", accountType: "BUSINESS", _max: { date: new Date("2026-12-16T00:00:00Z") } },
+      { bankAccountNumber: "2504-306", accountType: "PROPRIETOR", _max: { date: new Date("2026-12-17T00:00:00Z") } },
+    ]);
+    // Each account's newest day, rows in no particular order: the chain
+    // 900 → +100 → 1000 → −200 → 800 → +50 → 850 closes on 850.
+    const at = (s: number) => new Date(2026, 0, 1, 0, 0, s);
+    mock.bankTransaction.findMany.mockImplementation(async ({ where }) =>
+      where.bankAccountNumber === "2504-101"
+        ? [{ amount: BigInt(70), balance: BigInt(990_669_470), type: "INCOME", createdAt: at(1) }]
+        : [
+            { amount: BigInt(200), balance: BigInt(800), type: "PAYMENT", createdAt: at(3) },
+            { amount: BigInt(50), balance: BigInt(850), type: "INCOME", createdAt: at(1) },
+            { amount: BigInt(100), balance: BigInt(1000), type: "INCOME", createdAt: at(2) },
+          ]
+    );
     mock.bankTransaction.count.mockResolvedValue(7);
     mock.payment.aggregate.mockResolvedValue({ _sum: { amount: 900 }, _count: { _all: 3 } });
     mock.charge.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: { _all: 0 } });
@@ -66,7 +81,14 @@ describe("the admin dashboard", () => {
         byType: [{ type: "STORE", count: 1 }, { type: "OFFICE", count: 1 }, { type: "KIOSK", count: 1 }, { type: "PARKING", count: 1 }],
       },
       personCount: 42,
-      bank: { lastTransactionDate: new Date("2026-12-17T00:00:00Z"), lastBalance: 4_592_125_862, pendingCardTransfers: 7 },
+      bank: {
+        lastTransactionDate: new Date("2026-12-17T00:00:00Z"),
+        accounts: [
+          { accountNumber: "2504-101", accountType: "BUSINESS", date: new Date("2026-12-16T00:00:00Z"), balance: 990_669_470 },
+          { accountNumber: "2504-306", accountType: "PROPRIETOR", date: new Date("2026-12-17T00:00:00Z"), balance: 850 },
+        ],
+        pendingCardTransfers: 7,
+      },
       balances: {
         monthly: { unitCount: 3, debtorCount: 1, debtTotal: 200, creditorCount: 1, creditTotal: 50, net: -150, chargeTotal: 400, paymentTotal: 250 },
         proprietor: { unitCount: 3, debtorCount: 2, debtTotal: 1500, creditorCount: 0, creditTotal: 0, net: -1500, chargeTotal: 1500, paymentTotal: 0 },
@@ -97,9 +119,17 @@ describe("the admin dashboard", () => {
     expect(mock.charge.aggregate).toHaveBeenCalledWith({ where: since, _sum: { amount: true }, _count: { _all: true } });
   });
 
+  it("reads each account's newest day", async () => {
+    await findAdminDashboard();
+    expect(mock.bankTransaction.findMany).toHaveBeenCalledWith({
+      where: { bankAccountNumber: "2504-306", date: new Date("2026-12-17T00:00:00Z") },
+      select: { amount: true, balance: true, type: true, createdAt: true },
+    });
+  });
+
   it("shows no bank figures before the first import", async () => {
-    mock.bankTransaction.findFirst.mockResolvedValue(null);
-    expect((await findAdminDashboard()).data?.bank).toEqual({ lastTransactionDate: null, lastBalance: null, pendingCardTransfers: 7 });
+    mock.bankTransaction.groupBy.mockResolvedValue([]);
+    expect((await findAdminDashboard()).data?.bank).toEqual({ lastTransactionDate: null, accounts: [], pendingCardTransfers: 7 });
   });
 
   it("turns a database error into a failure", async () => {
@@ -134,5 +164,27 @@ describe("the bank report", () => {
   it("turns a database error into a failure", async () => {
     mock.bankTransaction.findMany.mockRejectedValue(new Error("boom"));
     expect(await getBankTransactionsForReport(start, end)).toEqual({ success: false, message: "boom" });
+  });
+});
+
+describe("an account's closing balance", () => {
+  const row = (type: "INCOME" | "PAYMENT", amount: number, balance: number, createdSecond = 0) => ({
+    type, amount: BigInt(amount), balance: BigInt(balance), createdAt: new Date(2026, 0, 1, 0, 0, createdSecond),
+  });
+
+  it("follows the chain, whatever order the rows come in", () => {
+    const { closingBalance } = jest.requireActual("@/server/reports/dashboard");
+    // 50 → +50 → 100 → −30 → 70 → −10 → 60
+    expect(closingBalance([row("PAYMENT", 30, 70), row("PAYMENT", 10, 60), row("INCOME", 50, 100)])).toBe(BigInt(60));
+  });
+
+  it("falls back to the latest-imported row when the chain has a gap", () => {
+    const { closingBalance } = jest.requireActual("@/server/reports/dashboard");
+    expect(closingBalance([row("INCOME", 5, 500, 2), row("INCOME", 5, 900, 1)])).toBe(BigInt(500));
+  });
+
+  it("is nothing for no rows", () => {
+    const { closingBalance } = jest.requireActual("@/server/reports/dashboard");
+    expect(closingBalance([])).toBeNull();
   });
 });
