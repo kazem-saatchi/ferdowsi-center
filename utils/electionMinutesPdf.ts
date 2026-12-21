@@ -8,11 +8,12 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { vazirFont64, vazirFontName } from "@/font/vazir-font";
 import type { Minutes } from "@/lib/election/minutes";
+import { pdfText } from "@/lib/election/pdfText";
 
 const MARGIN = 14;
 const GREY: [number, number, number] = [235, 235, 235];
 
-const rtl = (row: string[]) => [...row].reverse();
+const rtl = (row: string[]) => [...row].reverse().map(pdfText);
 
 export function downloadMinutesPdf(minutes: Minutes, fileName: string): void {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -26,10 +27,10 @@ export function downloadMinutesPdf(minutes: Minutes, fileName: string): void {
   let y = 18;
 
   doc.setFontSize(16);
-  doc.text(minutes.title, width / 2, y, { align: "center" });
+  doc.text(pdfText(minutes.title), width / 2, y, { align: "center" });
   y += 8;
   doc.setFontSize(12);
-  doc.text(minutes.subtitle, width / 2, y, { align: "center" });
+  doc.text(pdfText(minutes.subtitle), width / 2, y, { align: "center" });
   y += 6;
 
   const styles = { font: vazirFontName, fontStyle: "normal" as const, halign: "right" as const, fontSize: 9 };
@@ -42,7 +43,7 @@ export function downloadMinutesPdf(minutes: Minutes, fileName: string): void {
         y = 18;
       }
       doc.setFontSize(12);
-      doc.text(table.heading, right, y + 5, { align: "right" });
+      doc.text(pdfText(table.heading), right, y + 5, { align: "right" });
       y += 7;
     }
     autoTable(doc, {
