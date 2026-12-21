@@ -156,6 +156,45 @@ describe("registerCardTransfer", () => {
   });
 });
 
+describe("the bank row's report category", () => {
+  const parkingCard = () => {
+    tx.shop.findFirst.mockResolvedValue({ ...shop, type: "PARKING" });
+    (db.bankTransaction.findUnique as jest.Mock).mockResolvedValue(bankRow({ recieverAccount: YEARLY_CARD }));
+  };
+  const category = () => (claimBankTransaction as jest.Mock).mock.calls[0][1].category;
+
+  it("is rent for a transfer to a parking unit's yearly card", async () => {
+    parkingCard();
+    await registerCardTransfer("bank-1");
+    expect(category()).toBe("RENT");
+  });
+
+  it("is rent for a bounced transfer from a parking unit's yearly card", async () => {
+    parkingCard();
+    await registerBouncedTransfer("bank-1");
+    expect(category()).toBe("RENT");
+  });
+
+  it.each([
+    ["BOARD", true, "RENT"],
+    ["STORAGE", true, "RENT"],
+    ["KIOSK", true, "YEARLY"],
+    ["STORE", true, "YEARLY"],
+    ["KIOSK", false, "MONTHLY"],
+  ])("is right for a %s payment entered from a bank row (proprietor %p)", async (type, proprietor, expected) => {
+    (db.person.findUnique as jest.Mock).mockResolvedValue({ id: "person-1", firstName: "علی", lastName: "رضایی" });
+    (db.shop.findUnique as jest.Mock).mockResolvedValue({ ...shop, type });
+    Object.assign(tx, { bankTransaction: { findUnique: jest.fn().mockResolvedValue(bankRow()) } });
+
+    await createPaymentFromBankRow({
+      shopId: "shop-1", personId: "person-1", date: new Date("2025-08-05T00:00:00Z"), amount: 2_500_000,
+      description: "", type: "BANK_TRANSFER", proprietor, bankTransactionId: "bank-1",
+    });
+
+    expect(category()).toBe(expected);
+  });
+});
+
 describe("registerBouncedTransfer", () => {
   it("charges a bounced transfer back to the person it was credited to", async () => {
     (db.bankTransaction.findUnique as jest.Mock).mockResolvedValue(bankRow());

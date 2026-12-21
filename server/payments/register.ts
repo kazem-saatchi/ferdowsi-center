@@ -11,6 +11,7 @@ import {
 } from "@/schema/paymentSchema";
 import { toInt4Amount } from "@/utils/bankAmount";
 import { claimBankTransaction } from "@/utils/bankRegistration";
+import { unitPaymentCategory } from "@/utils/bankCategories";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { BankTransaction, PaymentType, Prisma } from "@prisma/client";
@@ -198,7 +199,7 @@ export async function createPaymentFromBankRow(data: addPaymentByBankIdData) {
       bankTransactionId,
       referenceId: payment.id,
       referenceType: "PAYMENT",
-      category: proprietor ? "YEARLY" : "MONTHLY",
+      category: unitPaymentCategory(shop.type, proprietor),
     });
   });
 
@@ -370,7 +371,7 @@ export async function registerCardTransfer(
         bankTransactionId: id,
         referenceId: payment.id,
         referenceType: "PAYMENT",
-        category: isProprietor ? "YEARLY" : "MONTHLY",
+        category: unitPaymentCategory(shop.type, isProprietor),
       });
 
       return payment;
@@ -449,7 +450,7 @@ export async function registerBouncedTransfer(
         // enum has no "CHARGE" value — "PAYMENT" is the closest available option.
         // If a CHARGE enum value is added in the future, update this field.
         referenceType: "PAYMENT",
-        category: isProprietor ? "YEARLY" : "MONTHLY",
+        category: unitPaymentCategory(shop.type, isProprietor),
       });
 
       return charge;

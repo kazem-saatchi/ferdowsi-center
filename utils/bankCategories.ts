@@ -1,4 +1,9 @@
-import { TransactionType, TransactionCategory } from "@prisma/client";
+import type {
+  ShopType,
+  TransactionType,
+  TransactionCategory,
+} from "@prisma/client";
+import { isRentOnlyShopType } from "./shopType";
 
 // Income and Payment category arrays
 export const incomeCategories: TransactionCategory[] = [
@@ -63,3 +68,14 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   PAYMENT: "پرداخت",
   UNKNOWN: "نامشخص",
 };
+
+/** The report category for money registered against a unit: rent on the
+ *  units that pay only rent, otherwise the مالکانه or monthly charge. Kiosks
+ *  stay YEARLY until it is settled whether their proprietor charge is rent. */
+export function unitPaymentCategory(
+  shopType: ShopType,
+  proprietor: boolean
+): TransactionCategory {
+  if (!proprietor) return "MONTHLY";
+  return isRentOnlyShopType(shopType) ? "RENT" : "YEARLY";
+}
