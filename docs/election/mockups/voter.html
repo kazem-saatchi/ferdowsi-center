@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>صفحه‌ی رأی ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body class="bg-card">
+<div id="mock"></div>
+
+<div class="flex flex-wrap items-start justify-center gap-8 p-0 sm:p-6">
+  <!-- Notes beside the phone (mockup only) -->
+  <aside class="mock-note order-2 w-full max-w-sm space-y-2 rounded-lg p-4 text-sm leading-7 lg:order-1" id="notes"></aside>
+
+  <!-- Phone -->
+  <div class="phone order-1 lg:order-2">
+    <div class="phone-screen no-scrollbar flex flex-col" id="screen">
+      <header class="flex items-center gap-2 border-b bg-background px-4 py-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><i data-lucide="building-2" class="h-4 w-4"></i></span>
+        <span class="grid leading-tight"><span class="text-sm font-semibold">مجتمع تجاری فردوسی</span><span class="text-xs text-muted-foreground">انتخابات هیئت مدیره و بازرس</span></span>
+      </header>
+
+      <div class="flex-1" data-states="voter" data-default="check">
+
+        <!-- invalid -->
+        <div data-state="invalid" class="flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <span class="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600"><i data-lucide="link-2-off" class="h-7 w-7"></i></span>
+          <h1 class="text-lg font-semibold">این لینک معتبر نیست</h1>
+          <p class="text-sm leading-7 text-muted-foreground">شاید لینک تازه‌تری برایتان فرستاده شده باشد؛ آخرین پیام را ببینید. اگر مشکل ماند با دفتر مجتمع تماس بگیرید.</p>
+          <a href="#" onclick="return false" class="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border text-sm font-medium"><i data-lucide="phone" class="h-4 w-4"></i> تماس با دفتر: <span class="ltr">۰۲۱-۶۶۴۵۲۲۱۰</span></a>
+        </div>
+
+        <!-- not open yet -->
+        <div data-state="notopen" class="space-y-4 p-4">
+          <div class="rounded-lg border bg-accent p-4 text-center">
+            <p class="text-sm text-muted-foreground">تا شروع رأی‌گیری</p>
+            <div class="mt-2 flex justify-center gap-2">
+              <span class="w-16 rounded-md bg-background p-2"><b class="block text-2xl">۰۲</b><span class="text-[11px] text-muted-foreground">روز</span></span>
+              <span class="w-16 rounded-md bg-background p-2"><b class="block text-2xl">۰۴</b><span class="text-[11px] text-muted-foreground">ساعت</span></span>
+              <span class="w-16 rounded-md bg-background p-2"><b class="block text-2xl">۱۲</b><span class="text-[11px] text-muted-foreground">دقیقه</span></span>
+            </div>
+            <p class="mt-3 text-sm">از <b>۱۵ دی ۱۴۰۵، ساعت ۸:۰۰</b> تا <b>۲۲ دی، ساعت ۲۰:۰۰</b></p>
+            <p class="mt-1 text-xs text-muted-foreground">همین لینک را نگه دارید؛ در زمان شروع با آن رأی می‌دهید.</p>
+          </div>
+          <p class="text-sm leading-7">طبق مصوبه‌ی مجمع عمومی عادی ۲۰ آذر ۱۴۰۵، پنج عضو اصلی و دو علی‌البدل هیئت مدیره و یک بازرس برای دو سال انتخاب می‌شوند.</p>
+          <div id="readonly-cands" class="space-y-4"></div>
+        </div>
+
+        <!-- Identity step -->
+        <div data-state="check" class="space-y-5 p-5">
+          <div>
+            <p class="text-sm text-muted-foreground">سلام،</p>
+            <h1 class="text-xl font-semibold">حسین کاویانی</h1>
+            <p class="text-sm text-muted-foreground">مالک واحدهای ۲۱۲، ۲۱۳ و ۲۱۴</p>
+          </div>
+          <div class="space-y-4 rounded-lg border p-4" data-idform>
+            <p class="text-sm leading-6">پیش از برگه‌ی رأی، این فرم را پر کنید.</p>
+            <label class="block space-y-1.5">
+              <span class="text-sm font-medium">کد ملی <span class="text-destructive">*</span></span>
+              <input class="nid h-11 w-full rounded-md border-2 border-input bg-input px-3 text-left text-lg tracking-widest focus:border-primary focus:outline-none" inputmode="numeric" dir="ltr" value="۰۱۲۳۵۴۴۷۱۸" placeholder="مثلاً ۰۰۱۲۳۴۵۶۷۸">
+              <span class="nid-hint hidden items-center gap-1 text-xs text-amber-700"><i data-lucide="info" class="h-3.5 w-3.5"></i> کد ملی معمولاً ۱۰ رقم است</span>
+            </label>
+            <fieldset class="space-y-1.5">
+              <legend class="mb-1.5 text-sm font-medium">تاریخ تولد <span class="text-destructive">*</span></legend>
+              <div class="grid grid-cols-3 gap-2">
+                <select class="dob-d h-11 w-full rounded-md border border-input bg-input px-2 text-sm" data-val="14" aria-label="روز"></select>
+                <select class="dob-m h-11 w-full rounded-md border border-input bg-input px-2 text-sm" data-val="7" aria-label="ماه"></select>
+                <select class="dob-y h-11 w-full rounded-md border border-input bg-input px-2 text-sm" data-val="1358" aria-label="سال"></select>
+              </div>
+            </fieldset>
+            <p class="flex items-center gap-1.5 text-xs text-muted-foreground"><i data-lucide="lock" class="h-3.5 w-3.5"></i> کد ملی و تاریخ تولد فقط برای بازرس قابل مشاهده است.</p>
+            <label class="flex items-start gap-2.5 rounded-md border bg-muted/40 p-3 text-sm leading-6">
+              <input type="checkbox" class="decl mt-1 h-4 w-4 shrink-0 accent-sky-500">
+              <span>اینجانب مالک واحد(های) ۲۱۲، ۲۱۳ و ۲۱۴ هستم و شخصاً رأی می‌دهم. می‌دانم اطلاعات واردشده ممکن است توسط بازرس با کارت ملی بررسی شود. <span class="text-destructive">*</span></span>
+            </label>
+            <button class="go h-11 w-full rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50" data-switch="voter" data-to="ballot">ادامه</button>
+            <p class="hint text-center text-xs text-amber-700"></p>
+          </div>
+          <div class="privacy"></div>
+        </div>
+
+        <!-- ballot -->
+        <div data-state="ballot" class="flex min-h-full flex-col">
+          <div class="space-y-1 border-b bg-card px-4 py-3 text-sm">
+            <p><b>حسین کاویانی</b> · واحدهای ۲۱۲، ۲۱۳ و ۲۱۴</p>
+            <p class="text-xs text-muted-foreground">مهلت: ۲۲ دی ۱۴۰۵، ساعت ۲۰:۰۰ · روی «بیشتر» بزنید تا سوابق و برنامه‌ها را ببینید.</p>
+          </div>
+          <div id="ballot" class="flex-1 space-y-6 p-4"></div>
+          <div class="px-4 pb-2"><div class="privacy"></div></div>
+          <div class="sticky bottom-0 space-y-2 border-t bg-background/95 p-3 backdrop-blur">
+            <p class="hidden rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" id="missing"></p>
+            <button id="to-confirm" class="h-11 w-full rounded-md bg-primary text-sm font-medium text-primary-foreground">بازبینی و ثبت</button>
+          </div>
+        </div>
+
+        <!-- confirm -->
+        <div data-state="confirm" class="flex min-h-full flex-col">
+          <div class="flex-1 space-y-3 p-4">
+            <h1 class="text-lg font-semibold">بازبینی رأی</h1>
+            <div id="summary" class="space-y-3"></div>
+            <p class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="triangle-alert" class="mt-0.5 h-4 w-4 shrink-0"></i> پس از ثبت قابل تغییر نیست.</p>
+            <div class="privacy"></div>
+          </div>
+          <div class="sticky bottom-0 grid grid-cols-[1fr_2fr] gap-2 border-t bg-background/95 p-3">
+            <button data-switch="voter" data-to="ballot" class="h-11 rounded-md border text-sm font-medium">ویرایش</button>
+            <button data-switch="voter" data-to="receipt" class="h-11 rounded-md bg-primary text-sm font-medium text-primary-foreground">ثبت نهایی</button>
+          </div>
+        </div>
+
+        <!-- receipt -->
+        <div data-state="receipt" class="flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <span class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><i data-lucide="circle-check" class="h-9 w-9"></i></span>
+          <h1 class="text-xl font-semibold">رأی شما ثبت شد</h1>
+          <p class="text-sm text-muted-foreground">۱۸ دی ۱۴۰۵، ساعت ۱۹:۴۲ · ۳ رأی (واحدهای ۲۱۲، ۲۱۳ و ۲۱۴)</p>
+          <div class="mt-2 w-full rounded-lg border-2 border-dashed border-primary bg-accent p-4">
+            <p class="text-xs text-muted-foreground">کد رهگیری</p>
+            <p class="my-1 font-mono text-3xl font-bold tracking-widest" dir="ltr">K7QM-4XR2</p>
+            <button class="inline-flex items-center gap-1 text-xs font-medium text-primary"><i data-lucide="copy" class="h-3.5 w-3.5"></i> کپی کد</button>
+          </div>
+          <p class="text-sm leading-7 text-muted-foreground">این کد را نگه دارید (یک اسکرین‌شات کافی است). پس از پایان رأی‌گیری و انتشار نتایج، در پنل مالکان کد را جست‌وجو کنید و ببینید رأی‌تان دقیقاً همان‌طور شمرده شده است.</p>
+          <p class="text-xs text-muted-foreground">نام شما کنار این کد ذخیره نمی‌شود.</p>
+        </div>
+
+        <!-- already voted -->
+        <div data-state="voted" class="flex flex-col items-center gap-3 px-6 py-12 text-center">
+          <span class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><i data-lucide="vote" class="h-7 w-7"></i></span>
+          <h1 class="text-lg font-semibold">رأی شما قبلاً ثبت شده است</h1>
+          <div class="w-full rounded-lg border bg-card p-4 text-start text-sm leading-7">
+            رأی شما در تاریخ <b>۱۸ دی ۱۴۰۵</b> ساعت <b>۱۹:۴۲</b> از دستگاه <b class="ltr">Android · Chrome</b> در <b>تهران</b> ثبت شده است.
+          </div>
+          <p class="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-start text-sm text-red-800"><i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0"></i> اگر شما رأی نداده‌اید، همین حالا با دفتر مجتمع تماس بگیرید.</p>
+          <a href="#" onclick="return false" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border text-sm font-medium"><i data-lucide="phone" class="h-4 w-4"></i> <span class="ltr">۰۲۱-۶۶۴۵۲۲۱۰</span></a>
+          <p class="text-xs text-muted-foreground">رأی حضوری یا وکالتی: «به‌صورت حضوری در دفتر مجتمع ثبت شده است» به جای دستگاه و شهر.</p>
+        </div>
+
+        <!-- annulled by the office (no revote) -->
+        <div data-state="annulled" class="flex flex-col items-center gap-3 px-6 py-12 text-center">
+          <span class="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600"><i data-lucide="ban" class="h-7 w-7"></i></span>
+          <h1 class="text-lg font-semibold">رأی شما توسط بازرس باطل شده است</h1>
+          <div class="w-full rounded-lg border bg-card p-4 text-start text-sm leading-7">
+            <p class="text-xs text-muted-foreground">دلیل</p>
+            «شواهد هویت این رأی با کارت ملی مالک مطابقت ندارد و مالک می‌گوید لینک را خودش باز نکرده است.»
+            <p class="mt-2 text-xs text-muted-foreground">۲۰ دی ۱۴۰۵، ساعت ۹:۴۰ · بازرس: مهناز کریمی</p>
+          </div>
+          <p class="text-sm leading-7 text-muted-foreground">این رأی شمرده نمی‌شود. اگر اعتراض دارید با دفتر مجتمع یا بازرس تماس بگیرید.</p>
+          <a href="#" onclick="return false" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border text-sm font-medium"><i data-lucide="phone" class="h-4 w-4"></i> <span class="ltr">۰۲۱-۶۶۴۵۲۲۱۰</span></a>
+        </div>
+
+        <!-- closed -->
+        <div data-state="closed" class="flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <span class="flex h-14 w-14 items-center justify-center rounded-full bg-muted"><i data-lucide="calendar-x" class="h-7 w-7"></i></span>
+          <h1 class="text-lg font-semibold">رأی‌گیری به پایان رسیده است</h1>
+          <p class="text-sm leading-7 text-muted-foreground">رأی‌گیری ۲۲ دی ۱۴۰۵، ساعت ۲۰:۰۰ بسته شد. نتایج پس از شمارش در پنل مالکان (بخش انتخابات) منتشر می‌شود.</p>
+        </div>
+
+        <!-- cancelled -->
+        <div data-state="cancelled" class="flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <span class="flex h-14 w-14 items-center justify-center rounded-full bg-muted"><i data-lucide="ban" class="h-7 w-7"></i></span>
+          <h1 class="text-lg font-semibold">این انتخابات لغو شده است</h1>
+          <p class="text-sm leading-7 text-muted-foreground">دلیل: تغییر تاریخ مجمع عمومی. زمان انتخابات بعدی از طریق دفتر و پنل مالکان اعلام می‌شود.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NOTES = {
+  invalid: ["لینک نامعتبر", "توکن ناشناخته، یا لینکی که با «لینک جدید» باطل شده است (از جمله لینک قبلی مالکی که رأیش باطل شد و اجازه‌ی رأی مجدد گرفت). هیچ اطلاعاتی از انتخابات یا مالک نشان داده نمی‌شود."],
+  annulled: ["رأی باطل شده", "بازرس با حساب و کلید خودش رأی را باطل کرده و رأی مجدد مجاز نیست. دلیل همان است که بازرس نوشته. اگر رأی مجدد مجاز بود، لینک قبلی «نامعتبر» نشان می‌دهد و مالک لینک تازه می‌گیرد. ELEC-14"],
+  notopen: ["هنوز شروع نشده", "انتخابات «در جریان» است ولی زمان شروع نرسیده. شمارش معکوس و فهرست فقط‌خواندنی نامزدها. نام مالک پیش از بررسی کد ملی نمایش داده نمی‌شود."],
+  check: ["مرحله‌ی هویت", "کد ملی، تاریخ تولد و تیک اعلام. هیچ‌کدام همان لحظه با چیزی مقایسه نمی‌شود: بسیاری از پرونده‌ها به جای کد ملی شماره تلفن دارند، و تاریخ تولد در پایگاه داده نیست. هر رقمی پذیرفته می‌شود؛ اگر ۱۰ رقم نباشد فقط یادآوری ملایم «کد ملی معمولاً ۱۰ رقم است» می‌آید. مقادیر برای تک‌تک بازرسان مهر و موم و ذخیره می‌شوند. خطای تکراری، شمارنده و قفل وجود ندارد. اگر دوباره پر شود، ثبت قبلی مهر و موم‌شده در گزارش می‌ماند. «ادامه» تا پر شدن همه غیرفعال است."],
+  ballot: ["برگه‌ی رأی", "یک بخش برای هر پست. حداکثر N نفر؛ با رسیدن به حداکثر، بقیه غیرفعال می‌شوند. نامزد منصرف خاکستری است. «رأی سفید» برای هر بخش جدا. انتخاب کنید و «بازبینی و ثبت» را بزنید."],
+  confirm: ["بازبینی", "خلاصه‌ی انتخاب‌ها با «ویرایش» و «ثبت نهایی». سرور دوباره محدودیت‌ها و زمان را بررسی می‌کند."],
+  receipt: ["رسید", "کد ۸ نویسه‌ای رهگیری. کد بدون نام و بدون زمان ذخیره می‌شود؛ زمان نمایش‌داده‌شده فقط روی همین صفحه است."],
+  voted: ["قبلاً رأی داده", "اگر لینک پس از رأی (یا پس از رأی حضوری/وکالتی) دوباره باز شود. هدف: اگر کس دیگری با لینک رأی داده، مالک بفهمد."],
+  closed: ["پایان یافته", "پس از زمان پایان، حتی اگر وضعیت هنوز «در جریان» باشد."],
+  cancelled: ["لغو شده", "با دلیلی که مدیر هنگام لغو نوشته است."],
+};
+const PRIVACY = `<p class="flex items-start gap-2 rounded-md bg-muted/60 p-2.5 text-[11px] leading-5 text-muted-foreground"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i> زمان، دستگاه و نشانی IP شما هنگام ورود و ثبت رأی ثبت می‌شود. آنچه انتخاب می‌کنید جدا و بدون نام ذخیره می‌شود و هیچ‌کس، حتی مدیریت، نمی‌تواند آن را به شما ربط دهد.</p>`;
+document.querySelectorAll(".privacy").forEach((el) => (el.innerHTML = PRIVACY));
+
+document.getElementById("readonly-cands").innerHTML = RACES.map((r) => `
+  <div class="space-y-2"><h2 class="font-semibold">${r.title} <span class="text-xs font-normal text-muted-foreground">· ${fa(r.seats)} کرسی</span></h2>
+  ${CANDIDATES.filter((c) => c.race === r.id && !c.withdrawn).map((c) => candCard(c, "view")).join("")}</div>`).join("");
+
+/* ---------- identity step ---------- */
+const MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+const toLatin = (v) => v.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+document.querySelectorAll(".dob-d").forEach((el) => (el.innerHTML = `<option value="">روز</option>` + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${fa(i + 1)}</option>`).join("")));
+document.querySelectorAll(".dob-m").forEach((el) => (el.innerHTML = `<option value="">ماه</option>` + MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")));
+document.querySelectorAll(".dob-y").forEach((el) => (el.innerHTML = `<option value="">سال</option>` + Array.from({ length: 88 }, (_, i) => 1387 - i).map((y) => `<option value="${y}">${fa(y)}</option>`).join("")));
+document.querySelectorAll("select[data-val]").forEach((el) => (el.value = el.dataset.val));
+
+function checkIdForm(form) {
+  // Recorded, not checked: any digits are accepted; a value that isn't 10 digits only gets a gentle hint.
+  const v = toLatin(form.querySelector(".nid").value.trim()).replace(/\s/g, "");
+  const odd = v.length > 0 && !/^\d{10}$/.test(v);
+  form.querySelector(".nid-hint").classList.toggle("hidden", !odd);
+  form.querySelector(".nid-hint").classList.toggle("flex", odd);
+  const missing = [];
+  if (!v) missing.push("کد ملی");
+  if (["d", "m", "y"].some((k) => !form.querySelector(".dob-" + k).value)) missing.push("تاریخ تولد");
+  if (!form.querySelector(".decl").checked) missing.push("تیک اعلام");
+  form.querySelector(".go").disabled = missing.length > 0;
+  form.querySelector(".hint").textContent = missing.length ? "برای ادامه: " + missing.join("، ") : "";
+}
+document.querySelectorAll("[data-idform]").forEach((form) => {
+  form.addEventListener("input", () => checkIdForm(form));
+  form.addEventListener("change", () => checkIdForm(form));
+  checkIdForm(form);
+});
+const NID_SAMPLES = { ok: "۰۱۲۳۵۴۴۷۱۸", latin: "0123544718", phone: "09352207714", empty: "" };
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group !== "nid") return;
+  showState("voter", "check");
+  const form = document.querySelector('[data-state="check"] [data-idform]');
+  form.querySelector(".nid").value = NID_SAMPLES[e.detail.name];
+  checkIdForm(form);
+});
+
+const ballotRoot = document.getElementById("ballot");
+ballotRoot.innerHTML = ballotHtml();
+const missingEl = document.getElementById("missing");
+wireBallot(ballotRoot, () => missingEl.classList.add("hidden"));
+
+document.getElementById("to-confirm").addEventListener("click", () => {
+  const miss = ballotMissing();
+  if (miss.length) {
+    missingEl.textContent = `برای «${miss.map((r) => r.title).join("» و «")}» کسی را انتخاب کنید یا «رأی سفید» را بزنید.`;
+    missingEl.classList.remove("hidden");
+    return;
+  }
+  showState("voter", "confirm");
+});
+
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group !== "voter") return;
+  const n = NOTES[e.detail.name];
+  document.getElementById("notes").innerHTML = `<p class="font-semibold">${n[0]}</p><p>${n[1]}</p><p class="text-xs">ELEC-07${e.detail.name === "voted" ? " · ELEC-08" : ""}</p>`;
+  if (e.detail.name === "confirm") {
+    if (ballotMissing().length) presetBallot(), refreshBallot(ballotRoot);
+    document.getElementById("summary").innerHTML = ballotSummaryHtml();
+  }
+  document.getElementById("screen").scrollTop = 0;
+  lucide.createIcons();
+});
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">صفحه‌ی رأی‌دهنده · ELEC-07</span>` +
+    switcher("voter", "حالت", [["invalid", "لینک نامعتبر"], ["notopen", "هنوز شروع نشده"], ["check", "هویت"],
+      ["ballot", "برگه‌ی رأی"], ["confirm", "بازبینی"], ["receipt", "رسید"], ["voted", "قبلاً رأی داده"], ["annulled", "رأی باطل شده"], ["closed", "پایان یافته"], ["cancelled", "لغو شده"]]) +
+    switcher("nid", "کد ملی نمونه", [["ok", "۱۰ رقم (فارسی)"], ["latin", "۱۰ رقم (انگلیسی)"], ["phone", "شماره تلفن"], ["empty", "خالی"]]));
+});
+</script>
+</body>
+</html>

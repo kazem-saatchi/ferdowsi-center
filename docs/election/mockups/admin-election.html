@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جزئیات انتخابات ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body data-status="DRAFT">
+<div id="mock"></div>
+
+<div id="page">
+<div class="flex flex-col gap-4 p-3 sm:p-6">
+
+  <!-- ===== Header ===== -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-1">
+      <a href="admin-elections.html" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><i data-lucide="arrow-right" class="h-4 w-4"></i> لیست انتخابات</a>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-semibold">انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷</h1>
+        <span data-when="DRAFT" class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">پیش‌نویس</span>
+        <span data-when="OPEN" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">در جریان</span>
+        <span data-when="CLOSED" class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">بسته ـ منتشر نشده</span>
+        <span data-when="PUBLISHED" class="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">منتشر شده</span>
+      </div>
+      <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <span class="inline-flex items-center gap-1"><i data-lucide="calendar-clock" class="h-4 w-4"></i> ۱۵ دی ۱۴۰۵، ۸:۰۰ تا ۲۲ دی ۱۴۰۵، ۲۰:۰۰</span>
+        <span class="inline-flex items-center gap-1"><i data-lucide="users" class="h-4 w-4"></i> ۱۴۸ رأی‌دهنده · ۱۷۲ واحد</span>
+        <span data-when="OPEN" class="inline-flex items-center gap-1"><i data-lucide="lock" class="h-4 w-4"></i> شروع: ۱۴ دی ۱۴۰۵، ۱۰:۱۲ توسط سمیرا احمدی</span>
+        <span data-when="CLOSED PUBLISHED" class="inline-flex items-center gap-1"><i data-lucide="lock" class="h-4 w-4"></i> بسته: ۲۲ دی ۱۴۰۵، ۲۰:۰۴ توسط سمیرا احمدی</span>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button data-when="DRAFT" data-switch="tab" data-to="voters" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="play" class="h-4 w-4"></i> بررسی فهرست و شروع</button>
+      <button data-when="OPEN" disabled title="از ۲۲ دی ۱۴۰۵، ساعت ۲۰:۰۰ فعال می‌شود" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground opacity-50"><i data-lucide="square" class="h-4 w-4"></i> بستن و شمارش</button>
+      <button data-when="CLOSED" data-open="dlg-publish" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="megaphone" class="h-4 w-4"></i> انتشار برای مالکان</button>
+      <button data-when="DRAFT OPEN CLOSED" data-open="dlg-cancel" class="inline-flex h-10 items-center gap-2 rounded-md border border-destructive/40 px-4 text-sm font-medium text-destructive hover:bg-red-50"><i data-lucide="ban" class="h-4 w-4"></i> لغو انتخابات</button>
+    </div>
+  </div>
+
+  <div data-when="OPEN" class="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+    <i data-lucide="activity" class="h-5 w-5 shrink-0"></i>
+    <span class="flex-1">رأی‌گیری در جریان است: <b>۷۳</b> از ۱۴۸ نفر رأی داده‌اند (۱ رأی باطل شده). نتیجه تا پایان رأی‌گیری پنهان است.</span>
+    <span class="text-xs">۳ روز و ۵ ساعت مانده</span>
+  </div>
+
+  <!-- ===== Tabs ===== -->
+  <div class="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+    <button data-switch="tab" data-to="settings" class="tabbtn"><i data-lucide="settings" class="h-4 w-4"></i> تنظیمات</button>
+    <button data-switch="tab" data-to="races" class="tabbtn"><i data-lucide="layers" class="h-4 w-4"></i> بخش‌ها</button>
+    <button data-switch="tab" data-to="candidates" class="tabbtn"><i data-lucide="user-round-check" class="h-4 w-4"></i> نامزدها</button>
+    <button data-switch="tab" data-to="inspectors" class="tabbtn"><i data-lucide="shield-check" class="h-4 w-4"></i> بازرسان</button>
+    <button data-switch="tab" data-to="voters" class="tabbtn"><i data-lucide="users" class="h-4 w-4"></i> رأی‌دهندگان</button>
+    <button data-switch="tab" data-to="links" class="tabbtn"><i data-lucide="send" class="h-4 w-4"></i> ارسال لینک‌ها</button>
+    <button data-switch="tab" data-to="results" class="tabbtn"><i data-lucide="chart-column" class="h-4 w-4"></i> نتایج</button>
+    <button data-switch="tab" data-to="log" class="tabbtn"><i data-lucide="scroll-text" class="h-4 w-4"></i> گزارش رویدادها</button>
+  </div>
+
+  <div data-states="tab">
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section data-state="settings" class="space-y-4">
+    <div data-when="OPEN CLOSED PUBLISHED" class="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <i data-lucide="lock" class="mt-0.5 h-4 w-4 shrink-0"></i>
+      <span>انتخابات شروع شده است: فقط «توضیح» و «پایان رأی‌گیری» قابل تغییرند. تمدید زمان پایان در گزارش رویدادها ثبت می‌شود.</span>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+        <h2 class="font-semibold">مشخصات</h2>
+        <label class="block space-y-1.5 text-sm"><span class="font-medium">عنوان</span>
+          <input data-lock class="h-10 w-full rounded-md border border-input bg-background px-3 disabled:opacity-60" value="انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷"></label>
+        <label class="block space-y-1.5 text-sm"><span class="font-medium">توضیح <span class="font-normal text-muted-foreground">(به رأی‌دهندگان نمایش داده می‌شود)</span></span>
+          <textarea rows="3" class="w-full rounded-md border border-input bg-background p-3 leading-7">طبق مصوبه‌ی مجمع عمومی عادی ۲۰ آذر ۱۴۰۵، پنج عضو اصلی و دو علی‌البدل هیئت مدیره و یک بازرس برای دو سال انتخاب می‌شوند.</textarea></label>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="block space-y-1.5 text-sm"><span class="font-medium">شروع رأی‌گیری</span>
+            <span data-lockbox class="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3"><i data-lucide="calendar" class="h-4 w-4 text-muted-foreground"></i>۱۴۰۵/۱۰/۱۵ ـ ۰۸:۰۰</span></label>
+          <label class="block space-y-1.5 text-sm"><span class="font-medium">پایان رأی‌گیری</span>
+            <span class="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3"><i data-lucide="calendar" class="h-4 w-4 text-muted-foreground"></i>۱۴۰۵/۱۰/۲۲ ـ ۲۰:۰۰</span></label>
+        </div>
+        <div class="space-y-2 text-sm">
+          <p class="font-medium">وزن هر رأی</p>
+          <div data-when="DRAFT" class="grid grid-cols-2 gap-1 rounded-md bg-muted p-1">
+            <button type="button" data-switch="weight" data-to="unit" class="rounded px-3 py-2 aria-selected:bg-background aria-selected:font-semibold aria-selected:shadow-sm">هر واحد یک رأی <span class="ms-1 rounded bg-primary px-1.5 text-[11px] font-normal text-white">پیش‌فرض</span></button>
+            <button type="button" data-switch="weight" data-to="area" class="rounded px-3 py-2 aria-selected:bg-background aria-selected:font-semibold aria-selected:shadow-sm">بر اساس متراژ</button>
+          </div>
+          <div data-when="OPEN CLOSED PUBLISHED" class="flex items-center gap-2 rounded-md border bg-muted/40 p-3">
+            <i data-lucide="lock" class="h-4 w-4 shrink-0"></i>
+            <span><b data-w="label"></b> <span class="text-muted-foreground">· هنگام شروع انتخابات در فهرست رأی‌دهندگان ثابت شد و دیگر تغییر نمی‌کند.</span></span>
+          </div>
+          <div data-states="weight" data-default="unit">
+            <p data-state="unit" class="text-muted-foreground">وزن هر مالک = تعداد واحدهای تجاری و اداری او. مالک سه مغازه یک لینک و وزن ۳ دارد.</p>
+            <p data-state="area" class="text-muted-foreground">وزن هر مالک = مجموع متراژ واحدهای تجاری و اداری او (مترمربع). مالک ۱۲۰ متر وزنی چهار برابر مالک ۳۰ متر دارد.</p>
+          </div>
+          <div class="rounded-md border bg-background p-3">
+            <p class="mb-2 text-xs font-semibold text-muted-foreground">اثر روی فهرست فعلی (۱۴۸ مالک، ۱۷۲ واحد)</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div><p class="text-xs text-muted-foreground">مجموع وزن</p><p class="text-lg font-semibold" data-w="total"></p></div>
+              <div><p class="text-xs text-muted-foreground">حد نصاب ۵۰٪</p><p class="text-lg font-semibold" data-w="quorum"></p></div>
+              <div><p class="text-xs text-muted-foreground">بزرگ‌ترین سهم یک مالک</p><p class="text-lg font-semibold" data-w="largestPct"></p><p class="text-[11px] text-muted-foreground" data-w="largest"></p></div>
+            </div>
+          </div>
+          <p class="text-xs text-muted-foreground">در هر دو حالت برگه‌ی رأی وزن ندارد، تا وزنی مثل «۵ واحد» یا «۴۱۲ متر» رأی‌دهنده را لو ندهد؛ مجموع وزن‌ها جدا شمرده می‌شود.</p>
+        </div>
+        <label class="block space-y-1.5 text-sm"><span class="font-medium">حد نصاب (درصد مجموع وزن)</span>
+          <span class="flex items-center gap-2"><input data-lock class="h-10 w-24 rounded-md border border-input bg-background px-3 disabled:opacity-60" value="۵۰"><span class="text-muted-foreground">٪ ← <span data-w="quorum"></span> از <span data-w="total"></span>. فقط نمایش داده می‌شود؛ مانع انتشار نیست.</span></span></label>
+      </div>
+
+      <div class="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold">متن پیام لینک</h2>
+          <div class="flex gap-1 rounded-md bg-muted p-1 text-xs">
+            <button data-switch="tpl" data-to="first" class="rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">پیام اول</button>
+            <button data-switch="tpl" data-to="reminder" class="rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">یادآوری</button>
+          </div>
+        </div>
+        <p class="text-xs text-muted-foreground">برای واتس‌اپ، کپی و فایل پیامک. جای‌گذاری‌ها:
+          <code class="rounded bg-muted px-1 ltr">{name}</code> <code class="rounded bg-muted px-1 ltr">{plaques}</code> <code class="rounded bg-muted px-1 ltr">{link}</code> <code class="rounded bg-muted px-1 ltr">{closesAt}</code></p>
+        <div data-states="tpl">
+          <textarea data-state="first" id="tpl-first" rows="7" class="w-full rounded-md border border-input bg-background p-3 text-sm leading-7"></textarea>
+          <textarea data-state="reminder" id="tpl-reminder" rows="7" class="w-full rounded-md border border-input bg-background p-3 text-sm leading-7"></textarea>
+        </div>
+        <div>
+          <p class="mb-2 text-xs font-semibold text-muted-foreground">پیش‌نمایش برای «حسین کاویانی» (طولانی‌ترین پیام)</p>
+          <div class="rounded-lg bg-[#e7ddd3] p-3">
+            <div class="ms-auto max-w-[85%] whitespace-pre-line rounded-lg rounded-tl-none bg-[#d9fdd3] p-3 text-sm leading-7 shadow-sm" id="tpl-preview"></div>
+          </div>
+          <p class="mt-2 flex items-center gap-1 text-xs text-muted-foreground" id="tpl-count"></p>
+        </div>
+      </div>
+    </div>
+
+    <div data-when="DRAFT" class="flex justify-end gap-2">
+      <button class="h-10 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">ذخیره</button>
+    </div>
+    <div data-when="OPEN" class="flex justify-end gap-2">
+      <button class="h-10 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">ذخیره‌ی توضیح و زمان پایان</button>
+    </div>
+  </section>
+
+  <!-- ===================== RACES ===================== -->
+  <section data-state="races" class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-sm text-muted-foreground">پست‌هایی که این انتخابات پر می‌کند. ترتیب بخش‌ها همان ترتیب برگه‌ی رأی است.</p>
+      <button data-when="DRAFT" data-open="dlg-race" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="plus" class="h-4 w-4"></i> افزودن بخش</button>
+    </div>
+    <div data-when="OPEN CLOSED PUBLISHED" class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="lock" class="h-4 w-4"></i> پس از شروع، بخش‌ها قفل‌اند (روی سرور هم بررسی می‌شود).</div>
+    <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm">
+        <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+          <th class="h-12 w-12 px-4"></th>
+          <th class="h-12 px-4 text-start font-medium">عنوان</th>
+          <th class="h-12 px-4 text-start font-medium">کرسی</th>
+          <th class="h-12 px-4 text-start font-medium">علی‌البدل</th>
+          <th class="h-12 px-4 text-start font-medium">حداکثر انتخاب</th>
+          <th class="h-12 px-4 text-start font-medium">نامزدها</th>
+          <th class="h-12 px-4"></th>
+        </tr></thead>
+        <tbody>
+          <tr class="border-b">
+            <td class="px-4 py-3 text-muted-foreground"><span class="flex flex-col"><i data-lucide="chevron-up" class="h-4 w-4 opacity-30"></i><i data-lucide="chevron-down" class="h-4 w-4"></i></span></td>
+            <td class="px-4 py-3 font-medium">هیئت مدیره</td><td class="px-4 py-3">۵</td><td class="px-4 py-3">۲</td><td class="px-4 py-3">۵</td>
+            <td class="px-4 py-3">۹ <span class="text-xs text-muted-foreground">(۱ انصراف)</span></td>
+            <td class="px-4 py-3 text-end"><span data-when="DRAFT" class="inline-flex gap-1"><button class="rounded-md border p-2 hover:bg-accent" data-open="dlg-race"><i data-lucide="pencil" class="h-4 w-4"></i></button><button class="rounded-md border p-2 text-destructive hover:bg-red-50"><i data-lucide="trash-2" class="h-4 w-4"></i></button></span></td>
+          </tr>
+          <tr>
+            <td class="px-4 py-3 text-muted-foreground"><span class="flex flex-col"><i data-lucide="chevron-up" class="h-4 w-4"></i><i data-lucide="chevron-down" class="h-4 w-4 opacity-30"></i></span></td>
+            <td class="px-4 py-3 font-medium">بازرس</td><td class="px-4 py-3">۱</td><td class="px-4 py-3">۱</td><td class="px-4 py-3">۱</td><td class="px-4 py-3">۳</td>
+            <td class="px-4 py-3 text-end"><span data-when="DRAFT" class="inline-flex gap-1"><button class="rounded-md border p-2 hover:bg-accent" data-open="dlg-race"><i data-lucide="pencil" class="h-4 w-4"></i></button><button class="rounded-md border p-2 text-destructive hover:bg-red-50"><i data-lucide="trash-2" class="h-4 w-4"></i></button></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== CANDIDATES ===================== -->
+  <section data-state="candidates" class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-sm text-muted-foreground">ترتیب پیش‌فرض الفبایی (نام خانوادگی) است و همین ترتیب به رأی‌دهندگان نشان داده می‌شود؛ پس باید بی‌طرف بماند.</p>
+      <button data-when="DRAFT" data-open="dlg-candidate" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="user-plus" class="h-4 w-4"></i> افزودن نامزد</button>
+    </div>
+    <div data-when="OPEN CLOSED PUBLISHED" class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="lock" class="h-4 w-4"></i> نامزدها قفل‌اند. فقط «انصراف» ممکن است: نامزد خاکستری روی برگه می‌ماند، انتخاب‌شدنی نیست و از نتایج حذف می‌شود.</div>
+    <div id="cand-admin" class="space-y-6"></div>
+  </section>
+
+  <!-- ===================== INSPECTORS ===================== -->
+  <section data-state="inspectors" class="space-y-4">
+    <div class="flex items-start gap-2 rounded-lg border bg-accent p-3 text-sm">
+      <i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i>
+      <span>فقط بازرس می‌تواند شواهد هویت را باز کند، رأی را باطل کند یا ابطال را لغو کند؛ هر کدام با حساب و فایل کلید خودش، و نامش در گزارش می‌آید. مدیر فقط می‌تواند رأی‌دهنده را «ارجاع به بازرس» کند. بازرس نمی‌تواند نامزد همین انتخابات باشد.</span>
+    </div>
+    <div data-when="OPEN CLOSED PUBLISHED" class="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="lock" class="mt-0.5 h-4 w-4 shrink-0"></i> فهرست بازرسان در ۱۴ دی ۱۴۰۵ ثابت شد. هر رأی و شواهد هویتش جداگانه برای همین ۲ بازرس مهر و موم شده است؛ اگر یکی فایل کلیدش را گم کند، دیگری همچنان می‌تواند کار کند.</div>
+
+    <div data-when="DRAFT" class="space-y-3 rounded-lg border p-4 text-sm">
+      <p class="font-semibold">افزودن بازرس</p>
+      <div class="flex flex-wrap gap-2">
+        <div class="relative w-full max-w-sm">
+          <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+          <input id="insp-search" class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3" placeholder="نام، کد ملی یا موبایل">
+        </div>
+        <button class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground"><i data-lucide="user-plus" class="h-4 w-4"></i> افزودن</button>
+      </div>
+      <div data-states="inspadd" data-default="none">
+        <p data-state="none" class="text-xs text-muted-foreground">هر شخصی با حساب کاربری، حتی مالکی که مدیر نیست. بازرس در «حساب شخصی ← بازرسی» وارد می‌شود و کلیدش را خودش در مرورگر خودش می‌سازد.</p>
+        <p data-state="cand" class="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-800"><i data-lucide="circle-x" class="mt-0.5 h-4 w-4 shrink-0"></i> <span><b>مریم فلاحی</b> نامزد بخش «بازرس» همین انتخابات است و نمی‌تواند بازرس آن باشد. (همین‌طور کسی که نماینده‌ی مالکِ یک نامزد است.)</span></p>
+        <p data-state="defpw" class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900"><i data-lucide="key-round" class="mt-0.5 h-4 w-4 shrink-0"></i> <span>رمز عبور <b>حامد یزدانی</b> هنوز رمز پیش‌فرض (شماره‌ی موبایلش) است، پس هر کس شماره‌اش را بداند وارد حسابش می‌شود. اول باید وارد حساب شود و رمزش را عوض کند؛ بعد دوباره اضافه‌اش کنید.</span></p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm">
+        <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+          <th class="h-12 px-4 text-start font-medium">بازرس</th>
+          <th class="h-12 px-4 text-start font-medium">موبایل</th>
+          <th class="h-12 px-4 text-start font-medium">کلید</th>
+          <th class="h-12 px-4 text-start font-medium">افزوده شد</th>
+          <th class="h-12 px-4" data-when="DRAFT"></th>
+        </tr></thead>
+        <tbody id="insp-rows"></tbody>
+      </table>
+    </div>
+    <p data-when="DRAFT" class="text-xs text-muted-foreground">کلید را فقط خود بازرس می‌سازد، نه مدیر. تا وقتی همه‌ی بازرسان کلید نساخته‌اند، «شروع انتخابات» غیرفعال است؛ برای ادامه بدون یکی، او را حذف کنید.</p>
+  </section>
+
+  <!-- ===================== VOTERS ===================== -->
+  <section data-state="voters" class="space-y-4">
+    <div data-when="DRAFT" class="flex items-start gap-2 rounded-lg border bg-accent p-3 text-sm">
+      <i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i>
+      <span>پیش‌نمایش زنده: مالکان واحدهای فعال <b>تجاری</b> و <b>اداری</b>، گروه‌بندی‌شده بر اساس مالک. پارکینگ، تابلو، انباری و کیوسک رأی ندارند. با «شروع انتخابات» این فهرست ثابت می‌شود و فروش واحد پس از آن تغییری در آن نمی‌دهد.</span>
+    </div>
+    <div data-when="OPEN CLOSED PUBLISHED" class="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+      <i data-lucide="lock" class="mt-0.5 h-4 w-4 shrink-0"></i>
+      <span>فهرست در ۱۴ دی ۱۴۰۵، ساعت ۱۰:۱۲ ثابت شد. تغییر مالک واحدها پس از این تاریخ روی فهرست اثری ندارد. وزن‌دهی: <b data-w="label"></b>. بازرسان: مهناز کریمی، داوود فرهمند.</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-lg border bg-card p-4"><p class="text-xs text-muted-foreground">رأی‌دهندگان (مالکان)</p><p class="mt-1 text-2xl font-semibold">۱۴۸</p></div>
+      <div class="rounded-lg border bg-card p-4"><p class="text-xs text-muted-foreground">واحدها</p><p class="mt-1 text-2xl font-semibold">۱۷۲</p><p class="text-xs text-muted-foreground">۱۴۱ تجاری · ۳۱ اداری</p></div>
+      <div class="rounded-lg border bg-card p-4"><p class="text-xs text-muted-foreground">مجموع وزن (<span data-w="label"></span>)</p><p class="mt-1 text-2xl font-semibold" data-w="total"></p></div>
+      <div class="rounded-lg border bg-card p-4"><p class="text-xs text-muted-foreground">وزن لازم برای حد نصاب ۵۰٪</p><p class="mt-1 text-2xl font-semibold" data-w="quorum"></p></div>
+    </div>
+
+    <div data-when="DRAFT" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
+      <p class="mb-2 flex items-center gap-2 font-semibold text-red-800"><i data-lucide="phone-off" class="h-4 w-4"></i> ۳ مالک شماره‌ی موبایل معتبر ندارند</p>
+      <p class="text-red-900/80">لینک این افراد را نمی‌توان با واتس‌اپ یا پیامک فرستاد. پیش از شروع، شماره را در صفحه‌ی شخص اصلاح کنید یا حضوری رأی بگیرید.</p>
+    </div>
+
+    <div data-when="DRAFT" class="space-y-3 rounded-lg border p-4 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="flex items-center gap-2 font-semibold"><i data-lucide="key-round" class="h-4 w-4 text-primary"></i> کلید بازرسان <span class="text-xs font-normal text-muted-foreground">· پیش از شروع لازم است</span></h3>
+        <span id="key-chip" class="rounded-full px-2.5 py-0.5 text-xs font-semibold"></span>
+      </div>
+      <p class="text-muted-foreground">هر بازرس در حساب خودش کلید می‌سازد و فقط نیمه‌ی عمومی آن به سرور می‌آید. هر رأی و شواهد هویتش برای تک‌تک بازرسان مهر و موم می‌شود؛ پس هیچ مدیری، و هیچ‌کس با دسترسی به پایگاه داده، نمی‌تواند بفهمد چه کسی به چه کسی رأی داده است.</p>
+      <ul id="key-list" class="divide-y rounded-md border"></ul>
+      <button data-switch="tab" data-to="inspectors" class="text-xs font-medium text-primary hover:underline">مدیریت بازرسان ←</button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative w-full max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+        <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="نام، پلاک یا موبایل">
+      </div>
+      <button data-when="DRAFT" class="h-9 rounded-md border bg-background px-3 text-sm">فقط ردیف‌های مشکل‌دار (۳)</button>
+      <span class="flex-1"></span>
+      <span data-when="DRAFT" class="text-xs text-muted-foreground" id="open-hint"></span>
+      <button data-when="DRAFT" id="open-btn" disabled data-open="dlg-open" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"><i data-lucide="play" class="h-4 w-4"></i> شروع انتخابات</button>
+    </div>
+
+    <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm">
+        <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+          <th class="h-12 px-4 text-start font-medium">مالک</th>
+          <th class="h-12 px-4 text-start font-medium">پلاک‌ها</th>
+          <th class="h-12 px-4 text-start font-medium">واحد</th>
+          <th class="h-12 px-4 text-start font-medium">متراژ کل</th>
+          <th class="h-12 px-4 text-start font-medium">وزن <span class="font-normal">(<span data-w="label"></span>)</span></th>
+          <th class="h-12 px-4 text-start font-medium">موبایل</th>
+          <th class="h-12 px-4 text-start font-medium" data-when="OPEN CLOSED PUBLISHED">رأی</th>
+          <th class="h-12 px-4" data-when="OPEN"></th>
+        </tr></thead>
+        <tbody id="voter-rows"></tbody>
+      </table>
+    </div>
+    <p class="text-xs text-muted-foreground">۱۱ از ۱۴۸ ردیف · صفحه‌ی ۱ از ۱۴</p>
+  </section>
+
+  <!-- ===================== SEND LINKS ===================== -->
+  <section data-state="links" class="space-y-4">
+    <div data-when="DRAFT" class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center">
+      <i data-lucide="link-2-off" class="h-10 w-10 text-muted-foreground"></i>
+      <p class="font-medium">هنوز لینکی ساخته نشده است</p>
+      <p class="max-w-md text-sm text-muted-foreground">لینک‌های شخصی هنگام «شروع انتخابات» ساخته می‌شوند. می‌توانید پیش از زمان شروع رأی‌گیری انتخابات را شروع کنید تا لینک‌ها زودتر فرستاده شوند.</p>
+    </div>
+    <div data-when="OPEN CLOSED PUBLISHED" class="space-y-4">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <button class="rounded-lg border bg-card p-3 text-start hover:bg-accent"><p class="text-xs text-muted-foreground">ارسال نشده</p><p class="text-xl font-semibold">۱۲</p></button>
+        <button class="rounded-lg border bg-card p-3 text-start hover:bg-accent"><p class="text-xs text-muted-foreground">ارسال شده، باز نشده</p><p class="text-xl font-semibold">۲۰</p></button>
+        <button class="rounded-lg border bg-card p-3 text-start hover:bg-accent"><p class="text-xs text-muted-foreground">باز شده، رأی نداده</p><p class="text-xl font-semibold">۴۲</p></button>
+        <button class="rounded-lg border border-primary bg-accent p-3 text-start"><p class="text-xs text-muted-foreground">رأی داده</p><p class="text-xl font-semibold">۷۳</p></button>
+        <button class="rounded-lg border border-red-200 bg-red-50 p-3 text-start"><p class="text-xs text-red-700">رأی باطل شده</p><p class="text-xl font-semibold text-red-700">۱</p></button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full max-w-xs">
+          <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+          <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="نام یا پلاک">
+        </div>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <button class="h-9 rounded-md bg-primary px-3 font-medium text-primary-foreground">همه</button>
+          <button class="h-9 rounded-md border bg-background px-3">ارسال نشده</button>
+          <button class="h-9 rounded-md border bg-background px-3">ارسال شده، باز نشده</button>
+          <button class="h-9 rounded-md border bg-background px-3">باز شده، رأی نداده</button>
+          <button class="h-9 rounded-md border bg-background px-3">رأی داده</button>
+        </div>
+        <span class="flex-1"></span>
+        <button data-when="OPEN" data-open="dlg-sms" class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent"><i data-lucide="file-spreadsheet" class="h-4 w-4"></i> خروجی برای پیامک (sms.ir)</button>
+      </div>
+
+      <div class="overflow-x-auto rounded-lg border">
+        <table class="w-full text-sm">
+          <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+            <th class="h-12 px-4 text-start font-medium">مالک</th>
+            <th class="h-12 px-4 text-start font-medium">پلاک‌ها</th>
+            <th class="h-12 px-4 text-start font-medium">موبایل</th>
+            <th class="h-12 px-4 text-start font-medium">وضعیت</th>
+            <th class="h-12 px-4 text-start font-medium">ارسال</th>
+            <th class="h-12 px-4 text-start font-medium">عملیات</th>
+          </tr></thead>
+          <tbody id="link-rows"></tbody>
+        </table>
+      </div>
+      <p class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="eye-off" class="h-3.5 w-3.5"></i> لینک هیچ‌وقت در جدول نمایش داده نمی‌شود؛ فقط با کلیک ساخته می‌شود و هر کپی، واتس‌اپ و خروجی با نام شما در گزارش رویدادها ثبت می‌شود.</p>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section data-state="results" class="space-y-4">
+    <div data-when="DRAFT OPEN" class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center">
+      <i data-lucide="lock-keyhole" class="h-10 w-10 text-muted-foreground"></i>
+      <p class="font-medium">نتایج تا پایان رأی‌گیری پنهان است، حتی برای مدیران</p>
+      <p class="max-w-md text-sm text-muted-foreground">پس از ۲۲ دی ۱۴۰۵، ساعت ۲۰:۰۰ دکمه‌ی «بستن و شمارش» فعال می‌شود. سرور هم تا وقتی وضعیت «در جریان» است شمارش را رد می‌کند.</p>
+      <p data-when="OPEN" class="text-sm">تا این لحظه <b>۷۳</b> از ۱۴۸ نفر رأی داده‌اند.</p>
+    </div>
+
+    <div data-when="CLOSED PUBLISHED" class="space-y-4">
+      <div data-when="PUBLISHED" class="flex flex-wrap items-center gap-2 rounded-lg border bg-accent p-3 text-sm">
+        <i data-lucide="megaphone" class="h-4 w-4 text-primary"></i>
+        <span class="flex-1">در ۲۳ دی ۱۴۰۵، ساعت ۱۰:۰۰ برای مالکان منتشر شد و خبر آن در صفحه‌ی اخبار پنل مالکان قرار گرفت.</span>
+        <a href="owner-portal.html#portal=after" class="font-medium text-primary hover:underline">مشاهده در پنل مالکان</a>
+      </div>
+
+      <div class="grid gap-3 lg:grid-cols-3">
+        <div class="rounded-lg border bg-card p-4 lg:col-span-2">
+          <div class="mb-3 flex items-center justify-between">
+            <p class="font-semibold">مشارکت در برابر حد نصاب <span class="ms-1 rounded-full bg-muted px-2 py-0.5 text-xs font-normal">وزن‌دهی: <span data-w="label"></span></span></p>
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i data-lucide="check" class="h-3.5 w-3.5"></i> حد نصاب حاصل شد</span>
+          </div>
+          <div class="space-y-4 text-sm">
+            <div>
+              <div class="mb-1 flex justify-between"><span>وزن رأی‌های شمرده‌شده</span><span><b data-w="voted"></b> از <span data-w="total"></span> · <span data-w="pct"></span></span></div>
+              <div class="relative h-3 rounded-full bg-muted"><div class="h-3 rounded-full bg-primary" style="width:80.8%"></div><div class="absolute -top-1 h-5 border-s-2 border-dashed border-foreground" style="right:50%"></div></div>
+              <p class="mt-1 text-xs text-muted-foreground" style="padding-right:calc(50% - 2.5rem)">حد نصاب: <span data-w="quorum"></span></p>
+            </div>
+            <div>
+              <div class="mb-1 flex justify-between"><span>رأی‌دهندگان</span><span><b>۱۱۸</b> از ۱۴۸ نفر · ۷۹٫۷٪</span></div>
+              <div class="h-3 rounded-full bg-muted"><div class="h-3 rounded-full bg-sky-300" style="width:79.7%"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-lg border bg-card p-4 text-sm">
+          <p class="mb-3 font-semibold">روش رأی</p>
+          <ul class="space-y-2">
+            <li class="flex justify-between"><span class="flex items-center gap-2"><i data-lucide="smartphone" class="h-4 w-4 text-primary"></i> آنلاین</span><span>۱۰۴ نفر</span></li>
+            <li class="flex justify-between"><span class="flex items-center gap-2"><i data-lucide="building" class="h-4 w-4 text-primary"></i> حضوری</span><span>۹ نفر</span></li>
+            <li class="flex justify-between"><span class="flex items-center gap-2"><i data-lucide="file-pen-line" class="h-4 w-4 text-primary"></i> وکالتی</span><span>۵ نفر</span></li>
+            <li class="flex justify-between border-t pt-2 text-muted-foreground"><span>برگه‌ی تمام‌سفید</span><span>۲ برگه</span></li>
+            <li class="flex justify-between text-red-700"><span>رأی باطل شده (شمرده نشد)</span><span>۲ نفر</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-lg border p-4 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="flex items-center gap-2 font-semibold"><i data-lucide="list-checks" class="h-4 w-4 text-primary"></i> بررسی درستی شمارش</p>
+          <span data-states="checks" data-default="ok"><span data-state="ok" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">همه درست</span><span data-state="bad" class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">۱ ناهمخوانی</span></span>
+        </div>
+        <ul class="divide-y rounded-md border" id="checks"></ul>
+        <p class="flex items-start gap-2 text-red-800"><i data-lucide="ban" class="mt-0.5 h-4 w-4 shrink-0"></i> <span>باطل شده: <b>۲ رأی</b> (<a href="voter-record.html#rec=annulled" class="underline">فرهاد زمانی</a>، <a href="voter-record.html#rec=revote" class="underline">رامین اکبری</a>). وزنشان از جدول شمارش کم شده و برگه‌هایشان از همه‌ی شمارش‌ها و بررسی‌های بالا کنار گذاشته شده است.</span></p>
+        <p class="flex items-start gap-2 text-muted-foreground"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i> مجموع‌های وزنی فقط از جدول شمارش می‌آیند. برگه‌ها وزن ندارند (تا وزن، رأی‌دهنده را لو ندهد)، پس وزن را نمی‌توان از روی برگه‌ها دوباره حساب کرد؛ تعداد برگه‌ها را می‌توان، و همین بالا بررسی شده است.</p>
+      </div>
+
+      <div id="results-races" class="space-y-4"></div>
+
+      <div class="flex flex-wrap gap-2">
+        <button class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm hover:bg-accent"><i data-lucide="file-text" class="h-4 w-4"></i> صورتجلسه (PDF)</button>
+        <button class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm hover:bg-accent"><i data-lucide="file-spreadsheet" class="h-4 w-4"></i> اکسل مشارکت (بدون انتخاب‌ها)</button>
+        <span class="flex-1"></span>
+        <button data-when="CLOSED" data-open="dlg-publish" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="megaphone" class="h-4 w-4"></i> انتشار برای مالکان</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LOG ===================== -->
+  <section data-state="log" class="space-y-6">
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <select class="h-10 rounded-md border border-input bg-background px-3 text-sm"><option>همه‌ی رویدادها</option><option>کپی لینک</option><option>واتس‌اپ</option><option>لینک جدید</option><option>خروجی پیامک</option><option>باز شدن لینک</option><option>ثبت مرحله‌ی هویت</option><option>ثبت رأی</option><option>بازرسان و کلیدها</option><option>ارجاع به بازرس</option><option>مشاهده‌ی پرونده</option><option>مشاهده‌ی گزارش</option><option>ابطال رأی</option><option>شواهد هویت</option><option>لغو ابطال</option></select>
+        <select class="h-10 rounded-md border border-input bg-background px-3 text-sm"><option>همه‌ی انجام‌دهندگان</option><option>سمیرا احمدی (مدیر)</option><option>کیوان مرادی (مدیر)</option><option>مهناز کریمی (بازرس)</option><option>داوود فرهمند (بازرس)</option></select>
+        <div class="relative w-full max-w-xs">
+          <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+          <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="رأی‌دهنده (نام یا پلاک)">
+        </div>
+      </div>
+      <div class="overflow-x-auto rounded-lg border">
+        <table class="w-full text-sm">
+          <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+            <th class="h-12 px-4 text-start font-medium">زمان</th>
+            <th class="h-12 px-4 text-start font-medium">رویداد</th>
+            <th class="h-12 px-4 text-start font-medium">انجام‌دهنده</th>
+            <th class="h-12 px-4 text-start font-medium">رأی‌دهنده</th>
+            <th class="h-12 px-4 text-start font-medium">IP</th>
+            <th class="h-12 px-4 text-start font-medium">دستگاه</th>
+            <th class="h-12 px-4 text-start font-medium">شهر</th>
+          </tr></thead>
+          <tbody id="log-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <h2 class="flex items-center gap-2 text-lg font-semibold"><i data-lucide="shield-alert" class="h-5 w-5 text-amber-600"></i> گزارش فعالیت مشکوک</h2>
+      <div data-when="DRAFT" class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <i data-lucide="clock" class="h-8 w-8"></i>
+        این گزارش پس از شروع انتخابات فعال می‌شود و در طول رأی‌گیری هم در دسترس است تا تقلب به‌موقع دیده شود.
+      </div>
+      <div data-when="OPEN CLOSED PUBLISHED" class="space-y-3">
+        <p class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="eye" class="h-3.5 w-3.5"></i> هر بار مشاهده‌ی این گزارش با نام شما ثبت می‌شود. روی نام هر رأی‌دهنده بزنید تا پرونده‌اش باز شود.</p>
+        <div class="mock-note rounded-lg p-3 text-sm !border-solid !border-amber-300 !bg-amber-50 !text-amber-900">این موارد <b>نشانه‌اند، نه حکم</b>. وای‌فای مشترک مجتمع، یک گوشی خانوادگی یا VPN هم همین الگوها را می‌سازند. پیش از هر نتیجه‌گیری با خود مالک صحبت کنید.</div>
+        <div class="grid gap-3 lg:grid-cols-2" id="report"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</div>
+</div>
+
+<!-- ===================== DIALOGS ===================== -->
+
+<!-- Add race -->
+<div id="dlg-race" class="overlay hidden">
+  <div class="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
+    <div class="mb-4 flex items-start justify-between"><h2 class="text-lg font-semibold">بخش</h2><button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button></div>
+    <div class="space-y-4 text-sm">
+      <label class="block space-y-1.5"><span class="font-medium">عنوان</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="هیئت مدیره"></label>
+      <div class="grid grid-cols-3 gap-3">
+        <label class="block space-y-1.5"><span class="font-medium">کرسی</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="۵"></label>
+        <label class="block space-y-1.5"><span class="font-medium">علی‌البدل</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="۲"></label>
+        <label class="block space-y-1.5"><span class="font-medium">حداکثر انتخاب</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="۵"></label>
+      </div>
+      <p class="text-xs text-muted-foreground">کرسی و حداکثر انتخاب دست‌کم ۱. حداکثر انتخاب معمولاً برابر تعداد کرسی است.</p>
+    </div>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">ذخیره</button></div>
+  </div>
+</div>
+
+<!-- Add candidate -->
+<div id="dlg-candidate" class="overlay hidden">
+  <div class="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-lg border bg-background shadow-lg">
+    <div class="flex items-start justify-between border-b p-5">
+      <div><h2 class="text-lg font-semibold">افزودن نامزد</h2><p class="text-sm text-muted-foreground">هر مالک در هر بخش فقط یک نامزد: خودش یا نماینده‌اش.</p></div>
+      <button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <div class="grid flex-1 gap-6 overflow-y-auto p-5 lg:grid-cols-[1fr_340px]">
+      <div class="space-y-5 text-sm">
+        <label class="block space-y-1.5"><span class="font-medium">بخش</span>
+          <select class="h-10 w-full rounded-md border border-input bg-input px-3"><option>هیئت مدیره</option><option>بازرس</option></select></label>
+
+        <div class="space-y-1.5">
+          <span class="font-medium">۱. مالک</span>
+          <div class="relative">
+            <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+            <input class="h-10 w-full rounded-md border border-ring bg-input ps-9 pe-3 ring-2 ring-ring/30" value="کاویانی">
+          </div>
+          <div class="divide-y rounded-md border">
+            <div class="flex items-center gap-3 bg-accent p-2.5"><i data-lucide="circle-check" class="h-4 w-4 text-primary"></i><span class="flex-1"><b>حسین کاویانی</b> · واحد ۲۱۲ (تجاری، ۴۲ متر)</span><span class="text-xs text-muted-foreground ltr">کد ملی ••••۴۷۱۸</span></div>
+            <div class="flex items-center gap-3 p-2.5 text-muted-foreground"><i data-lucide="circle" class="h-4 w-4"></i><span class="flex-1">مینا کاویانی · واحد ۳۰۲ (اداری)</span><span class="rounded bg-muted px-1.5 text-xs">در این بخش نامزد دارد</span></div>
+          </div>
+          <p class="text-xs text-muted-foreground">جست‌وجو با نام، پلاک یا کد ملی، فقط میان مالکان واحدهای فعال تجاری و اداری.</p>
+        </div>
+
+        <div class="space-y-2">
+          <span class="font-medium">۲. چه کسی نامزد است؟</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-switch="candkind" data-to="owner" class="flex items-center gap-2 rounded-md border p-3 text-start aria-selected:border-primary aria-selected:bg-accent"><i data-lucide="user" class="h-4 w-4"></i> خود مالک</button>
+            <button data-switch="candkind" data-to="rep" class="flex items-center gap-2 rounded-md border p-3 text-start aria-selected:border-primary aria-selected:bg-accent"><i data-lucide="user-cog" class="h-4 w-4"></i> نماینده‌ی مالک</button>
+          </div>
+          <div data-states="candkind" data-default="rep">
+            <div data-state="owner"></div>
+            <div data-state="rep" class="space-y-3 rounded-md border bg-card p-3">
+              <div class="flex gap-1 rounded-md bg-muted p-1 text-xs">
+                <button data-switch="repsrc" data-to="existing" class="flex-1 rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">شخص موجود</button>
+                <button data-switch="repsrc" data-to="new" class="flex-1 rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">شخص جدید</button>
+              </div>
+              <div data-states="repsrc">
+                <div data-state="existing" class="space-y-1.5">
+                  <div class="relative"><i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+                    <input class="h-10 w-full rounded-md border border-input bg-background ps-9 pe-3" value="فرزانه کاویانی"></div>
+                  <p class="flex items-center gap-1 text-xs text-primary"><i data-lucide="circle-check" class="h-3.5 w-3.5"></i> فرزانه کاویانی · ۰۹۱۲۳۴۵۶۷۸۹ · نماینده‌ی هیچ مالک دیگری نیست</p>
+                </div>
+                <div data-state="new" class="grid gap-2 sm:grid-cols-3">
+                  <input class="h-10 rounded-md border border-input bg-background px-3" placeholder="نام و نام خانوادگی">
+                  <input class="h-10 rounded-md border border-input bg-background px-3" placeholder="کد ملی">
+                  <input class="h-10 rounded-md border border-input bg-background px-3" placeholder="موبایل">
+                  <p class="text-xs text-muted-foreground sm:col-span-3">با نقش «کاربر» و بدون واحد ساخته می‌شود.</p>
+                </div>
+              </div>
+              <div class="space-y-2 rounded-md border bg-background p-3">
+                <span class="font-medium">نامه‌ی نمایندگی</span>
+                <div class="grid gap-2 sm:grid-cols-3">
+                  <label class="block space-y-1"><span class="text-xs font-medium">تاریخ <span class="text-destructive">*</span></span><input id="ml-date" class="h-10 w-full rounded-md border border-input bg-input px-3" value="۱۰ دی ۱۴۰۵"></label>
+                  <label class="block space-y-1"><span class="text-xs font-medium">امضاکننده <span class="text-destructive">*</span></span><input id="ml-signer" class="h-10 w-full rounded-md border border-input bg-input px-3" value="حسین کاویانی"></label>
+                  <label class="block space-y-1"><span class="text-xs font-medium">شماره <span class="font-normal text-muted-foreground">(اختیاری)</span></span><input id="ml-no" class="h-10 w-full rounded-md border border-input bg-input px-3" placeholder="—"></label>
+                </div>
+                <label class="flex items-start gap-2"><input type="checkbox" id="ml-archived" checked class="mt-1 h-4 w-4 accent-sky-500"><span><b>اصل نامه در دفتر بایگانی شد</b> <span class="text-destructive">*</span></span></label>
+                <p class="text-xs text-muted-foreground">متن آزاد؛ فایلی بارگذاری نمی‌شود.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <label class="block space-y-1.5"><span class="flex justify-between"><span class="font-medium">۳. سوابق</span><span class="text-xs text-muted-foreground" id="bio-count"></span></span>
+          <textarea id="f-bio" rows="3" class="w-full rounded-md border border-input bg-input p-3 leading-7"></textarea></label>
+        <label class="block space-y-1.5"><span class="flex justify-between"><span class="font-medium">۴. برنامه‌ها</span><span class="text-xs text-muted-foreground" id="st-count"></span></span>
+          <textarea id="f-st" rows="4" class="w-full rounded-md border border-input bg-input p-3 leading-7"></textarea></label>
+        <p class="text-xs text-muted-foreground">متن ساده؛ شکستن خط حفظ می‌شود. سوابق حداکثر ۵۰۰ و برنامه‌ها حداکثر ۸۰۰ نویسه.</p>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-sm font-semibold">پیش‌نمایش کارت، همان‌طور که رأی‌دهنده می‌بیند</p>
+        <div class="rounded-lg border bg-card p-3" id="cand-preview"></div>
+        <p class="text-xs text-muted-foreground">روی «بیشتر» بزنید تا سوابق و برنامه‌ها باز شود.</p>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 border-t p-4">
+      <button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button>
+      <span id="cand-err" class="flex-1 self-center text-xs text-destructive"></span>
+      <button data-close id="cand-save" class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">ثبت نامزد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw candidate -->
+<div id="dlg-withdraw" class="overlay hidden">
+  <div class="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
+    <h2 class="text-lg font-semibold">انصراف نامزد</h2>
+    <p class="mt-2 text-sm leading-7 text-muted-foreground"><b class="text-foreground">کامران شفیعی</b> روی برگه‌ی رأی با برچسب «انصراف داده» خاکستری می‌ماند و دیگر انتخاب‌شدنی نیست. رأی‌هایی که تا الان به او داده شده در شمارش حساب نمی‌شوند. این کار برگشت‌پذیر نیست و ثبت می‌شود.</p>
+    <label class="mt-4 block space-y-1.5 text-sm"><span class="font-medium">دلیل</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="نامه‌ی کتبی انصراف، ۱۷ دی ۱۴۰۵"></label>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close class="h-10 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground">ثبت انصراف</button></div>
+  </div>
+</div>
+
+<!-- Open election -->
+<div id="dlg-open" class="overlay hidden">
+  <div class="w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg">
+    <div class="mb-4 flex items-start justify-between"><h2 class="text-lg font-semibold">شروع انتخابات</h2><button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button></div>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <div class="rounded-md bg-card p-3"><p class="text-xs text-muted-foreground">رأی‌دهندگان</p><p class="text-xl font-semibold">۱۴۸</p></div>
+      <div class="rounded-md bg-card p-3"><p class="text-xs text-muted-foreground">واحدها</p><p class="text-xl font-semibold">۱۷۲</p></div>
+      <div class="rounded-md bg-card p-3"><p class="text-xs text-muted-foreground">مجموع وزن</p><p class="text-xl font-semibold" data-w="total"></p></div>
+      <div class="rounded-md bg-card p-3"><p class="text-xs text-muted-foreground">لازم برای حد نصاب</p><p class="text-xl font-semibold" data-w="quorum"></p></div>
+    </div>
+    <ul class="mt-4 space-y-2 text-sm">
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> ۲ بازرس، هر دو با کلید: مهناز کریمی، داوود فرهمند (پس از شروع قفل می‌شود)</li>
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> وزن‌دهی: <span data-w="label"></span> (پس از شروع قفل می‌شود)</li>
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> ۲ بخش: هیئت مدیره (۹ نامزد برای ۵ کرسی)، بازرس (۳ نامزد برای ۱ کرسی)</li>
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> پایان رأی‌گیری در آینده است: ۲۲ دی ۱۴۰۵، ۲۰:۰۰</li>
+      <li class="flex items-center gap-2"><i data-lucide="triangle-alert" class="h-4 w-4 text-amber-600"></i> ۳ مالک بدون موبایل معتبر</li>
+      <li class="flex items-center gap-2"><i data-lucide="info" class="h-4 w-4 text-primary"></i> رأی‌گیری از ۱۵ دی ۸:۰۰ پذیرفته می‌شود؛ لینک‌ها همین حالا ساخته می‌شوند.</li>
+    </ul>
+    <label class="mt-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <input type="checkbox" class="mt-1 h-4 w-4 accent-amber-600">
+      <span>می‌دانم که پس از شروع، فهرست رأی‌دهندگان، بخش‌ها و نامزدها قفل می‌شوند و این کار برگشت‌پذیر نیست (فقط لغو انتخابات ممکن است).</span>
+    </label>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close data-status-to="OPEN" class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">شروع و ساخت ۱۴۸ لینک</button></div>
+  </div>
+</div>
+
+<!-- New link (reissue) -->
+<div id="dlg-reissue" class="overlay hidden">
+  <div class="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
+    <h2 class="text-lg font-semibold">لینک جدید برای نادر فتحی</h2>
+    <p class="mt-2 text-sm leading-7 text-muted-foreground">لینک قبلی فوراً باطل می‌شود و با باز کردنش پیام «این لینک معتبر نیست» دیده می‌شود.</p>
+    <div class="mt-4 space-y-3 text-sm">
+      <label class="block space-y-1.5"><span class="font-medium">دلیل <span class="text-destructive">*</span></span>
+        <select class="h-10 w-full rounded-md border border-input bg-input px-3"><option>شماره‌ی موبایل عوض شده</option><option>مالک می‌گوید پیام را نگرفته</option><option>احتمال افشای لینک</option><option>دیگر…</option></select></label>
+      <label class="block space-y-1.5"><span class="font-medium">شماره‌ی جدید <span class="font-normal text-muted-foreground">(اختیاری)</span></span>
+        <input class="h-10 w-full rounded-md border border-input bg-input px-3 text-left" dir="ltr" placeholder="09…"></label>
+    </div>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">ساخت لینک جدید</button></div>
+  </div>
+</div>
+
+
+<!-- Export for SMS -->
+<div id="dlg-sms" class="overlay hidden">
+  <div class="w-full max-w-xl rounded-lg border bg-background p-6 shadow-lg">
+    <div class="mb-4 flex items-start justify-between">
+      <div><h2 class="text-lg font-semibold">خروجی اکسل برای sms.ir</h2><p class="text-sm text-muted-foreground">برای ارسال «نظیر به نظیر» در پنل sms.ir. لینک‌ها عوض نمی‌شوند.</p></div>
+      <button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <div class="space-y-4 text-sm">
+      <fieldset class="space-y-1.5"><legend class="mb-1.5 font-medium">چه کسانی؟</legend>
+        <label class="flex items-center gap-2"><input type="radio" name="who" class="accent-sky-500"> همه‌ی رأی‌دهندگان (۱۴۵ نفر با موبایل معتبر)</label>
+        <label class="flex items-center gap-2"><input type="radio" name="who" class="accent-sky-500"> فقط ارسال‌نشده‌ها (۱۲ نفر)</label>
+        <label class="flex items-center gap-2"><input type="radio" name="who" checked class="accent-sky-500"> فقط کسانی که رأی نداده‌اند ـ یادآوری (۷۳ نفر)</label>
+      </fieldset>
+      <fieldset class="space-y-1.5"><legend class="mb-1.5 font-medium">متن</legend>
+        <label class="flex items-center gap-2"><input type="radio" name="txt" class="accent-sky-500"> پیام اول</label>
+        <label class="flex items-center gap-2"><input type="radio" name="txt" checked class="accent-sky-500"> یادآوری</label>
+      </fieldset>
+      <div class="rounded-md border bg-card p-3">
+        <p class="mb-1 text-xs font-semibold text-muted-foreground">طولانی‌ترین پیام (حسین کاویانی)</p>
+        <p class="whitespace-pre-line leading-7" id="sms-longest"></p>
+        <p class="mt-2 flex items-center gap-1 rounded bg-amber-100 px-2 py-1 text-xs text-amber-900" id="sms-count"></p>
+      </div>
+      <div class="text-xs text-muted-foreground space-y-1">
+        <p>ستون‌ها: <span class="ltr">mobile</span>، <span class="ltr">message</span>، نام، پلاک‌ها (مطابق فایل نمونه‌ی پنل).</p>
+        <p class="flex items-center gap-1"><i data-lucide="file-spreadsheet" class="h-3.5 w-3.5"></i> <span class="ltr">لینک-انتخابات-محرمانه-۱۴۰۵-۱۰-۱۹.xlsx</span></p>
+      </div>
+      <p class="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-800"><i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0"></i> این فایل لینک شخصی ۷۳ نفر را دارد: هر کس آن را داشته باشد می‌تواند به جای آن‌ها رأی دهد. خروجی با نام شما، فیلتر و تعداد ثبت می‌شود. پس از بارگذاری در پنل، فایل را پاک کنید.</p>
+    </div>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="download" class="h-4 w-4"></i> دانلود اکسل</button></div>
+  </div>
+</div>
+
+<!-- Publish -->
+<div id="dlg-publish" class="overlay hidden">
+  <div class="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
+    <h2 class="text-lg font-semibold">انتشار نتایج برای مالکان</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-6">
+      <li class="flex gap-2"><i data-lucide="check" class="mt-1 h-4 w-4 text-emerald-600"></i> نتایج هر بخش و مشارکت در پنل مالکان نمایش داده می‌شود و خبری در صفحه‌ی اخبار قرار می‌گیرد.</li>
+      <li class="flex gap-2"><i data-lucide="check" class="mt-1 h-4 w-4 text-emerald-600"></i> فهرست شرکت‌کنندگان (نام و پلاک، بدون انتخاب و بدون زمان).</li>
+      <li class="flex gap-2"><i data-lucide="check" class="mt-1 h-4 w-4 text-emerald-600"></i> فهرست کدهای رهگیری با انتخاب‌هایشان، برای بررسی هر رأی‌دهنده.</li>
+      <li class="flex gap-2"><i data-lucide="triangle-alert" class="mt-1 h-4 w-4 text-amber-600"></i> تساوی در بخش هیئت مدیره هنوز در صورتجلسه ثبت نشده است.</li>
+    </ul>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button><button data-close data-status-to="PUBLISHED" class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">انتشار</button></div>
+  </div>
+</div>
+
+<!-- Cancel -->
+<div id="dlg-cancel" class="overlay hidden">
+  <div class="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
+    <h2 class="text-lg font-semibold text-destructive">لغو انتخابات</h2>
+    <p class="mt-2 text-sm leading-7 text-muted-foreground">همه‌ی لینک‌ها از کار می‌افتند و رأی‌دهندگان پیام «این انتخابات لغو شده است» را می‌بینند. رأی‌های ثبت‌شده شمرده نمی‌شوند. برگشت‌پذیر نیست.</p>
+    <label class="mt-4 block space-y-1.5 text-sm"><span class="font-medium">دلیل <span class="text-destructive">*</span></span><textarea rows="2" class="w-full rounded-md border border-input bg-input p-3" placeholder="مثلاً: تغییر تاریخ مجمع"></textarea></label>
+    <div class="mt-6 flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">بازگشت</button><button data-close class="h-10 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground">لغو انتخابات</button></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-4 left-4 z-50 hidden w-80 rounded-lg border bg-background p-4 text-sm shadow-lg">
+  <p class="flex items-center gap-2 font-medium"><i data-lucide="clipboard-check" class="h-4 w-4 text-emerald-600"></i> پیام کپی شد</p>
+  <p class="mt-1 text-muted-foreground">پیام شخصی مهدی رستگار در حافظه است. این کپی با نام شما در گزارش ثبت شد.</p>
+</div>
+
+<style>
+  .tabbtn { display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; border-radius:.375rem; padding:.4rem .8rem; color:hsl(var(--muted-foreground)); }
+  .tabbtn[aria-selected="true"] { background:hsl(var(--background)); color:hsl(var(--foreground)); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+</style>
+
+<script>
+/* ---------- message templates ---------- */
+const TPL_FIRST = "{name} عزیز، مالک واحد {plaques}\nلینک شخصی شما برای انتخابات هیئت مدیره و بازرس مجتمع تجاری فردوسی:\n{link}\nمهلت رأی: {closesAt}\nاین لینک فقط مال شماست؛ آن را برای کسی نفرستید.";
+const TPL_REMINDER = "{name} عزیز، تا پایان رأی‌گیری انتخابات هیئت مدیره یک روز مانده است.\nلینک شخصی شما:\n{link}\nمهلت: {closesAt}";
+const SAMPLE = { name: "حسین کاویانی", plaques: "۲۱۲، ۲۱۳ و ۲۱۴", link: "https://ferdowsi-center.ir/v/Xk3m9QpL2vT8bW1nR5yZcA", closesAt: "۲۲ دی، ساعت ۲۰" };
+function fill(t) { return t.replace(/\{(\w+)\}/g, (m, k) => SAMPLE[k] ?? m); }
+function smsInfo(text) {
+  const n = [...text].length;
+  const parts = n <= 70 ? 1 : Math.ceil(n / 67);
+  return `<i data-lucide="message-square" class="h-3.5 w-3.5"></i> ${fa(n)} نویسه · ${fa(parts)} پیامک برای هر نفر (فارسی: ۷۰ نویسه در پیامک تک، ۶۷ در هر بخش)`;
+}
+const tf = document.getElementById("tpl-first"), tr = document.getElementById("tpl-reminder");
+tf.value = TPL_FIRST; tr.value = TPL_REMINDER;
+let tplActive = "first";
+function renderTpl() {
+  const t = (tplActive === "first" ? tf : tr).value;
+  document.getElementById("tpl-preview").innerHTML = fill(t).replace(SAMPLE.link, `<span class="text-sky-700 underline ltr">${SAMPLE.link}</span>`);
+  document.getElementById("tpl-count").innerHTML = smsInfo(fill(t));
+  document.getElementById("sms-longest").textContent = fill(TPL_REMINDER);
+  document.getElementById("sms-count").innerHTML = smsInfo(fill(TPL_REMINDER));
+  lucide.createIcons();
+}
+tf.addEventListener("input", renderTpl); tr.addEventListener("input", renderTpl);
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group === "tpl") { tplActive = e.detail.name; renderTpl(); }
+  if (e.detail.group === "candkind") renderPreview();
+});
+
+/* ---------- lock fields after opening ---------- */
+document.addEventListener("statuschange", (e) => {
+  const locked = e.detail !== "DRAFT";
+  document.querySelectorAll("[data-lock]").forEach((el) => (el.disabled = locked));
+  document.querySelectorAll("[data-lockbox]").forEach((el) => el.classList.toggle("opacity-60", locked));
+  tf.disabled = tr.disabled = locked && e.detail !== "OPEN";
+  renderCandidates(e.detail);
+  renderVoters(e.detail);
+  lucide.createIcons();
+});
+
+/* ---------- candidates tab ---------- */
+function renderCandidates(status) {
+  const open = status !== "DRAFT";
+  document.getElementById("cand-admin").innerHTML = RACES.map((r) => {
+    const list = CANDIDATES.filter((c) => c.race === r.id);
+    return `
+    <div class="space-y-2">
+      <h3 class="flex items-center gap-2 font-semibold">${r.title} <span class="text-sm font-normal text-muted-foreground">${fa(list.length)} نامزد · ${fa(r.seats)} کرسی</span></h3>
+      <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm"><tbody>
+      ${list.map((c, i) => {
+        const wd = c.withdrawn && open;
+        return `
+        <tr class="border-b last:border-0 ${wd ? "bg-muted/40 text-muted-foreground" : ""}">
+          <td class="w-10 px-3 py-3 text-muted-foreground">${open ? fa(i + 1) : `<span class="flex flex-col"><i data-lucide="chevron-up" class="h-4 w-4 ${i ? "" : "opacity-30"}"></i><i data-lucide="chevron-down" class="h-4 w-4 ${i === list.length - 1 ? "opacity-30" : ""}"></i></span>`}</td>
+          <td class="px-3 py-3"><div class="flex items-center gap-3">${avatar(c, 36)}<div><p class="font-medium ${wd ? "line-through" : ""}">${c.name}</p>
+            <p class="text-xs text-muted-foreground">${c.rep ? `نماینده‌ی ${c.rep.ownerName}، مالک واحد ${fa(c.rep.plaque)}` : `مالک ${plaqueText(c)}`}</p></div></div></td>
+          <td class="px-3 py-3">${c.rep ? `<span class="inline-flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i> نامه ${c.rep.letter || "۱۰ دی ۱۴۰۵"} · امضای ${c.rep.ownerName} · بایگانی شد</span>` : ""}</td>
+          <td class="px-3 py-3 text-xs text-muted-foreground">${c.bio.split("\n")[0]}</td>
+          <td class="px-3 py-3 text-end whitespace-nowrap">
+            ${wd ? `<span class="rounded-full bg-muted px-2 py-0.5 text-xs">انصراف داده · ۱۷ دی</span>` : open
+              ? (status === "OPEN" ? `<button data-open="dlg-withdraw" class="h-9 rounded-md border px-3 text-xs hover:bg-accent">انصراف</button>` : "")
+              : `<button data-open="dlg-candidate" class="rounded-md border p-2 hover:bg-accent"><i data-lucide="pencil" class="h-4 w-4"></i></button> <button class="rounded-md border p-2 text-destructive hover:bg-red-50"><i data-lucide="trash-2" class="h-4 w-4"></i></button>`}
+          </td>
+        </tr>`; }).join("")}
+      </tbody></table></div>
+    </div>`; }).join("");
+}
+
+/* ---------- add-candidate preview ---------- */
+const fb = document.getElementById("f-bio"), fs = document.getElementById("f-st");
+const KAV = CANDIDATES.find((c) => c.id === "b8");
+fb.value = KAV.bio; fs.value = KAV.statement;
+["ml-date", "ml-signer", "ml-no"].forEach((id) => document.getElementById(id).addEventListener("input", renderPreview));
+document.getElementById("ml-archived").addEventListener("change", renderPreview);
+function renderPreview() {
+  const kind = document.querySelector('[data-switch="candkind"][aria-selected="true"]')?.dataset.to || "rep";
+  const c = kind === "rep"
+    ? { ...KAV, bio: fb.value, statement: fs.value }
+    : { ...KAV, name: "حسین کاویانی", rep: null, color: "#0d9488", bio: fb.value, statement: fs.value };
+  document.getElementById("cand-preview").innerHTML = candCard(c, "ballot");
+  const ml = kind !== "rep" ? "" : !document.getElementById("ml-date").value.trim() || !document.getElementById("ml-signer").value.trim()
+    ? "تاریخ و امضاکننده‌ی نامه‌ی نمایندگی را وارد کنید."
+    : !document.getElementById("ml-archived").checked ? "اصل نامه را بایگانی کنید و تیک بزنید." : "";
+  document.getElementById("cand-err").textContent = ml;
+  document.getElementById("cand-save").disabled = !!ml;
+  document.getElementById("bio-count").textContent = fa([...fb.value].length) + " / ۵۰۰";
+  document.getElementById("st-count").textContent = fa([...fs.value].length) + " / ۸۰۰";
+  lucide.createIcons();
+}
+fb.addEventListener("input", renderPreview); fs.addEventListener("input", renderPreview);
+
+/* ---------- vote weight ---------- */
+const num = (n) => fa(n.toLocaleString("en-US").replace(/,/g, "٬"));
+const WM = {
+  unit: { label: "هر واحد یک رأی", total: 172, quorum: 86, voted: 139, largest: "مهرداد افشار: ۵ واحد", share: 5 / 172, suffix: "", scale: 1 },
+  area: { label: "بر اساس متراژ", total: 9684, quorum: 4842, voted: 7810, largest: "مهرداد افشار: ۴۱۲ متر", share: 412 / 9684, suffix: " متر", scale: 56.2 },
+};
+let wmode = "unit";
+function applyWeight() {
+  const m = WM[wmode];
+  const val = { label: m.label, total: num(m.total) + m.suffix, quorum: num(m.quorum) + m.suffix, voted: num(m.voted),
+    pct: fa(((m.voted / m.total) * 100).toFixed(1)) + "٪", largest: m.largest, largestPct: fa((m.share * 100).toFixed(1)) + "٪" };
+  document.querySelectorAll("[data-w]").forEach((el) => (el.textContent = val[el.dataset.w]));
+  renderVoters(document.body.dataset.status || "DRAFT");
+  renderResults();
+  lucide.createIcons();
+}
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group === "weight") { wmode = e.detail.name; applyWeight(); }
+  if (e.detail.group === "checks") renderChecks(e.detail.name === "bad");
+  if (e.detail.group === "keys") { keysAll = e.detail.name === "all"; renderInspectors(); }
+  if (e.detail.group === "inspadd") document.getElementById("insp-search").value = { none: "", cand: "مریم فلاحی", defpw: "حامد یزدانی" }[e.detail.name];
+});
+document.addEventListener("statuschange", renderInspectors);
+
+/* ---------- inspectors (ELEC-02, ELEC-04) ---------- */
+let keysAll = false;
+function renderInspectors() {
+  const draft = (document.body.dataset.status || "DRAFT") === "DRAFT";
+  const list = INSPECTORS.map((i, n) => ({ ...i, key: n === 1 && draft && !keysAll ? null : i.key }));
+  const chip = (k) => k
+    ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">کلید ساخته شده در ${k}</span>`
+    : `<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">هنوز کلید نساخته</span>`;
+  document.getElementById("insp-rows").innerHTML = list.map((i) => `
+    <tr class="border-b last:border-0">
+      <td class="px-4 py-3"><div class="flex items-center gap-2">${avatar(i, 28)}<span class="font-medium">${i.name}</span><span class="text-xs text-muted-foreground">${i.role}</span></div></td>
+      <td class="px-4 py-3 whitespace-nowrap"><span class="ltr">${fa(i.phone)}</span></td>
+      <td class="px-4 py-3 whitespace-nowrap">${chip(i.key)}</td>
+      <td class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">${i.added}</td>
+      ${draft ? `<td class="px-4 py-3 text-end"><button class="inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs text-destructive hover:bg-red-50"><i data-lucide="user-minus" class="h-3.5 w-3.5"></i> حذف</button></td>` : ""}
+    </tr>`).join("");
+  document.getElementById("key-list").innerHTML = list.map((i) => `
+    <li class="flex flex-wrap items-center justify-between gap-2 p-2.5"><span class="flex items-center gap-2">${avatar(i, 24)}<b>${i.name}</b></span>${chip(i.key)}</li>`).join("");
+  const missing = list.filter((i) => !i.key);
+  const kc = document.getElementById("key-chip");
+  kc.textContent = `${fa(list.length - missing.length)} از ${fa(list.length)} کلید`;
+  kc.className = "rounded-full px-2.5 py-0.5 text-xs font-semibold " + (missing.length ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800");
+  document.getElementById("open-btn").disabled = missing.length > 0;
+  document.getElementById("open-hint").textContent = missing.length
+    ? `${missing.map((i) => i.name).join("، ")} هنوز کلید نساخته است؛ صبر کنید یا از زبانه‌ی بازرسان حذفش کنید.` : "";
+  lucide.createIcons();
+}
+
+
+/* ---------- integrity checks (ELEC-09) ---------- */
+function renderChecks(bad) {
+  const row = (ok, title, detail) => `<li class="flex items-start gap-2 p-2.5 ${ok ? "" : "bg-red-50 text-red-800"}">
+    <i data-lucide="${ok ? "circle-check" : "circle-x"}" class="mt-0.5 h-4 w-4 shrink-0 ${ok ? "text-emerald-600" : "text-red-600"}"></i>
+    <span class="flex-1">${title}</span><span class="text-xs ${ok ? "text-muted-foreground" : "font-semibold"}">${detail}</span></li>`;
+  document.getElementById("checks").innerHTML =
+    row(true, "تعداد برگه‌ها = رأی‌دهندگانی که رأی داده‌اند (بدون باطل‌شده‌ها)", "۱۱۸ = ۱۱۸") +
+    row(!bad, "هر نامزد: شمار برگه در جدول شمارش = ردیف‌های انتخاب در برگه‌ها", bad ? "مهدی رستگار: جدول ۸۳، برگه‌ها ۸۲" : "۱۱ نامزد، همه برابر") +
+    row(true, "هیئت مدیره: برگه‌ی سفید + برگه‌ی با انتخاب = همه‌ی برگه‌ها", "۳ + ۱۱۵ = ۱۱۸") +
+    row(true, "بازرس: برگه‌ی سفید + برگه‌ی با انتخاب = همه‌ی برگه‌ها", "۶ + ۱۱۲ = ۱۱۸");
+  lucide.createIcons();
+}
+
+/* ---------- voters tab ---------- */
+const VOTERS = [
+  ["مهدی رستگار", ["104", "105"], 84, 2, "0912 418 3307", "••••۲۲۹۱", "ONLINE"],
+  ["حسین کاویانی", ["212", "213", "214"], 126, 3, "0935 220 7714", "••••۴۷۱۸", "ONLINE"],
+  ["گلاره سعیدی", ["233"], 38, 1, "0921 664 1092", null, null],
+  ["آرین سلطانی", ["055"], 61.5, 1, "021 6645 2210", null, "PROXY"],
+  ["نادر فتحی", ["147"], 29, 1, "", "", null],
+  ["سیمین ملکی", ["318", "319"], 96, 2, "0919 300 4471", "••••۱۱۵۶", "IN_PERSON"],
+  ["حمید صالحی", ["061"], 33, 1, "0912 77 41", "••••۶۴۰۲", null],
+  ["پریسا توکلی", ["311"], 52, 1, "0937 115 9080", "••••۹۰۳۷", "ONLINE"],
+  ["مهرداد افشار", ["021", "022", "023", "024", "025"], 412, 5, "0912 310 5566", "••••۷۰۲۴", "ONLINE"],
+  ["فرهاد زمانی", ["402"], 46, 1, "0936 812 0045", "••••۳۳۱۸", "ANNULLED"],
+  ["رامین اکبری", ["404"], 44, 1, "0912 601 7720", "••••۵۰۴۶", "ANNULLED_REVOTE"],
+];
+const CH = { ONLINE: ["آنلاین", "bg-emerald-100 text-emerald-800"], IN_PERSON: ["حضوری", "bg-sky-100 text-sky-800"], PROXY: ["وکالتی", "bg-violet-100 text-violet-800"],
+  ANNULLED: ["رأی باطل شده", "bg-red-100 text-red-700"], ANNULLED_REVOTE: ["رأی باطل شده · رأی مجدد مجاز", "bg-red-100 text-red-700"] };
+const recHref = (ch) => "voter-record.html#rec=" + (ch === "ANNULLED" ? "annulled" : ch === "ANNULLED_REVOTE" ? "revote" : "voted");
+const nameCell = (n, ch, draft) => draft ? n : `<a href="${recHref(ch)}" class="hover:text-primary hover:underline">${n}</a>`;
+function phoneOk(p) { return /^09\d{9}$/.test(p.replace(/\s/g, "")); }
+function renderVoters(status) {
+  const draft = status === "DRAFT";
+  document.getElementById("voter-rows").innerHTML = VOTERS.map(([n, pl, area, w, ph, id, ch]) => {
+    const badPhone = !phoneOk(ph);
+    const rowCls = draft && badPhone ? "bg-red-50" : "";
+    return `<tr class="border-b last:border-0 ${rowCls}">
+      <td class="px-4 py-3 font-medium">${nameCell(n, ch, draft)}</td>
+      <td class="px-4 py-3">${faList(pl)}</td>
+      <td class="px-4 py-3">${fa(w)}</td>
+      <td class="px-4 py-3 whitespace-nowrap">${fa(area)} متر</td>
+      <td class="px-4 py-3 font-semibold">${wmode === "unit" ? fa(w) : fa(area)}</td>
+      <td class="px-4 py-3 whitespace-nowrap">${ph ? `<span class="ltr">${fa(ph)}</span>` : ""}${draft && badPhone ? ` <span class="ms-1 rounded bg-red-100 px-1.5 text-xs text-red-700">${ph ? "نامعتبر" : "ندارد"}</span>` : ""}</td>
+      ${!draft ? `<td class="px-4 py-3 whitespace-nowrap">${ch ? `<span class="rounded-full px-2 py-0.5 text-xs font-semibold ${CH[ch][1]}">${CH[ch][0]}</span>` : `<span class="text-xs text-muted-foreground">هنوز نه</span>`}</td>` : ""}
+      ${status === "OPEN" ? `<td class="px-4 py-3 text-end whitespace-nowrap">${ch && ch !== "ANNULLED_REVOTE" ? "" : `<a href="office-vote.html#mode=inperson" class="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="building" class="h-3.5 w-3.5"></i> ثبت رأی حضوری</a> <a href="office-vote.html#mode=proxy" class="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i> ثبت وکالت</a>`}</td>` : ""}
+    </tr>`;
+  }).join("");
+}
+
+/* ---------- send links tab ---------- */
+const LINKS = [
+  ["مهدی رستگار", ["104", "105"], "0912 418 3307", "VOTED", "۲ بار · ۱۴ دی، ۱۱:۲۰"],
+  ["حسین کاویانی", ["212", "213", "214"], "0935 220 7714", "OPENED", "۱ بار · ۱۴ دی، ۱۱:۲۲"],
+  ["گلاره سعیدی", ["233"], "0921 664 1092", "SENT", "۱ بار · ۱۴ دی، ۱۱:۲۴ (پیامک)"],
+  ["نادر فتحی", ["147"], "", "NOT_SENT", "—"],
+  ["سیمین ملکی", ["318", "319"], "0919 300 4471", "VOTED", "حضوری"],
+  ["حمید صالحی", ["061"], "0912 774 1185", "OPENED", "۳ بار · ۱۶ دی، ۰۹:۰۵"],
+  ["فرهاد زمانی", ["402"], "0936 812 0045", "ANNULLED", "۱ بار · ۱۹ دی، ۱۱:۰۱"],
+  ["رامین اکبری", ["404"], "0912 601 7720", "NOT_SENT", "لینک جدید پس از ابطال · ۲۰ دی"],
+  ["ژاله نوروزی", ["126"], "0917 455 2390", "OPENED", "۱ بار · ۱۵ دی، ۰۸:۱۰"],
+];
+const LS = {
+  NOT_SENT: ["ارسال نشده", "bg-muted text-foreground"], SENT: ["ارسال شده", "bg-sky-100 text-sky-800"],
+  OPENED: ["باز شده", "bg-amber-100 text-amber-800"], VOTED: ["رأی داده", "bg-emerald-100 text-emerald-800"],
+  ANNULLED: ["رأی باطل شده", "bg-red-100 text-red-700"],
+};
+document.getElementById("link-rows").innerHTML = LINKS.map(([n, pl, ph, s, sent]) => {
+  const voted = s === "VOTED" || s === "ANNULLED", noPhone = !ph;
+  const rec = s === "ANNULLED" ? "annulled" : n === "رامین اکبری" ? "revote" : "voted";
+  const btn = (icon, label, cls, extra = "", dis = false) =>
+    `<button ${extra} ${dis ? "disabled" : ""} class="inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs ${cls} disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="${icon}" class="h-3.5 w-3.5"></i> ${label}</button>`;
+  return `<tr class="border-b last:border-0">
+    <td class="px-4 py-3 font-medium"><a href="voter-record.html#rec=${rec}" class="hover:text-primary hover:underline">${n}</a></td>
+    <td class="px-4 py-3">${faList(pl)}</td>
+    <td class="px-4 py-3 whitespace-nowrap">${ph ? `<span class="ltr">${fa(ph)}</span>` : `<span class="rounded bg-red-100 px-1.5 text-xs text-red-700">بدون موبایل</span>`}</td>
+    <td class="px-4 py-3"><span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ${LS[s][1]}">${LS[s][0]}</span></td>
+    <td class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">${sent}</td>
+    <td class="px-4 py-3"><div class="flex flex-wrap gap-1">
+      ${btn("copy", "کپی پیام", "hover:bg-accent", 'onclick="showToast()"', voted)}
+      ${btn("message-circle", "واتس‌اپ", "border-emerald-300 text-emerald-700 hover:bg-emerald-50", "", voted || noPhone)}
+      ${btn("refresh-cw", "لینک جدید", "hover:bg-accent", 'data-open="dlg-reissue"', voted)}
+    </div></td>
+  </tr>`;
+}).join("");
+function showToast() { const t = document.getElementById("toast"); t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 3500); }
+
+/* ---------- results ---------- */
+function renderResults() {
+const m = WM[wmode];
+document.getElementById("results-races").innerHTML = RACES.map((r) => {
+  const rows = RESULTS[r.id];
+  const top = rows[0][1];
+  const ballots = r.id === "board" ? 115 : 112;
+  // Tie at the last alternate seat (rank seats+alternates vs the next one).
+  const edge = r.seats + r.alternates;
+  const tieIdx = rows.length > edge && rows[edge - 1][1] === rows[edge][1] ? [edge - 1, edge] : [];
+  const body = rows.map(([id, v], i) => {
+    const c = CANDIDATES.find((x) => x.id === id);
+    const tie = tieIdx.includes(i);
+    const out = i < r.seats ? `<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">منتخب</span>`
+      : i < edge ? `<span class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">علی‌البدل</span>` : `<span class="text-xs text-muted-foreground">—</span>`;
+    return `<tr class="border-b last:border-0 ${tie ? "bg-amber-50" : ""}">
+      <td class="w-10 px-4 py-3 text-muted-foreground">${fa(i + 1)}</td>
+      <td class="px-4 py-3"><div class="flex items-center gap-2">${avatar(c, 28)}<span class="font-medium">${c.name}</span>${c.rep ? `<span class="text-xs text-muted-foreground">(نماینده‌ی واحد ${fa(c.rep.plaque)})</span>` : ""}</div></td>
+      <td class="w-1/3 px-4 py-3"><div class="h-2 rounded-full bg-muted"><div class="h-2 rounded-full ${i < r.seats ? "bg-primary" : i < edge ? "bg-sky-300" : "bg-muted-foreground/30"}" style="width:${(v / top) * 100}%"></div></div></td>
+      <td class="px-4 py-3 whitespace-nowrap"><b>${num(Math.round(v * m.scale))}${m.suffix}</b> <span class="text-xs text-muted-foreground">${fa(((v / 139) * 100).toFixed(1))}٪ · ${fa(Math.round((v * 118) / 139))} برگه</span></td>
+      <td class="px-4 py-3">${out} ${tie ? `<span class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900">تساوی</span>` : ""}</td>
+    </tr>`;
+  }).join("");
+  const wd = CANDIDATES.filter((c) => c.race === r.id && c.withdrawn);
+  return `<div class="rounded-lg border">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+      <h3 class="font-semibold">${r.title} <span class="text-sm font-normal text-muted-foreground">· ${fa(r.seats)} کرسی + ${fa(r.alternates)} علی‌البدل · رتبه بر اساس وزن (${m.label})</span></h3>
+      <span class="text-xs text-muted-foreground">${fa(ballots)} برگه با انتخاب · ${r.id === "board" ? "۳" : "۶"} سفید</span>
+    </div>
+    ${tieIdx.length ? `<div class="flex items-start gap-2 border-b bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="triangle-alert" class="mt-0.5 h-4 w-4 shrink-0"></i> تساوی در آخرین جایگاه علی‌البدل: سعید طاهرخانی و ناصر قربانی هر دو وزن ${num(Math.round(41 * m.scale))}${m.suffix}. نرم‌افزار این تساوی را حل نمی‌کند؛ جلسه تصمیم می‌گیرد و در صورتجلسه ثبت می‌شود.</div>` : ""}
+    <div class="overflow-x-auto"><table class="w-full text-sm"><tbody>${body}</tbody></table></div>
+    ${wd.length ? `<p class="border-t p-3 text-xs text-muted-foreground">حذف از شمارش (انصراف): ${wd.map((c) => c.name).join("، ")}</p>` : ""}
+  </div>`;
+}).join("");
+}
+
+/* ---------- log ---------- */
+const EV = {
+  ELECTION_OPENED: ["شروع انتخابات", "bg-primary text-primary-foreground"], LINK_COPIED: ["کپی لینک", "bg-sky-100 text-sky-800"],
+  LINK_WHATSAPP: ["واتس‌اپ", "bg-emerald-100 text-emerald-800"], LINKS_EXPORTED: ["خروجی پیامک", "bg-violet-100 text-violet-800"],
+  LINK_OPENED: ["باز شدن لینک", "bg-muted"], IDENTITY_SUBMITTED: ["ثبت مرحله‌ی هویت", "bg-muted"],
+  BALLOT_CAST: ["ثبت رأی", "bg-emerald-600 text-white"], LINK_REISSUED: ["لینک جدید", "bg-orange-100 text-orange-800"],
+  CLOSE_EXTENDED: ["تمدید پایان", "bg-orange-100 text-orange-800"], INSPECTOR_ADDED: ["افزودن بازرس", "bg-violet-100 text-violet-800"], INSPECTOR_KEY_SET: ["ساخت کلید بازرس", "bg-violet-100 text-violet-800"],
+  VOTER_REFERRED: ["ارجاع به بازرس", "bg-amber-100 text-amber-800"], VOTE_RESTORED: ["لغو ابطال", "bg-emerald-100 text-emerald-800"],
+  VOTER_VIEWED: ["مشاهده‌ی پرونده", "bg-muted"], REPORT_VIEWED: ["مشاهده‌ی گزارش", "bg-muted"], VOTE_ANNULLED: ["ابطال رأی", "bg-red-600 text-white"],
+  EVIDENCE_OPENED: ["باز کردن شواهد هویت", "bg-violet-100 text-violet-800"], EVIDENCE_REVIEWED: ["بررسی شواهد هویت", "bg-violet-100 text-violet-800"],
+};
+const LOG = [
+  ["۱۲ دی، ۱۶:۰۵", "INSPECTOR_ADDED", "سمیرا احمدی", "—", "", "", "", "مهناز کریمی"],
+  ["۱۲ دی، ۱۶:۰۷", "INSPECTOR_ADDED", "سمیرا احمدی", "—", "", "", "", "داوود فرهمند"],
+  ["۱۳ دی، ۱۸:۲۲", "INSPECTOR_KEY_SET", "مهناز کریمی (بازرس)", "—", "", "", "", "در حساب خودش"],
+  ["۱۴ دی، ۰۹:۵۱", "INSPECTOR_KEY_SET", "داوود فرهمند (بازرس)", "—", "", "", "", "در حساب خودش"],
+  ["۱۴ دی، ۱۰:۱۲", "ELECTION_OPENED", "سمیرا احمدی", "—", "", "", "", "۱۴۸ رأی‌دهنده · ۲ بازرس"],
+  ["۱۴ دی، ۱۱:۱۸", "LINKS_EXPORTED", "سمیرا احمدی", "—", "", "", "", "همه · ۱۴۵ ردیف"],
+  ["۱۴ دی، ۱۱:۲۰", "LINK_COPIED", "کیوان مرادی", "مهدی رستگار", "", "", ""],
+  ["۱۴ دی، ۱۱:۲۲", "LINK_WHATSAPP", "کیوان مرادی", "حسین کاویانی", "", "", ""],
+  ["۱۵ دی، ۰۸:۰۴", "LINK_OPENED", "—", "مهدی رستگار", "5.120.44.18", "Android · Chrome 120", "تهران"],
+  ["۱۵ دی، ۰۸:۰۵", "IDENTITY_SUBMITTED", "—", "مهدی رستگار", "5.120.44.18", "Android · Chrome 120", "تهران", "مقادیر مهر و موم شد"],
+  ["۱۵ دی، ۰۸:۰۷", "BALLOT_CAST", "—", "مهدی رستگار", "5.120.44.18", "Android · Chrome 120", "تهران"],
+  ["۱۵ دی، ۰۸:۰۹", "IDENTITY_SUBMITTED", "—", "ژاله نوروزی", "185.112.33.9", "Android · Chrome 119", "تهران", "بار ۱"],
+  ["۱۵ دی، ۰۸:۴۱", "IDENTITY_SUBMITTED", "—", "ژاله نوروزی", "185.112.33.9", "Android · Chrome 119", "تهران", "بار ۲ · ثبت قبلی مهر و موم در گزارش ماند"],
+  ["۱۷ دی، ۰۹:۳۰", "LINK_REISSUED", "سمیرا احمدی", "نادر فتحی", "", "", "", "شماره عوض شده"],
+  ["۱۸ دی، ۱۲:۰۰", "CLOSE_EXTENDED", "سمیرا احمدی", "—", "", "", "", "۲۱ دی ← ۲۲ دی ۲۰:۰۰"],
+  ["۲۰ دی، ۰۹:۱۰", "REPORT_VIEWED", "سمیرا احمدی", "—", "", "", ""],
+  ["۲۰ دی، ۰۹:۱۲", "VOTER_VIEWED", "سمیرا احمدی", "فرهاد زمانی", "", "", ""],
+  ["۲۰ دی، ۰۹:۱۵", "VOTER_REFERRED", "سمیرا احمدی", "فرهاد زمانی", "", "", "", "با یادداشت"],
+  ["۲۰ دی، ۰۹:۲۸", "EVIDENCE_OPENED", "مهناز کریمی (بازرس)", "فرهاد زمانی", "", "", "", "با کلید خودش"],
+  ["۲۰ دی، ۰۹:۳۵", "EVIDENCE_REVIEWED", "مهناز کریمی (بازرس)", "فرهاد زمانی", "", "", "", "نتیجه: مطابقت ندارد"],
+  ["۲۰ دی، ۰۹:۴۰", "VOTE_ANNULLED", "مهناز کریمی (بازرس)", "فرهاد زمانی", "", "", "", "بدون رأی مجدد"],
+  ["۲۰ دی، ۰۹:۵۲", "VOTE_ANNULLED", "داوود فرهمند (بازرس)", "رامین اکبری", "", "", "", "رأی مجدد مجاز"],
+  ["۲۰ دی، ۰۹:۵۲", "LINK_REISSUED", "—", "رامین اکبری", "", "", "", "خودکار، پس از ابطال با رأی مجدد"],
+];
+document.getElementById("log-rows").innerHTML = LOG.map(([t, e, a, v, ip, dev, city, meta]) => `
+  <tr class="border-b last:border-0">
+    <td class="px-4 py-3 whitespace-nowrap">${t}</td>
+    <td class="px-4 py-3 whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-xs font-semibold ${EV[e][1]}">${EV[e][0]}</span>${meta ? `<span class="ms-2 text-xs text-muted-foreground">${meta}</span>` : ""}</td>
+    <td class="px-4 py-3">${a}</td><td class="px-4 py-3">${v === "—" ? v : `<a href="voter-record.html#rec=${v === "فرهاد زمانی" ? "annulled" : v === "رامین اکبری" ? "revote" : "voted"}" class="hover:text-primary hover:underline">${v}</a>`}</td>
+    <td class="px-4 py-3"><span class="ltr text-xs">${ip}</span></td>
+    <td class="px-4 py-3 text-xs"><span class="ltr">${dev}</span></td><td class="px-4 py-3 text-xs">${city}</td>
+  </tr>`).join("");
+
+/* ---------- suspicious report ---------- */
+const card = (icon, title, sub, rows) => `
+  <div class="rounded-lg border">
+    <div class="border-b p-3"><p class="flex items-center gap-2 font-semibold"><i data-lucide="${icon}" class="h-4 w-4 text-amber-600"></i> ${title}</p><p class="text-xs text-muted-foreground">${sub}</p></div>
+    <div class="divide-y text-sm">${rows.map((r) => `<div class="p-3">${r}</div>`).join("")}</div>
+  </div>`;
+document.getElementById("report").innerHTML =
+  card("smartphone", "چند رأی از یک IP و یک دستگاه در ۱۰ دقیقه", "IP به‌تنهایی کافی نیست؛ وای‌فای مجتمع برای همه یکی است.", [
+    `<b>۳ رأی</b> · <span class="ltr text-xs">185.112.33.9</span> · <span class="ltr text-xs">Android 13 · Chrome 119 · 412×915</span> · ۱۹ دی، ۱۱:۰۲ تا ۱۱:۰۹<br><span class="text-muted-foreground"><a href="voter-record.html#rec=voted" class="underline">ژاله نوروزی</a> (۱۲۶)، <a href="voter-record.html#rec=annulled" class="underline">فرهاد زمانی</a> (۴۰۲) <span class="rounded bg-red-100 px-1 text-[11px] text-red-700">باطل شد</span>، <a href="voter-record.html#rec=revote" class="underline">رامین اکبری</a> (۴۰۴) <span class="rounded bg-red-100 px-1 text-[11px] text-red-700">باطل شد</span></span>`,
+  ]) +
+  card("timer", "رأی کمتر از ۵ دقیقه پس از کپی لینک توسط مدیر", "ممکن است مالک کنار مدیر بوده؛ ممکن هم هست نه.", [
+    `<a href="voter-record.html#rec=annulled" class="font-semibold underline">فرهاد زمانی</a> (۴۰۲) <span class="rounded bg-red-100 px-1 text-[11px] text-red-700">باطل شد</span> · کپی: کیوان مرادی ۱۹ دی ۱۱:۰۱ · رأی: ۱۱:۰۴ <span class="rounded bg-amber-100 px-1.5 text-xs text-amber-800">۳ دقیقه</span>`,
+    `<a href="voter-record.html#rec=revote" class="font-semibold underline">رامین اکبری</a> (۴۰۴) <span class="rounded bg-red-100 px-1 text-[11px] text-red-700">باطل شد</span> · کپی: کیوان مرادی ۱۹ دی ۱۱:۰۵ · رأی: ۱۱:۰۹ <span class="rounded bg-amber-100 px-1.5 text-xs text-amber-800">۴ دقیقه</span>`,
+  ]) +
+  card("id-card", "مرحله‌ی هویت بیش از یک بار، یا لینک جدید", "ثبت قبلی، مهر و موم، در گزارش می‌ماند تا بازرس ببیند تغییر کرده یا نه.", [
+    `<a href="voter-record.html#rec=voted" class="font-semibold underline">ژاله نوروزی</a> (۱۲۶) · مرحله‌ی هویت ۲ بار (۱۵ دی ۰۸:۰۹ و ۰۸:۴۱) · رأی داد`,
+    `<a href="voter-record.html#rec=voted" class="font-semibold underline">حمید صالحی</a> (۰۶۱) · مرحله‌ی هویت ۳ بار در دو روز · رأی نداده`,
+    `<a href="voter-record.html#rec=voted" class="font-semibold underline">نادر فتحی</a> (۱۴۷) · لینک جدید ۱۷ دی (شماره عوض شده) · رأی نداد`,
+  ]) +
+  card("globe", "رأی از خارج ایران", "فقط برای اطلاع: بسیاری از مالکان VPN دارند.", [
+    `<b>۴ رأی</b>: آلمان ۲، ترکیه ۱، امارات ۱ <span class="text-muted-foreground">· سیمین ملکی، علیرضا نیک‌پور، رضا امینی، مینا کاویانی</span>`,
+  ]);
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">جزئیات انتخابات · ELEC-02…06، ۰۹، ۱۱، ۱۲، ۱۴</span>` +
+    switcher("", "وضعیت انتخابات", [["DRAFT", "پیش‌نویس"], ["OPEN", "در جریان"], ["CLOSED", "بسته"], ["PUBLISHED", "منتشر شده"]], "status") +
+    switcher("weight", "وزن‌دهی", [["unit", "هر واحد"], ["area", "متراژ"]]) +
+    switcher("checks", "بررسی‌ها", [["ok", "درست"], ["bad", "ناهمخوانی"]]) +
+    switcher("keys", "کلید بازرسان", [["partial", "۱ از ۲"], ["all", "همه"]]) +
+    switcher("inspadd", "افزودن بازرس", [["none", "عادی"], ["cand", "نامزد است"], ["defpw", "رمز پیش‌فرض"]]) +
+    `<button data-open="dlg-candidate" class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs">پنجره‌ی افزودن نامزد</button>
+     <button data-open="dlg-open" class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs">پنجره‌ی شروع</button>
+     <button data-open="dlg-sms" class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs">پنجره‌ی خروجی پیامک</button>`);
+  mountShell("admin", "جزئیات انتخابات");
+  renderTpl();
+  renderPreview();
+  applyWeight();
+  renderChecks(false);
+  renderInspectors();
+});
+</script>
+</body>
+</html>

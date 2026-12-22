@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انتخابات در پنل مالک ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div id="mock"></div>
+
+<div id="page" data-states="portal">
+<div class="space-y-6 p-3 sm:p-6">
+  <div class="space-y-1">
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="text-2xl font-semibold">انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷</h1>
+      <span data-state="before" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">در جریان</span>
+      <span data-state="after" class="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">نتایج منتشر شد</span>
+    </div>
+    <p class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+      <span class="inline-flex items-center gap-1"><i data-lucide="calendar-clock" class="h-4 w-4"></i> ۱۵ دی ۱۴۰۵، ۸:۰۰ تا ۲۲ دی ۱۴۰۵، ۲۰:۰۰</span>
+      <span data-state="after" class="inline-flex items-center gap-1"><i data-lucide="megaphone" class="h-4 w-4"></i> منتشر شده: ۲۳ دی ۱۴۰۵</span>
+    </p>
+  </div>
+
+  <!-- ============ BEFORE CLOSE ============ -->
+  <div data-state="before" class="space-y-6">
+    <div class="grid gap-3 md:grid-cols-[2fr_1fr]">
+      <div class="rounded-lg border bg-card p-4 text-sm leading-7">
+        طبق مصوبه‌ی مجمع عمومی عادی ۲۰ آذر ۱۴۰۵، پنج عضو اصلی و دو علی‌البدل هیئت مدیره و یک بازرس برای دو سال انتخاب می‌شوند.
+        رأی‌گیری با <b>لینک شخصی</b> انجام می‌شود که با واتس‌اپ یا پیامک برای هر مالک فرستاده شده است. رأی مخفی است: آنچه انتخاب می‌کنید بدون نام ذخیره می‌شود.
+      </div>
+      <div class="space-y-2 rounded-lg border p-4 text-sm">
+        <p class="flex items-center gap-2 font-semibold"><i data-lucide="vote" class="h-4 w-4 text-primary"></i> وضعیت شما</p>
+        <p>رأی‌دهنده با ۳ رأی (واحدهای ۲۱۲، ۲۱۳ و ۲۱۴).</p>
+        <p class="rounded-md bg-amber-50 p-2 text-amber-900">هنوز رأی نداده‌اید. لینک شخصی ۱۴ دی برایتان فرستاده شد. اگر به دستتان نرسیده با دفتر تماس بگیرید: <span class="ltr">۰۲۱-۶۶۴۵۲۲۱۰</span></p>
+      </div>
+    </div>
+    <div id="cands" class="space-y-6"></div>
+  </div>
+
+  <!-- ============ AFTER PUBLISH ============ -->
+  <div data-state="after" class="space-y-6">
+    <!-- turnout -->
+    <div class="grid gap-3 md:grid-cols-3">
+      <div class="rounded-lg border bg-card p-4 md:col-span-2">
+        <div class="mb-3 flex items-center justify-between"><p class="font-semibold">مشارکت <span class="ms-1 rounded-full bg-muted px-2 py-0.5 text-xs font-normal">وزن‌دهی: هر واحد یک رأی</span></p><span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i data-lucide="check" class="h-3.5 w-3.5"></i> بالاتر از حد نصاب ۵۰٪</span></div>
+        <div class="mb-1 flex justify-between text-sm"><span>وزن رأی‌ها</span><span><b>۱۳۹</b> از ۱۷۲ · ۸۰٫۸٪</span></div>
+        <div class="relative h-3 rounded-full bg-muted"><div class="h-3 rounded-full bg-primary" style="width:80.8%"></div><div class="absolute -top-1 h-5 border-s-2 border-dashed border-foreground" style="right:50%"></div></div>
+        <p class="mt-2 text-sm text-muted-foreground">۱۱۸ از ۱۴۸ مالک رأی دادند (۷۹٫۷٪). هر واحد تجاری یا اداری یک رأی دارد؛ مالک چند واحد، به همان تعداد رأی دارد.</p>
+      </div>
+      <div class="rounded-lg border bg-card p-4 text-sm">
+        <p class="mb-2 font-semibold">روش رأی</p>
+        <p class="flex justify-between"><span>آنلاین</span><span>۱۰۴ نفر</span></p>
+        <p class="flex justify-between"><span>حضوری</span><span>۹ نفر</span></p>
+        <p class="flex justify-between"><span>وکالتی</span><span>۵ نفر</span></p>
+        <p class="mt-1 flex justify-between border-t pt-1 text-muted-foreground"><span>برگه‌ی تمام‌سفید</span><span>۲</span></p>
+        <p class="flex justify-between text-red-700"><span>رأی باطل شده</span><span>۲</span></p>
+      </div>
+    </div>
+
+    <!-- results -->
+    <div id="results" class="grid gap-4 lg:grid-cols-2"></div>
+
+    <!-- receipt check -->
+    <div class="space-y-3 rounded-lg border p-4">
+      <h2 class="flex items-center gap-2 text-lg font-semibold"><i data-lucide="receipt-text" class="h-5 w-5 text-primary"></i> بررسی رأی با کد رهگیری</h2>
+      <p class="text-sm text-muted-foreground">کدی را که پس از ثبت رأی دیدید وارد کنید تا ببینید رأی شما دقیقاً همان‌طور شمرده شده است. این فهرست نام، زمان و وزن ندارد.</p>
+      <div class="relative max-w-sm">
+        <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+        <input id="rc" class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-left font-mono uppercase" dir="ltr" placeholder="کد رهگیری خود را وارد کنید" value="K7QM-4XR2">
+      </div>
+      <div id="rc-hit"></div>
+      <details class="rounded-md border">
+        <summary class="cursor-pointer p-3 text-sm font-medium">همه‌ی کدها (۱۲۰ برگه، ۲ باطل‌شده، به ترتیب کد)</summary>
+        <div class="overflow-x-auto border-t">
+          <table class="w-full text-sm">
+            <thead class="border-b bg-muted/40 text-muted-foreground"><tr><th class="h-10 px-4 text-start font-medium">کد</th><th class="h-10 px-4 text-start font-medium">هیئت مدیره</th><th class="h-10 px-4 text-start font-medium">بازرس</th></tr></thead>
+            <tbody id="rc-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <!-- participation -->
+    <div class="space-y-3 rounded-lg border p-4">
+      <h2 class="flex items-center gap-2 text-lg font-semibold"><i data-lucide="users" class="h-5 w-5 text-primary"></i> شرکت‌کنندگان</h2>
+      <p class="text-sm text-muted-foreground">نام و پلاک مالکانی که رأی دادند (آنلاین، حضوری یا وکالتی). بدون انتخاب‌ها و بدون زمان. رأی‌های باطل‌شده علامت خورده‌اند؛ دلیلشان در صورتجلسه است. اگر نامتان اینجاست ولی رأی نداده‌اید، با دفتر تماس بگیرید.</p>
+      <div class="relative max-w-sm">
+        <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+        <input id="pp" class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="نام یا پلاک">
+      </div>
+      <div id="pp-list" class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <p class="text-xs text-muted-foreground">۱۲ از ۱۱۸ نفر · <a href="#" onclick="return false" class="text-primary">نمایش همه</a></p>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+document.getElementById("cands").innerHTML = RACES.map((r) => `
+  <section class="space-y-2">
+    <h2 class="text-lg font-semibold">نامزدهای ${r.title} <span class="text-sm font-normal text-muted-foreground">· ${fa(r.seats)} کرسی + ${fa(r.alternates)} علی‌البدل</span></h2>
+    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">${CANDIDATES.filter((c) => c.race === r.id).map((c) => candCard(c, "view")).join("")}</div>
+  </section>`).join("");
+
+document.getElementById("results").innerHTML = RACES.map((r) => {
+  const rows = RESULTS[r.id], edge = r.seats + r.alternates;
+  return `<div class="rounded-lg border">
+    <h2 class="flex justify-between border-b p-4 font-semibold">${r.title} <span class="text-xs font-normal text-muted-foreground">وزن (هر واحد یک رأی)</span></h2>
+    ${r.id === "board" ? `<p class="flex items-start gap-2 border-b bg-amber-50 p-3 text-xs text-amber-900"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i> سعید طاهرخانی و ناصر قربانی در جایگاه دوم علی‌البدل هم‌رأی شدند. طبق صورتجلسه‌ی ۲۳ دی، با قرعه سعید طاهرخانی علی‌البدل شد.</p>` : ""}
+    <ol class="divide-y text-sm">${rows.map(([id, v], i) => {
+      const c = CANDIDATES.find((x) => x.id === id);
+      const out = i < r.seats ? `<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">منتخب</span>`
+        : i < edge ? `<span class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">علی‌البدل</span>` : "";
+      return `<li class="flex items-center gap-3 px-4 py-2.5"><span class="w-5 text-muted-foreground">${fa(i + 1)}</span>${avatar(c, 28)}<span class="flex-1 font-medium">${c.name}${c.rep ? ` <span class="text-xs font-normal text-muted-foreground">(نماینده‌ی واحد ${fa(c.rep.plaque)})</span>` : ""}</span>${out}<b class="w-10 text-end">${fa(v)}</b></li>`;
+    }).join("")}</ol>
+  </div>`;
+}).join("");
+
+/* Receipt list (sample). */
+const name = (id) => CANDIDATES.find((c) => c.id === id).name;
+// Ballots carry no weight (a weight would identify the voter), so the public list has none.
+const RECEIPTS = [
+  ["A2FX-9KLM", ["b4", "b1", "b3", "b8", "b9"], "i3"],
+  ["C8RT-2WQE", ["b4", "b6", "b7"], "i2"],
+  ["D5NB-7YHU", null, null],
+  ["F3VD-1MZA", "ANNULLED"],
+  ["G9PL-3ZXC", ["b1", "b2"], "i3"],
+  ["K7QM-4XR2", ["b1", "b3", "b8"], "i3"],
+  ["M4JS-6TDV", ["b4", "b1", "b3", "b9", "b2"], "i1"],
+  ["Q1WE-8RTY", ["b8", "b3"], "i3"],
+];
+const ANNULLED_CELL = `<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">باطل شده</span>`;
+const choices = (ids) => ids ? ids.map(name).join("، ") : `<span class="text-muted-foreground">سفید</span>`;
+document.getElementById("rc-rows").innerHTML = RECEIPTS.map(([code, b, i]) => `
+  <tr class="border-b last:border-0 ${b === "ANNULLED" ? "bg-red-50/50" : ""}" data-code="${code}"><td class="px-4 py-2.5 font-mono" dir="ltr">${code}</td>${b === "ANNULLED"
+    ? `<td colspan="2" class="px-4 py-2.5">${ANNULLED_CELL}</td>`
+    : `<td class="px-4 py-2.5">${choices(b)}</td><td class="px-4 py-2.5">${choices(i && [i])}</td>`}</tr>`).join("") +
+  `<tr><td colspan="3" class="px-4 py-2.5 text-center text-xs text-muted-foreground">… ۱۱۲ برگه‌ی دیگر</td></tr>`;
+function findReceipt() {
+  const q = document.getElementById("rc").value.trim().toUpperCase();
+  const hit = RECEIPTS.find((r) => r[0] === q);
+  document.getElementById("rc-hit").innerHTML = !q ? "" : hit && hit[1] === "ANNULLED"
+    ? `<div class="max-w-xl rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+        <p class="flex items-center gap-2 font-semibold"><i data-lucide="ban" class="h-4 w-4"></i> این برگه باطل شده است <span class="font-mono font-normal" dir="ltr">${hit[0]}</span></p>
+        <p class="mt-1">بازرس این رأی را باطل کرده و در نتایج شمرده نشده است. دلیل در صورتجلسه آمده است.</p></div>`
+    : hit
+    ? `<div class="max-w-xl rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm">
+        <p class="mb-2 flex items-center gap-2 font-semibold text-emerald-800"><i data-lucide="circle-check" class="h-4 w-4"></i> این برگه شمرده شده است <span class="font-mono font-normal" dir="ltr">${hit[0]}</span></p>
+        <p><b>هیئت مدیره:</b> ${choices(hit[1])}</p><p><b>بازرس:</b> ${choices(hit[2] && [hit[2]])}</p>
+        <p class="mt-2 text-xs text-muted-foreground">اگر این‌ها انتخاب‌های شما نیست، با دفتر یا بازرس تماس بگیرید.</p></div>`
+    : `<p class="max-w-xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">کدی با این مشخصات پیدا نشد. کد را با رسید خود مقایسه کنید.</p>`;
+  lucide.createIcons();
+}
+document.getElementById("rc").addEventListener("input", findReceipt);
+
+const PEOPLE = [["فرهاد زمانی", "۴۰۲", "رأی باطل شده"], ["ابراهیم اسدی", "۰۴۲"], ["پریسا توکلی", "۳۱۱"], ["مهدی رستگار", "۱۰۴، ۱۰۵"], ["سیمین ملکی", "۳۱۸، ۳۱۹"], ["حسین کاویانی", "۲۱۲، ۲۱۳، ۲۱۴"], ["ژاله نوروزی", "۱۲۶"],
+  ["رامین اکبری", "۴۰۴", "رأی باطل شده"], ["حمید صالحی", "۰۶۱"], ["آرین سلطانی", "۰۵۵"], ["منیژه بهرامی", "۰۸۸"], ["علیرضا نیک‌پور", "۳۰۸"]]
+  .sort((a, b) => a[0].localeCompare(b[0], "fa"));
+function renderPeople() {
+  const q = document.getElementById("pp").value.trim();
+  document.getElementById("pp-list").innerHTML = PEOPLE.filter(([n, p]) => !q || n.includes(q) || p.includes(q))
+    .map(([n, p, flag]) => `<div class="flex justify-between gap-2 border-b py-2 text-sm"><span>${n}${flag ? ` <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">${flag}</span>` : ""}</span><span class="text-muted-foreground">${p}</span></div>`).join("");
+}
+document.getElementById("pp").addEventListener("input", renderPeople);
+renderPeople();
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">پنل مالک · ELEC-10</span>` +
+    switcher("portal", "حالت", [["before", "پیش از پایان"], ["after", "پس از انتشار"]]));
+  mountShell("owner", "انتخابات");
+  findReceipt();
+});
+</script>
+</body>
+</html>

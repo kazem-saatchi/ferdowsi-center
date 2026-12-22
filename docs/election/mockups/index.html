@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماکاپ‌های انتخابات هیئت مدیره</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body class="bg-card">
+<div class="mx-auto max-w-4xl p-6">
+  <div class="mb-6 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground"><i data-lucide="vote" class="h-5 w-5"></i></span>
+    <div>
+      <h1 class="text-2xl font-semibold">ماکاپ‌های انتخابات هیئت مدیره</h1>
+      <p class="text-sm text-muted-foreground">صفحه‌های ثابت برای بررسی رابط کاربری پیش از ساخت. داده‌ها ساختگی‌اند.</p>
+    </div>
+  </div>
+
+  <div class="mock-note mb-6 rounded-lg p-3 text-sm leading-7">
+    نوار زرد بالای هر صفحه جزو محصول نیست: با آن بین حالت‌های یک صفحه (مثلاً وضعیت انتخابات یا مراحل برگه‌ی رأی) جابه‌جا می‌شوید.
+    طرح کلی در <code>docs/election/README.md</code> و تیکت‌ها در <code>docs/election/tickets.md</code> است.
+    <br>فایل‌ها را مستقیم در مرورگر باز کنید. Tailwind از CDN می‌آید؛ <code>tailwind.css</code> و <code>icons.js</code> نسخه‌ی آفلاین‌اند (ساخته‌شده با <code>node docs/election/mockups/_offline/build.js</code>). فونت Vazirmatn از CDN است.
+  </div>
+
+  <div id="list" class="space-y-6"></div>
+</div>
+
+<script>
+const SECTIONS = [
+  ["پنل مدیریت", [
+    ["admin-elections.html", "لیست انتخابات", "همه‌ی انتخابات با وضعیت، بازه‌ی رأی‌گیری و مشارکت؛ دکمه‌ی انتخابات جدید.", "ELEC-02"],
+    ["admin-election.html#tab=settings&status=DRAFT", "جزئیات انتخابات: تنظیمات", "عنوان، توضیح، تاریخ‌های شمسی، وزن‌دهی (هر واحد / متراژ) با اثرش روی فهرست، حد نصاب، متن پیام با پیش‌نمایش زنده، لغو انتخابات.", "ELEC-02"],
+    ["admin-election.html#tab=races&status=DRAFT", "جزئیات انتخابات: بخش‌ها (هیئت مدیره، بازرس)", "تعداد کرسی، علی‌البدل، حداکثر انتخاب، ترتیب.", "ELEC-02"],
+    ["admin-election.html#tab=candidates&status=DRAFT&dialog=dlg-candidate", "جزئیات انتخابات: نامزدها + افزودن نامزد", "مالک یا نماینده، مشخصات نامه‌ی نمایندگی (تاریخ، امضاکننده، شماره، تیک بایگانی؛ بدون بارگذاری)، سوابق و برنامه‌ها، کارت با حروف اول نام به جای عکس، پیش‌نمایش کارت رأی‌دهنده؛ انصراف پس از شروع.", "ELEC-03"],
+    ["admin-election.html#tab=voters&status=DRAFT", "جزئیات انتخابات: فهرست رأی‌دهندگان + شروع انتخابات", "پیش‌نمایش فهرست (واحد، متراژ، وزن)، ردیف‌های مشکل‌دار، جمع‌ها، وضعیت کلید هر بازرس (شروع تا ساخت همه‌ی کلیدها غیرفعال)، پنجره‌ی تأیید شروع؛ وضعیت «رأی باطل شده» پس از شروع.", "ELEC-04 · ELEC-14"],
+    ["admin-election.html#tab=links&status=OPEN", "جزئیات انتخابات: ارسال لینک‌ها + خروجی پیامک", "وضعیت هر رأی‌دهنده، فیلترها، کپی / واتس‌اپ / لینک جدید؛ خروجی اکسل sms.ir با شمارش کاراکتر.", "ELEC-05 · ELEC-06"],
+    ["admin-election.html#tab=results&status=CLOSED", "جزئیات انتخابات: نتایج", "وزن‌دهی به‌کاررفته، بررسی‌های درستی شمارش، رأی‌های باطل‌شده، رتبه‌بندی، منتخبان و علی‌البدل‌ها، تساوی، مشارکت در برابر حد نصاب، صورتجلسه.", "ELEC-09 · ELEC-11"],
+    ["admin-election.html#tab=log&status=OPEN", "جزئیات انتخابات: گزارش رویدادها و فعالیت مشکوک", "همه‌ی رویدادها با فیلتر؛ گزارش الگوهای مشکوک (در طول رأی‌گیری هم) با پیوند به پرونده‌ی هر رأی‌دهنده.", "ELEC-12"],
+    ["admin-election.html#tab=inspectors&status=DRAFT", "جزئیات انتخابات: بازرسان", "افزودن بازرس با جست‌وجو، وضعیت کلید هر بازرس، پیام رد برای نامزد و برای رمز پیش‌فرض.", "ELEC-02"],
+    ["voter-record.html#rec=voted", "پرونده‌ی رأی‌دهنده (سمت مدیر)", "مالک (کد ملی «در سامانه»)، موبایل، تاریخچه‌ی لینک، فعالیت، روش رأی، رأی‌دهندگان مرتبط، نشانه‌ها؛ شواهد هویت فقط تاریخ و دفعات ثبت؛ رأی وکالتی: نام نماینده و مشخصات وکالت‌نامه (حالت «وکالتی»)؛ «ارجاع به بازرس» با یادداشت. همان صفحه با سوییچ «بازرس» در نوار بالا.", "ELEC-14"],
+    ["office-vote.html", "رأی حضوری و وکالتی در دفتر", "حضوری: «مدرک شناسایی رؤیت شد»، نوع و شماره‌ی مدرک. وکالتی (فقط در دفتر): نماینده، مدرک خود نماینده، مشخصات وکالت‌نامه (شماره، تاریخ، دفترخانه) و تیک بایگانی؛ سپس برگه‌ی رأی روی دستگاه دفتر.", "ELEC-08"],
+  ]],
+  ["صفحه‌ی رأی‌دهنده (موبایل، ۳۷۵ پیکسل)", [
+    ["voter.html#voter=check", "صفحه‌ی رأی از لینک شخصی", "لینک نامعتبر، هنوز شروع نشده، مرحله‌ی هویت (کد ملی بدون بررسی، تاریخ تولد، اعلام)، برگه‌ی رأی، تأیید، رسید، قبلاً رأی داده، رأی باطل شده، پایان یافته، لغو شده.", "ELEC-07"],
+    ["voter.html#voter=ballot", "برگه‌ی رأی (مستقیم)", "کارت نامزدها با «بیشتر»، حداکثر N نفر، شمارنده، رأی سفید.", "ELEC-07"],
+  ]],
+  ["پنل مالکان", [
+    ["inspector.html#ipage=list", "صفحه‌ی بازرس (حساب شخصی ← بازرسی)", "انتخابات‌هایی که شخص بازرس آن است؛ در پیش‌نویس ساخت کلید در مرورگر خود بازرس (فایل، QR، هشدار)؛ پس از شروع فهرست رأی‌دهندگان با ارجاع‌ها در بالا و گزارش فعالیت مشکوک. پرونده‌ی هر رأی‌دهنده با نمایش شواهد هویت، بررسی با کارت ملی، ابطال و لغو ابطال.", "ELEC-14 · ELEC-04"],
+    ["voter-record.html#side=inspector&rec=voted", "پرونده‌ی رأی‌دهنده (سمت بازرس)", "«نمایش» با کلید خود بازرس: کد ملی واردشده کنار «در سامانه»، تاریخ تولد، زمان اعلام، ثبت‌های قبلی؛ برای رأی وکالتی نوع و شماره‌ی مدرک نماینده؛ چک‌لیست؛ ابطال با دلیل از پیش پر.", "ELEC-14"],
+    ["owner-portal.html#portal=before", "صفحه‌ی انتخابات در پنل مالک", "پیش از پایان: نامزدها و بازه‌ی رأی‌گیری. پس از انتشار: نتایج با نام وزن‌دهی، مشارکت، فهرست شرکت‌کنندگان (باطل‌شده‌ها علامت‌دار)، جست‌وجوی کد رهگیری (برگه‌ی باطل بدون انتخاب).", "ELEC-10"],
+  ]],
+];
+document.getElementById("list").innerHTML = SECTIONS.map(([title, items]) => `
+  <section>
+    <h2 class="mb-2 text-lg font-semibold">${title}</h2>
+    <div class="divide-y rounded-lg border bg-background">
+      ${items.map(([href, name, desc, t]) => `
+        <a href="${href}" class="flex items-start gap-3 p-4 hover:bg-accent/50">
+          <i data-lucide="file-text" class="mt-1 h-4 w-4 shrink-0 text-primary"></i>
+          <span class="flex-1"><span class="block font-medium">${name}</span><span class="block text-sm text-muted-foreground">${desc}</span></span>
+          <span class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ltr">${t}</span>
+        </a>`).join("")}
+    </div>
+  </section>`).join("");
+lucide.createIcons();
+</script>
+</body>
+</html>

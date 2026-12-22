@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پرونده‌ی رأی‌دهنده ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div id="mock"></div>
+
+<div id="page" data-states="rec" data-default="voted">
+<div class="space-y-4 p-3 sm:p-6">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-1">
+      <a data-side="admin" href="admin-election.html#tab=voters&status=OPEN" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><i data-lucide="arrow-right" class="h-4 w-4"></i> انتخابات هیئت مدیره و بازرس · رأی‌دهندگان</a>
+      <a data-side="inspector" href="inspector.html#ipage=open" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><i data-lucide="arrow-right" class="h-4 w-4"></i> بازرسی · انتخابات هیئت مدیره و بازرس</a>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-semibold" data-v="name"></h1>
+        <span data-state="voted" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">رأی داده · آنلاین</span>
+        <span data-state="annulled" class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">رأی باطل شده</span>
+        <span data-state="revote" class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">رأی باطل شده · رأی مجدد مجاز</span>
+        <span data-state="proxy" class="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800">رأی داده · وکالتی (در دفتر)</span>
+        <span data-state="revote" class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">لینک جدید: ارسال نشده</span>
+        <span data-states="ref" class="contents"><span data-state="none" hidden></span><span data-state="referred" class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">ارجاع شده به بازرس</span></span>
+      </div>
+      <p class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="eye" class="h-3.5 w-3.5"></i> مشاهده‌ی این پرونده با نام شما ثبت شد (۲۰ دی ۱۴۰۵، ۰۹:۱۲).</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <span data-side="admin" class="contents">
+        <a href="#" onclick="return false" class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm hover:bg-accent"><i data-lucide="user" class="h-4 w-4"></i> صفحه‌ی شخص</a>
+        <a data-state="revote" href="admin-election.html#tab=links&status=OPEN" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"><i data-lucide="send" class="h-4 w-4"></i> ارسال لینک جدید</a>
+        <span data-states="ref" class="contents"><button data-state="none" data-open="dlg-refer" class="inline-flex h-10 items-center gap-2 rounded-md border border-amber-400 bg-amber-50 px-4 text-sm font-medium text-amber-900 hover:bg-amber-100"><i data-lucide="shield-question" class="h-4 w-4"></i> ارجاع به بازرس</button><span data-state="referred" hidden></span></span>
+      </span>
+      <span data-side="inspector" class="contents">
+        <button data-state="voted" data-open="dlg-annul" data-switch="annulstep" data-to="reason" class="inline-flex h-10 items-center gap-2 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground"><i data-lucide="ban" class="h-4 w-4"></i> ابطال رأی</button>
+        <button data-state="proxy" data-open="dlg-annul" data-switch="annulstep" data-to="reason" class="inline-flex h-10 items-center gap-2 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground"><i data-lucide="ban" class="h-4 w-4"></i> ابطال رأی</button>
+        <button data-state="annulled" data-open="dlg-restore" class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent"><i data-lucide="undo-2" class="h-4 w-4"></i> لغو ابطال</button>
+        <button data-state="revote" data-open="dlg-restore" class="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent"><i data-lucide="undo-2" class="h-4 w-4"></i> لغو ابطال</button>
+      </span>
+    </div>
+  </div>
+
+  <!-- Referral (ELEC-14) -->
+  <div data-states="ref" data-default="none">
+    <div data-state="none" hidden></div>
+    <div data-state="referred" class="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <p class="flex items-center gap-2 font-semibold"><i data-lucide="shield-question" class="h-4 w-4"></i> ارجاع به بازرس · سمیرا احمدی · ۲۰ دی ۱۴۰۵، ۰۹:۱۵</p>
+      <p><b>یادداشت:</b> «<span id="refer-text">رأی ۳ دقیقه پس از کپی لینک توسط کیوان مرادی و از گوشی‌ای که دو رأی دیگر هم داده است. مالک تلفنی گفت لینک را خودش باز نکرده.</span>»</p>
+      <p data-side="admin" class="text-xs">بازرسان (مهناز کریمی، داوود فرهمند) این رأی‌دهنده را بالای فهرست خود می‌بینند.</p>
+    </div>
+  </div>
+
+  <!-- Annulment banner -->
+  <div data-state="annulled" class="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+    <p class="flex items-center gap-2 font-semibold"><i data-lucide="ban" class="h-4 w-4"></i> رأی این مالک در ۲۰ دی ۱۴۰۵، ۰۹:۴۰ باطل شد · رأی مجدد: <b>مجاز نیست</b></p>
+    <p><b>دلیل:</b> «شواهد هویت این رأی با کارت ملی مالک مطابقت ندارد و مالک می‌گوید لینک را خودش باز نکرده است.»</p>
+    <p class="text-xs">ابطال‌کننده: مهناز کریمی (بازرس)، با کلید خودش · وزن ۱ از جدول شمارش کم شد</p>
+    <p class="flex items-start gap-2 text-xs"><i data-lucide="eye" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i> این رأی دیگر مخفی نیست: دارنده‌ی کلید، یا هر کس به پایگاه داده دسترسی دارد، می‌تواند این رأی‌دهنده را به برگه‌اش ربط دهد. رأی بقیه مخفی می‌ماند.</p>
+  </div>
+  <div data-state="revote" class="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+    <p class="flex items-center gap-2 font-semibold"><i data-lucide="ban" class="h-4 w-4"></i> رأی این مالک در ۲۰ دی ۱۴۰۵، ۰۹:۵۲ باطل شد · رأی مجدد: <b>مجاز</b></p>
+    <p><b>دلیل:</b> «مالک می‌گوید لینک را برای فرزندش فرستاده بود و خودش رأی نداده است؛ رأی از همان گوشی‌ای آمد که دو رأی دیگر را ثبت کرد.»</p>
+    <p class="text-xs">ابطال‌کننده: داوود فرهمند (بازرس)، با کلید خودش · رأی قبلی (۱۹ دی، ۱۱:۰۹، آنلاین) به گزارش منتقل شد · لینک قبلی باطل شد و لینک جدید (نسخه‌ی ۲) ساخته شد.</p>
+    <p class="flex items-start gap-2 text-xs"><i data-lucide="eye" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i> برگه‌ی باطل‌شده دیگر مخفی نیست. رأی جدید این مالک، برگه و مُهر تازه دارد و مثل بقیه مخفی است.</p>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-3">
+    <!-- Owner -->
+    <div class="space-y-2 rounded-lg border bg-card p-4 text-sm">
+      <p class="flex items-center gap-2 font-semibold"><i data-lucide="user" class="h-4 w-4 text-primary"></i> مالک</p>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        <dt class="text-muted-foreground">کد ملی <span class="text-xs">(در سامانه)</span></dt><dd><span class="ltr" data-v="nid"></span> <span data-v="nidNote" class="rounded bg-amber-100 px-1.5 text-xs text-amber-800"></span></dd>
+        <dt class="text-muted-foreground">پلاک</dt><dd data-v="plaque"></dd>
+        <dt class="text-muted-foreground">واحد</dt><dd>۱ (اداری)</dd>
+        <dt class="text-muted-foreground">متراژ</dt><dd data-v="area"></dd>
+        <dt class="text-muted-foreground">وزن</dt><dd>۱ <span class="text-xs text-muted-foreground">(هر واحد یک رأی)</span></dd>
+      </dl>
+    </div>
+    <!-- Phone -->
+    <div class="space-y-2 rounded-lg border bg-card p-4 text-sm">
+      <p class="flex items-center gap-2 font-semibold"><i data-lucide="phone" class="h-4 w-4 text-primary"></i> موبایل</p>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        <dt class="text-muted-foreground">شماره‌ی پرونده</dt><dd><span class="ltr" data-v="phone"></span></dd>
+        <dt class="text-muted-foreground">لینک فرستاده شد به</dt><dd><span data-state="voted">همان شماره</span><span data-state="annulled">همان شماره</span><span data-state="proxy" class="text-muted-foreground">— (موبایل معتبر ندارد)</span><span data-state="revote" class="text-muted-foreground">لینک جدید هنوز فرستاده نشده</span></dd>
+        <dt class="text-muted-foreground">نسخه‌ی لینک</dt><dd><span data-state="voted">۱</span><span data-state="annulled">۱</span><span data-state="proxy">۱ (پس از رأی از کار افتاد)</span><span data-state="revote">۲ (نسخه‌ی ۱ باطل)</span></dd>
+      </dl>
+    </div>
+    <!-- Vote -->
+    <div class="space-y-2 rounded-lg border bg-card p-4 text-sm">
+      <p class="flex items-center gap-2 font-semibold"><i data-lucide="vote" class="h-4 w-4 text-primary"></i> رأی</p>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        <dt class="text-muted-foreground">روش</dt><dd><span data-ch="online">آنلاین</span><span data-ch="proxy">وکالتی، در دفتر</span> <span data-state="annulled" class="text-red-700">· باطل</span><span data-state="revote" class="text-red-700">· باطل؛ رأی جدید ندارد</span></dd>
+        <dt class="text-muted-foreground">زمان</dt><dd>۱۹ دی ۱۴۰۵، <span data-v="voteAt"></span></dd>
+        <dt data-ch="online" class="text-muted-foreground">از</dt><dd data-ch="online"><span class="ltr text-xs">185.112.33.9 · Android 13 · Samsung SM-A325F</span> · تهران</dd>
+        <dt data-ch="proxy" class="text-muted-foreground">نماینده</dt><dd data-ch="proxy" class="font-medium" data-v="rep"></dd>
+        <dt data-ch="proxy" class="text-muted-foreground">وکالت‌نامه</dt><dd data-ch="proxy"><span data-v="poaText"></span></dd>
+        <dt data-ch="proxy" class="text-muted-foreground">ثبت‌کننده</dt><dd data-ch="proxy" data-v="recordedBy"></dd>
+      </dl>
+      <p class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="eye-off" class="h-3.5 w-3.5"></i> انتخاب‌ها هرگز اینجا نمایش داده نمی‌شوند.</p>
+    </div>
+  </div>
+
+  <!-- Flags -->
+  <div data-ch="online" class="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <p class="flex items-center gap-2 font-semibold"><i data-lucide="shield-alert" class="h-4 w-4"></i> نشانه‌ها از گزارش فعالیت مشکوک <span class="text-xs font-normal">(نشانه‌اند، نه حکم)</span></p>
+    <ul class="list-inside list-disc space-y-1">
+      <li>رأی <b data-v="gap"></b> پس از کپی لینک توسط کیوان مرادی (۱۹ دی <span data-v="copyAt"></span> ← <span data-v="voteAt"></span>).</li>
+      <li>یک IP و یک دستگاه با <b>۲ رأی دیگر</b> در ۷ دقیقه (پایین: رأی‌دهندگان مرتبط).</li>
+      <li data-v="flag3"></li>
+    </ul>
+    <a href="admin-election.html#tab=log&status=OPEN" class="text-xs font-medium underline">گزارش کامل</a>
+  </div>
+
+  <!-- Identity evidence (inspector only) -->
+  <div class="space-y-3 rounded-lg border p-4 text-sm" id="evidence">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="fingerprint" class="h-4 w-4 text-primary"></i> شواهد هویت <span class="rounded-full bg-muted px-2 py-0.5 text-xs font-normal">فقط بازرسان</span></h2>
+      <span class="text-xs text-muted-foreground">هر باز کردن در گزارش ثبت می‌شود · مقادیر هرگز به سرور برنمی‌گردند</span>
+    </div>
+    <div data-states="evid" data-default="closed">
+      <!-- closed -->
+      <div data-state="closed" class="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/50 p-3">
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt class="text-muted-foreground">ثبت شده در تاریخ</dt><dd data-v="evAt"></dd>
+          <dt data-ch="online" class="text-muted-foreground">دفعات ثبت مرحله‌ی هویت</dt><dd data-ch="online" data-v="subsText"></dd>
+          <dt data-ch="proxy" class="text-muted-foreground">نوع</dt><dd data-ch="proxy">مدرک شناسایی نماینده، رؤیت‌شده در دفتر</dd>
+          <dt class="text-muted-foreground">محتوا</dt><dd class="flex items-center gap-1 text-muted-foreground"><i data-lucide="lock" class="h-3.5 w-3.5"></i> <span data-side="admin">برای هر بازرس جدا مهر و موم شده؛ مدیران نمی‌توانند آن را بخوانند.</span><span data-side="inspector">با کلید شما باز می‌شود، فقط در همین مرورگر.</span></dd>
+        </dl>
+        <button data-side="inspector" data-switch="evid" data-to="key" class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground"><i data-lucide="key-round" class="h-4 w-4"></i> نمایش</button>
+        <p data-side="admin" class="max-w-xs text-xs text-muted-foreground">برای بررسی این رأی، «ارجاع به بازرس» را بزنید.</p>
+      </div>
+      <!-- key-file step -->
+      <div data-state="key" class="space-y-3">
+        <p>فایل کلید خودتان را بارگذاری کنید یا QR برگه‌ی چاپی‌تان را اسکن کنید.</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <button data-switch="evid" data-to="open" class="flex flex-col items-center gap-1 rounded-md border-2 border-dashed p-5 text-center hover:bg-accent">
+            <i data-lucide="file-key-2" class="h-7 w-7 text-muted-foreground"></i>
+            <span>فایل <span class="ltr text-xs">.json</span> را اینجا رها کنید یا <b class="text-primary">انتخاب کنید</b></span>
+          </button>
+          <button data-switch="evid" data-to="open" class="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed p-5 text-center hover:bg-accent">
+            <i data-lucide="scan-qr-code" class="h-7 w-7 text-muted-foreground"></i>
+            <span>اسکن QR با دوربین</span>
+          </button>
+        </div>
+        <p class="flex items-start gap-2 rounded-md bg-accent p-3"><i data-lucide="lock-keyhole" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i> <span>کلید و شواهد فقط در حافظه‌ی همین مرورگر باز می‌شوند و به سرور فرستاده نمی‌شوند. با بستن یا ترک این صفحه پاک می‌شوند. فقط «باز شد» در گزارش ثبت می‌شود.</span></p>
+        <div class="flex justify-end"><button data-switch="evid" data-to="closed" class="h-9 rounded-md border px-3 hover:bg-accent">انصراف</button></div>
+      </div>
+      <!-- opened -->
+      <div data-state="open" class="space-y-4">
+        <p class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-2.5 text-emerald-900"><span class="flex items-center gap-2"><i data-lucide="lock-open" class="h-4 w-4"></i> باز شده در همین مرورگر با کلید شما · ۲۰ دی ۱۴۰۵، ۰۹:۲۸</span><button data-switch="evid" data-to="closed" class="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs">بستن و پاک کردن</button></p>
+        <div class="grid gap-4 lg:grid-cols-2">
+          <div class="space-y-3">
+            <dl data-ch="proxy" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border p-3 [&>dt]:whitespace-nowrap">
+              <dt class="text-muted-foreground">نماینده</dt><dd class="font-semibold" data-v="rep"></dd>
+              <dt class="text-muted-foreground">نوع مدرک</dt><dd class="font-semibold" data-v="repDocType"></dd>
+              <dt class="text-muted-foreground">شماره‌ی مدرک</dt><dd class="font-semibold"><span class="ltr font-mono" data-v="repDocNo"></span></dd>
+              <dt class="text-muted-foreground">رؤیت</dt><dd data-v="recordedBy"></dd>
+              <dt class="text-muted-foreground">وکالت‌نامه</dt><dd><span data-v="poaText"></span></dd>
+            </dl>
+            <dl data-ch="online" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border p-3 [&>dt]:whitespace-nowrap">
+              <dt class="text-muted-foreground">کد ملی واردشده</dt><dd class="font-semibold"><span class="ltr font-mono" data-v="nidEntered"></span></dd>
+              <dt class="text-muted-foreground">در سامانه</dt><dd><span class="ltr font-mono" data-v="nidLatin"></span> <span data-v="nidCompare" class="text-xs"></span></dd>
+              <dt class="text-muted-foreground">تاریخ تولد واردشده</dt><dd class="font-semibold" data-v="dob"></dd>
+              <dt class="text-muted-foreground">زمان اعلام</dt><dd data-v="declAt"></dd>
+              <dt class="text-muted-foreground">متن اعلام</dt><dd class="text-xs leading-6">«اینجانب مالک واحد(های) <span data-v="plaque"></span> هستم و شخصاً رأی می‌دهم. می‌دانم اطلاعات واردشده ممکن است توسط بازرس با کارت ملی بررسی شود.» ✓</dd>
+            </dl>
+            <div data-ch="online" class="space-y-1.5 rounded-md border p-3">
+              <p class="font-medium">ثبت‌های قبلی با مقادیر متفاوت</p>
+              <ul id="prev-subs" class="space-y-1 text-xs"></ul>
+            </div>
+          </div>
+          <!-- inspector checklist -->
+          <div class="space-y-3 rounded-md border p-3">
+            <p class="font-medium"><span data-ch="online">مقایسه با کارت ملی یا شناسنامه‌ی مالک</span><span data-ch="proxy">مقایسه با مدرک نماینده و وکالت‌نامه</span></p>
+            <div class="space-y-2" id="ev-result">
+              <label class="flex items-center gap-2 rounded-md border p-2.5"><input type="radio" name="evr" value="match" class="h-4 w-4 accent-emerald-600"> مطابقت دارد</label>
+              <label class="flex items-center gap-2 rounded-md border p-2.5"><input type="radio" name="evr" value="mismatch" class="h-4 w-4 accent-red-600"> مطابقت ندارد</label>
+              <label class="flex items-center gap-2 rounded-md border p-2.5"><input type="radio" name="evr" value="absent" class="h-4 w-4 accent-slate-600"> در دسترس نبود</label>
+            </div>
+            <label class="block space-y-1.5"><span class="font-medium">یادداشت</span>
+              <textarea id="ev-note" rows="2" class="w-full rounded-md border border-input bg-input p-2.5 leading-6" placeholder="مثلاً: مالک کارت را در دفتر نشان داد."></textarea></label>
+            <div id="ev-mismatch" class="hidden space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-900">
+              <p>شواهد این رأی جور نیست.</p>
+              <button id="ev-annul" class="inline-flex h-9 items-center gap-2 rounded-md bg-destructive px-3 font-medium text-destructive-foreground"><i data-lucide="ban" class="h-4 w-4"></i> ابطال رأی</button>
+              <p class="text-xs">دلیل از پیش پر می‌شود، بدون کد ملی، تاریخ تولد یا مقادیر دیگر. کلید شما همین حالا باز است، پس مرحله‌ی کلید تکرار نمی‌شود.</p>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-muted-foreground">در گزارش فقط نتیجه ثبت می‌شود، نه مقادیر.</span>
+              <button id="ev-save" disabled class="h-9 shrink-0 whitespace-nowrap rounded-md bg-primary px-3 font-medium text-primary-foreground disabled:opacity-50">ثبت بررسی</button>
+            </div>
+            <p id="ev-saved" class="hidden items-center gap-1 text-xs text-emerald-700"><i data-lucide="circle-check" class="h-3.5 w-3.5"></i> بررسی ثبت شد: <span id="ev-saved-text"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-2">
+    <!-- Activity timeline -->
+    <div class="space-y-3 rounded-lg border p-4">
+      <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="activity" class="h-4 w-4 text-primary"></i> فعالیت لینک</h2>
+      <ol class="relative space-y-4 border-s-2 ps-5 text-sm" id="timeline"></ol>
+    </div>
+
+    <div class="space-y-4">
+      <!-- Link history -->
+      <div class="space-y-3 rounded-lg border p-4">
+        <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="send" class="h-4 w-4 text-primary"></i> تاریخچه‌ی لینک</h2>
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead class="border-b text-muted-foreground"><tr><th class="h-9 px-2 text-start font-medium">زمان</th><th class="h-9 px-2 text-start font-medium">رویداد</th><th class="h-9 px-2 text-start font-medium">مدیر</th><th class="h-9 px-2 text-start font-medium">جزئیات</th></tr></thead>
+          <tbody id="linkhist"></tbody>
+        </table></div>
+      </div>
+      <!-- Related voters -->
+      <div class="space-y-3 rounded-lg border p-4">
+        <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="users" class="h-4 w-4 text-primary"></i> رأی‌دهندگان مرتبط</h2>
+        <p class="text-xs text-muted-foreground">رأی یا باز کردن لینک از همان IP، یا همان IP و دستگاه. وای‌فای مجتمع برای همه یک IP است؛ «فقط IP» به‌تنهایی معنای زیادی ندارد.</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><tbody id="related"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== Annul dialog ===================== -->
+<div id="dlg-annul" class="overlay hidden">
+  <div class="flex max-h-[94vh] w-full max-w-xl flex-col rounded-lg border bg-background shadow-lg">
+    <div class="flex items-start justify-between border-b p-5">
+      <div><h2 class="text-lg font-semibold text-destructive">ابطال رأی <span data-v="name"></span></h2><p class="text-sm text-muted-foreground">واحد <span data-v="plaque"></span> · وزن ۱ · رأی <span data-v="chanText"></span> ۱۹ دی، <span data-v="voteAt"></span></p></div>
+      <button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <ol class="flex flex-wrap gap-2 border-b px-5 py-3 text-xs" id="annul-steps"></ol>
+
+    <div class="flex-1 overflow-y-auto p-5 text-sm" data-states="annulstep" data-default="reason">
+      <!-- 1. reason -->
+      <div data-state="reason" class="space-y-4">
+        <label class="block space-y-1.5"><span class="flex justify-between"><span class="font-medium">دلیل <span class="text-destructive">*</span></span><span class="text-xs text-muted-foreground" id="reason-count"></span></span>
+          <textarea id="reason" rows="3" class="w-full rounded-md border border-input bg-input p-3 leading-7">رأی ۳ دقیقه پس از کپی لینک توسط مدیر و از همان گوشی‌ای ثبت شد که دو رأی دیگر را ثبت کرد. مالک تلفنی گفت لینک را باز نکرده است.</textarea>
+          <span class="text-xs text-muted-foreground">دست‌کم ۱۰ نویسه. در صورتجلسه و فهرست شرکت‌کنندگان، با نام شما، می‌آید.</span></label>
+        <div class="space-y-2 rounded-md border p-3">
+          <label class="flex items-center justify-between gap-3">
+            <span class="font-medium">اجازه‌ی رأی مجدد</span>
+            <button type="button" id="revote" role="switch" aria-checked="false" class="relative h-6 w-11 rounded-full bg-muted transition aria-checked:bg-primary"><span class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all" style="right:2px" id="revote-knob"></span></button>
+          </label>
+          <ul class="space-y-1 text-xs text-muted-foreground">
+            <li><b class="text-foreground">روشن:</b> کس دیگری با لینک مالک رأی داده است. لینک قبلی باطل می‌شود، لینک تازه ساخته می‌شود و مالک خودش رأی می‌دهد.</li>
+            <li><b class="text-foreground">خاموش:</b> خود مالک تقلب کرده است. رأی‌اش شمرده نمی‌شود و دیگر نمی‌تواند رأی دهد.</li>
+          </ul>
+        </div>
+        <p class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900"><i data-lucide="eye" class="mt-0.5 h-4 w-4 shrink-0"></i> <span><b>محدودیت شناخته‌شده:</b> رأیِ باطل‌شده دیگر مخفی نیست. دارنده‌ی کلید، یا هر کس به پایگاه داده دسترسی دارد، می‌تواند این رأی‌دهنده را به برگه‌اش ربط دهد. رأی بقیه مخفی می‌ماند.</span></p>
+      </div>
+
+      <!-- 2. key -->
+      <div data-state="key" class="space-y-4">
+        <p>فایل کلید خودتان (<b>مهناز کریمی</b>) را بارگذاری کنید یا QR برگه‌ی چاپی‌تان را اسکن کنید.</p>
+        <div data-states="keystate" data-default="empty">
+          <div data-state="empty" class="grid gap-2 sm:grid-cols-2">
+            <div class="flex flex-col items-center gap-1 rounded-md border-2 border-dashed p-5 text-center">
+              <i data-lucide="file-key-2" class="h-7 w-7 text-muted-foreground"></i>
+              <span>فایل <span class="ltr text-xs">.json</span> را اینجا رها کنید یا <b class="text-primary">انتخاب کنید</b></span>
+            </div>
+            <button data-switch="keystate" data-to="loaded" class="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed p-5 text-center hover:bg-accent">
+              <i data-lucide="scan-qr-code" class="h-7 w-7 text-muted-foreground"></i>
+              <span>اسکن QR با دوربین</span>
+            </button>
+          </div>
+          <div data-state="loaded" class="space-y-2">
+            <p class="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-emerald-900"><i data-lucide="circle-check" class="h-4 w-4"></i> کلید بارگذاری شد و برگه‌ی این رأی‌دهنده پیدا شد؛ با اثر ثبت‌شده هنگام رأی جور است.</p>
+          </div>
+          <div data-state="wrong" class="space-y-2">
+            <p class="flex items-center gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-red-800"><i data-lucide="circle-x" class="h-4 w-4"></i> این کلید مال این انتخابات نیست، یا برگه با اثر ثبت‌شده جور نیست. ابطال ممکن نیست.</p>
+          </div>
+        </div>
+        <p class="flex items-start gap-2 rounded-md bg-accent p-3"><i data-lucide="lock-keyhole" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i> <span>کلید فقط در حافظه‌ی همین مرورگر باز می‌شود و به سرور فرستاده نمی‌شود. با بستن این پنجره پاک می‌شود. انتخاب‌های این برگه به شما هم نشان داده نمی‌شود.</span></p>
+      </div>
+
+      <!-- 3. confirm -->
+      <div data-state="confirm" class="space-y-3">
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md border p-3">
+          <dt class="text-muted-foreground">رأی‌دهنده</dt><dd>فرهاد زمانی · واحد ۴۰۲</dd>
+          <dt class="text-muted-foreground">اثر</dt><dd>وزن ۱ و یک برگه از شمارش هر نامزدِ این برگه (یا «سفید») کم می‌شود</dd>
+          <dt class="text-muted-foreground">رأی مجدد</dt><dd id="confirm-revote"></dd>
+          <dt class="text-muted-foreground">دلیل</dt><dd id="confirm-reason" class="leading-6"></dd>
+          <dt class="text-muted-foreground">ابطال‌کننده</dt><dd>مهناز کریمی (بازرس) · با کلید خودتان ✓</dd>
+        </dl>
+        <p class="text-xs text-muted-foreground">چیزی پاک نمی‌شود: برگه، ردیف رأی‌دهنده و گزارش کامل می‌مانند و با «لغو ابطال» تا پیش از انتشار نتایج برمی‌گردد.</p>
+      </div>
+
+      <!-- 4. done -->
+      <div data-state="done" class="flex flex-col items-center gap-2 py-6 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600"><i data-lucide="ban" class="h-6 w-6"></i></span>
+        <p class="text-lg font-semibold">رأی باطل شد</p>
+        <p class="text-muted-foreground" id="done-text"></p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 border-t p-4">
+      <button data-step="back" class="h-10 rounded-md border px-4 text-sm hover:bg-accent">بازگشت</button>
+      <button data-step="next" class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Refer dialog (admin) ===================== -->
+<div id="dlg-refer" class="overlay hidden">
+  <div class="w-full max-w-md space-y-4 rounded-lg border bg-background p-6 text-sm shadow-lg">
+    <h2 class="text-lg font-semibold">ارجاع <span data-v="name"></span> به بازرس</h2>
+    <p class="leading-6 text-muted-foreground">بازرسان (مهناز کریمی، داوود فرهمند) این رأی‌دهنده را بالای فهرست خود می‌بینند. فقط آن‌ها می‌توانند شواهد هویت را باز کنند و در صورت لزوم رأی را باطل کنند.</p>
+    <label class="block space-y-1.5"><span class="font-medium">یادداشت برای بازرس <span class="text-destructive">*</span></span>
+      <textarea id="refer-note" rows="3" class="w-full rounded-md border border-input bg-input p-3 leading-7" placeholder="چه دیدید و چرا مشکوک است؟"></textarea></label>
+    <p class="text-xs text-muted-foreground">با نام شما در گزارش ثبت می‌شود (VOTER_REFERRED).</p>
+    <div class="flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 hover:bg-accent">انصراف</button><button id="refer-go" disabled data-close data-switch="ref" data-to="referred" class="h-10 rounded-md bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50">ارجاع</button></div>
+  </div>
+</div>
+
+<!-- ===================== Restore dialog ===================== -->
+<div id="dlg-restore" class="overlay hidden">
+  <div class="w-full max-w-md space-y-4 rounded-lg border bg-background p-6 text-sm shadow-lg">
+    <h2 class="text-lg font-semibold">لغو ابطال رأی <span data-v="name"></span></h2>
+    <ul class="space-y-1.5">
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> رأی‌دهنده دوباره رأی نداده است</li>
+      <li class="flex items-center gap-2"><i data-lucide="circle-check" class="h-4 w-4 text-emerald-600"></i> نتایج هنوز منتشر نشده است</li>
+      <li id="restore-revote" class="flex items-center gap-2"><i data-lucide="triangle-alert" class="h-4 w-4 text-amber-600"></i> لینک جدید (نسخه‌ی ۲) باطل می‌شود</li>
+    </ul>
+    <div class="flex items-center gap-3 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-emerald-900"><i data-lucide="file-key-2" class="h-5 w-5"></i> کلید شما (مهناز کریمی) بارگذاری شد و با برگه جور است.</div>
+    <p class="text-xs text-muted-foreground">برگه دوباره شمرده می‌شود و وزن ۱ به جدول شمارش برمی‌گردد. با نام شما در گزارش ثبت می‌شود (VOTE_RESTORED).</p>
+    <div class="flex justify-end gap-2"><button data-close class="h-10 rounded-md border px-4 hover:bg-accent">انصراف</button><button data-close data-switch="rec" data-to="voted" class="h-10 rounded-md bg-primary px-4 font-medium text-primary-foreground">لغو ابطال</button></div>
+  </div>
+</div>
+
+<script>
+const PEOPLE = {
+  voted: { name: "فرهاد زمانی", nid: "۰۹۳۶۸۱۲۰۰۴۵", nidIsPhone: true, plaque: "۴۰۲", area: "۴۶ متر", phone: "۰۹۳۶ ۸۱۲ ۰۰۴۵",
+    voteAt: "۱۱:۰۴", openAt: "۱۱:۰۳", copyAt: "۱۱:۰۱", gap: "۳ دقیقه",
+    evAt: "۱۹ دی ۱۴۰۵، ۱۱:۰۳", dob: "۱ فروردین ۱۳۶۰", declAt: "۱۹ دی ۱۴۰۵، ۱۱:۰۳:۵۸", nidEntered: "0072483318",
+    // earlier identity submissions whose values differ from the latest
+    prev: [["۱۹ دی، ۱۱:۰۳:۲۰", "09368120045", "۱ فروردین ۱۳۶۰"]],
+    annulBy: "مهناز کریمی (بازرس)", annulAt: "۲۰ دی، ۰۹:۴۰",
+    flag3: "مرحله‌ی هویت دو بار ثبت شد؛ بار اول همان شماره‌ای که در سامانه به جای کد ملی است." },
+  revote: { name: "رامین اکبری", nid: "۰۰۸۱۴۵۵۰۴۶", nidIsPhone: false, plaque: "۴۰۴", area: "۴۴ متر", phone: "۰۹۱۲ ۶۰۱ ۷۷۲۰",
+    voteAt: "۱۱:۰۹", openAt: "۱۱:۰۸", copyAt: "۱۱:۰۵", gap: "۴ دقیقه",
+    evAt: "۱۹ دی ۱۴۰۵، ۱۱:۰۸", dob: "۲۳ آبان ۱۳۸۱", declAt: "۱۹ دی ۱۴۰۵، ۱۱:۰۸:۴۷", nidEntered: "0081455046",
+    prev: [], annulBy: "داوود فرهمند (بازرس)", annulAt: "۲۰ دی، ۰۹:۵۲",
+    flag3: "مالک پیش از این، لینک پیامکی خودش را هرگز باز نکرده بود." },
+};
+PEOPLE.proxy = { name: "آرین سلطانی", nid: "۰۰۴۱۲۷۶۶۰۹", nidIsPhone: false, plaque: "۰۵۵", area: "۶۱٫۵ متر", phone: "۰۲۱ ۶۶۴۵ ۲۲۱۰",
+  voteAt: "۱۰:۲۴", evAt: "۱۹ دی ۱۴۰۵، ۱۰:۲۰ (دفتر)", prev: [],
+  rep: "نوید سلطانی", repDocType: "کارت ملی هوشمند", repDocNo: "0059873312", poaText: "شماره‌ی ۱۴۰۵۱۰۴۴۲۹۰۷ · ۸ دی ۱۴۰۵ · دفترخانه‌ی ۱۸ تهران · اصل در دفتر بایگانی شد",
+  recordedBy: "سمیرا احمدی · ۱۹ دی ۱۴۰۵، ۱۰:۲۰", annulBy: "", annulAt: "" };
+PEOPLE.annulled = PEOPLE.voted;
+
+const TL = (rec) => rec === "proxy" ? [
+  ["۱۹ دی، ۱۰:۲۰", "check", "رؤیت مدرک نماینده و ثبت مشخصات وکالت‌نامه", "", "", "", "", "", "", "سمیرا احمدی · نماینده: نوید سلطانی"],
+  ["۱۹ دی، " + PEOPLE.proxy.voteAt, "vote", "ثبت رأی (وکالتی، در دفتر)", "", "", "", "", "", "", "روی دستگاه دفتر · لینک مالک از کار افتاد"],
+] : [
+  ...(rec === "revote" ? [] : [["۱۵ دی، ۲۰:۱۲", "link", "باز شدن لینک", "5.200.71.4", "ایران، شیراز", "Chrome 120", "Android 12", "Xiaomi M2101K6G", "fa-IR · Asia/Tehran", "باز شد ولی رأی نداد"]]),
+  ["۱۹ دی، " + PEOPLE[rec].openAt, "link", "باز شدن لینک", "185.112.33.9", "ایران، تهران", "Chrome 119", "Android 13", "Samsung SM-A325F", "fa-IR · Asia/Tehran"],
+  ...PEOPLE[rec].prev.map(([t]) => ["۱۹ دی، " + t.split("، ")[1].slice(0, 5), "check", "ثبت مرحله‌ی هویت (بار ۱)", "185.112.33.9", "ایران، تهران", "Chrome 119", "Android 13", "Samsung SM-A325F", "fa-IR · Asia/Tehran"]),
+  ["۱۹ دی، " + PEOPLE[rec].openAt, "check", "ثبت مرحله‌ی هویت" + (PEOPLE[rec].prev.length ? " (بار ۲)" : ""), "185.112.33.9", "ایران، تهران", "Chrome 119", "Android 13", "Samsung SM-A325F", "fa-IR · Asia/Tehran", PEOPLE[rec].prev.length ? "ثبت قبلی، مهر و موم، در گزارش ماند" : ""],
+  ["۱۹ دی، " + PEOPLE[rec].voteAt, "vote", "ثبت رأی (آنلاین)", "185.112.33.9", "ایران، تهران", "Chrome 119", "Android 13", "Samsung SM-A325F", "fa-IR · Asia/Tehran"],
+  ...(rec === "voted" ? [] : [[rec === "revote" ? "۲۰ دی، ۰۹:۵۲" : "۲۰ دی، ۰۹:۴۰", "annul", "ابطال رأی توسط " + PEOPLE[rec].annulBy, "", "", "", "", "", "", rec === "revote" ? "رأی مجدد مجاز · لینک نسخه‌ی ۲ ساخته شد" : "بدون رأی مجدد"]]),
+];
+const TL_ICON = { link: ["link", "bg-sky-100 text-sky-700"], check: ["id-card", "bg-muted"], vote: ["vote", "bg-emerald-100 text-emerald-700"], annul: ["ban", "bg-red-100 text-red-700"] };
+const LINKHIST = (rec) => rec === "proxy" ? [
+  ["۱۴ دی، ۱۱:۱۸", "خروجی پیامک", "سمیرا احمدی", "این مالک در خروجی نبود (موبایل معتبر ندارد)"],
+  ["۱۹ دی، ۱۰:۲۴", "ثبت رأی وکالتی", "سمیرا احمدی", "لینک از کار افتاد"],
+] : [
+  ["۱۴ دی، ۱۱:۱۸", "خروجی پیامک", "سمیرا احمدی", "همه · ۱۴۵ ردیف"],
+  ["۱۹ دی، " + PEOPLE[rec].copyAt, "کپی لینک", "کیوان مرادی", PEOPLE[rec].gap + " پیش از رأی"],
+  ...(rec === "revote" ? [["۲۰ دی، ۰۹:۵۲", "لینک جدید", "— (خودکار)", "پس از ابطال با رأی مجدد · نسخه‌ی ۲"]] : []),
+];
+const RELATED = [
+  ["ژاله نوروزی", "۱۲۶", "both", "رأی ۱۹ دی، ۱۱:۰۲", "voted"],
+  ["رامین اکبری", "۴۰۴", "both", "رأی ۱۹ دی، ۱۱:۰۹", "revote", "باطل شد"],
+  ["فرهاد زمانی", "۴۰۲", "both", "رأی ۱۹ دی، ۱۱:۰۴", "annulled", "باطل شد"],
+  ["مهدی رستگار", "۱۰۴", "ip", "باز کردن لینک ۱۹ دی، ۱۰:۴۰", "voted"],
+];
+
+function renderRecord(rec) {
+  const p = PEOPLE[rec];
+  const ch = rec === "proxy" ? "proxy" : "online";
+  document.querySelectorAll("[data-ch]").forEach((el) => (el.hidden = el.dataset.ch !== ch));
+  p.subsText = fa(p.prev.length + 1) + " بار";
+  p.chanText = ch === "proxy" ? "وکالتی" : "آنلاین";
+  p.nidLatin = toLatinNid(p.nid);
+  p.nidNote = p.nidIsPhone ? "شماره تلفن است" : "";
+  p.nidCompare = p.nidIsPhone ? "در سامانه شماره تلفن ثبت شده، نه کد ملی" : p.nidLatin === p.nidEntered ? "✓ همان" : "متفاوت";
+  document.querySelectorAll("[data-v]").forEach((el) => (el.textContent = p[el.dataset.v]));
+  document.querySelectorAll('[data-v="nidNote"]').forEach((el) => (el.hidden = !p.nidIsPhone));
+  document.getElementById("prev-subs").innerHTML = p.prev.length
+    ? p.prev.map(([t, n, d]) => `<li class="flex flex-wrap items-center gap-2"><span class="text-muted-foreground">${t}</span><span>کد ملی <span class="ltr rounded bg-muted px-1.5 font-mono">${n}</span></span><span>تولد ${d}</span>${n === toLatinNid(p.nid) ? `<span class="rounded bg-amber-100 px-1.5 text-amber-800">همان مقدار «در سامانه»</span>` : ""}</li>`).join("")
+    : `<li class="text-muted-foreground">فقط یک بار ثبت شده است.</li>`;
+  document.getElementById("ev-annul").hidden = rec !== "voted" && rec !== "proxy";
+  document.getElementById("restore-revote").hidden = rec !== "revote";
+  document.getElementById("timeline").innerHTML = TL(rec).map(([t, k, ev, ip, geo, br, os, model, lang, note]) => `
+    <li class="relative">
+      <span class="absolute -start-[1.95rem] top-0 flex h-6 w-6 items-center justify-center rounded-full ${TL_ICON[k][1]}"><i data-lucide="${TL_ICON[k][0]}" class="h-3.5 w-3.5"></i></span>
+      <p class="font-medium">${ev} <span class="ms-1 text-xs font-normal text-muted-foreground">${t}</span></p>
+      ${ip ? `<p class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground"><span class="ltr">${ip}</span><span>${geo}</span><span class="ltr">${br} · ${os}</span>${model ? `<span class="ltr">${model}</span>` : ""}<span class="ltr">${lang}</span></p>` : ""}
+      ${note ? `<p class="mt-0.5 text-xs ${k === "annul" ? "text-red-700" : "text-amber-700"}">${note}</p>` : ""}
+    </li>`).join("");
+  document.getElementById("linkhist").innerHTML = LINKHIST(rec).map(([t, e, a, d]) => `
+    <tr class="border-b last:border-0"><td class="whitespace-nowrap px-2 py-2">${t}</td><td class="px-2 py-2">${e}</td><td class="px-2 py-2">${a}</td><td class="px-2 py-2 text-xs text-muted-foreground">${d}</td></tr>`).join("");
+  document.getElementById("related").innerHTML = ch === "proxy" ? `<tr><td class="px-2 py-3 text-xs text-muted-foreground">رأی در دفتر ثبت شد؛ IP و دستگاه ندارد.</td></tr>` : RELATED.filter((r) => r[0] !== p.name).map(([n, pl, kind, when, link, flag]) => `
+    <tr class="border-b last:border-0">
+      <td class="px-2 py-2"><a href="voter-record.html#rec=${link}" class="font-medium hover:text-primary hover:underline">${n}</a> <span class="text-xs text-muted-foreground">(${pl})</span> ${flag ? `<span class="rounded bg-red-100 px-1 text-[11px] text-red-700">${flag}</span>` : ""}</td>
+      <td class="px-2 py-2">${kind === "both" ? `<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">هم IP و هم دستگاه</span>` : `<span class="rounded-full bg-muted px-2 py-0.5 text-xs">فقط IP (وای‌فای مجتمع)</span>`}</td>
+      <td class="px-2 py-2 text-xs text-muted-foreground">${when}</td>
+    </tr>`).join("");
+  lucide.createIcons();
+}
+
+/* ---------- admin page vs inspector page (same component, ELEC-14) ---------- */
+let side = "admin";
+function applySide(next) {
+  side = next;
+  document.querySelectorAll("[data-side]").forEach((el) => (el.hidden = el.dataset.side !== side));
+  if (side === "admin") showState("evid", "closed");
+  mountShell(side === "admin" ? "admin" : "owner", side === "admin" ? "پرونده‌ی رأی‌دهنده" : "بازرسی · پرونده‌ی رأی‌دهنده", { inspector: true, active: "inspector" });
+  lucide.createIcons();
+}
+const referNote = document.getElementById("refer-note");
+referNote.addEventListener("input", () => (document.getElementById("refer-go").disabled = [...referNote.value.trim()].length < 5));
+document.getElementById("refer-go").addEventListener("click", () => (document.getElementById("refer-text").textContent = referNote.value.trim()));
+
+const toLatinNid = (v) => v.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+
+/* ---------- identity evidence review ---------- */
+const EVR = { match: "مطابقت دارد", mismatch: "مطابقت ندارد", absent: "مالک در دسترس نبود" };
+document.getElementById("ev-result").addEventListener("change", () => {
+  const v = document.querySelector('input[name="evr"]:checked')?.value;
+  document.getElementById("ev-save").disabled = !v;
+  document.getElementById("ev-mismatch").classList.toggle("hidden", v !== "mismatch");
+  document.getElementById("ev-saved").classList.add("hidden");
+  document.getElementById("ev-saved").classList.remove("flex");
+});
+document.getElementById("ev-save").addEventListener("click", () => {
+  const v = document.querySelector('input[name="evr"]:checked').value;
+  document.getElementById("ev-saved-text").textContent = EVR[v] + " · در گزارش: EVIDENCE_REVIEWED";
+  document.getElementById("ev-saved").classList.remove("hidden");
+  document.getElementById("ev-saved").classList.add("flex");
+});
+document.getElementById("ev-annul").addEventListener("click", () => {
+  const note = document.getElementById("ev-note").value.trim();
+  reason.value = "شواهد هویت این رأی با کارت ملی مالک مطابقت ندارد (بررسی بازرس مهناز کریمی، ۲۰ دی ۱۴۰۵)." + (note ? " " + note : "");
+  document.getElementById("dlg-annul").classList.remove("hidden");
+  showState("keystate", "loaded");
+  showState("annulstep", "reason");
+});
+
+/* ---------- annul dialog ---------- */
+const STEPS = [["reason", "دلیل"], ["key", "کلید شما"], ["confirm", "تأیید"], ["done", "انجام شد"]];
+let step = "reason", keyState = "empty", revote = false;
+const reason = document.getElementById("reason");
+const sw = document.getElementById("revote");
+sw.addEventListener("click", () => { revote = !revote; renderAnnul(); });
+reason.addEventListener("input", renderAnnul);
+function renderAnnul() {
+  const cur = STEPS.findIndex((s) => s[0] === step);
+  document.getElementById("annul-steps").innerHTML = STEPS.map(([k, l], i) => `
+    <li class="flex items-center gap-1.5 ${i ? "before:me-1 before:text-muted-foreground before:content-['←']" : ""}"><span class="flex h-5 w-5 items-center justify-center rounded-full border ${i < cur ? "border-emerald-500 bg-emerald-500 text-white" : i === cur ? "border-destructive bg-destructive text-white" : ""}">${fa(i + 1)}</span>${l}</li>`).join("");
+  sw.setAttribute("aria-checked", revote);
+  document.getElementById("revote-knob").style.right = revote ? "22px" : "2px";
+  const n = [...reason.value.trim()].length;
+  document.getElementById("reason-count").textContent = fa(n) + " نویسه";
+  document.getElementById("confirm-revote").textContent = revote ? "مجاز: لینک قبلی باطل و لینک تازه ساخته می‌شود" : "مجاز نیست";
+  document.getElementById("confirm-reason").textContent = "«" + reason.value.trim() + "»";
+  document.getElementById("done-text").textContent = revote
+    ? "لینک تازه ساخته شد و در «ارسال لینک‌ها» با وضعیت «ارسال نشده» منتظر مدیر است تا برای مالک بفرستد."
+    : "مالک دیگر نمی‌تواند رأی دهد و لینکش پیام «رأی شما توسط بازرس باطل شده است» را نشان می‌دهد.";
+  const next = document.querySelector('[data-step="next"]'), back = document.querySelector('[data-step="back"]');
+  back.hidden = step === "reason" || step === "done";
+  next.className = "h-10 rounded-md px-4 text-sm font-medium disabled:opacity-50 " + (step === "confirm" ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground");
+  next.textContent = { reason: "ادامه", key: "ادامه", confirm: "ابطال رأی", done: "بستن" }[step];
+  next.disabled = (step === "reason" && n < 10) || (step === "key" && keyState !== "loaded");
+}
+document.querySelector('[data-step="next"]').addEventListener("click", () => {
+  if (step === "done") {
+    document.getElementById("dlg-annul").classList.add("hidden");
+    showState("rec", revote ? "revote" : "annulled");
+    return;
+  }
+  showState("annulstep", STEPS[STEPS.findIndex((s) => s[0] === step) + 1][0]);
+});
+document.querySelector('[data-step="back"]').addEventListener("click", () =>
+  showState("annulstep", STEPS[STEPS.findIndex((s) => s[0] === step) - 1][0]));
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group === "annulstep") step = e.detail.name;
+  if (e.detail.group === "keystate") keyState = e.detail.name;
+  if (e.detail.group === "rec") renderRecord(e.detail.name);
+  if (e.detail.group === "side") applySide(e.detail.name);
+  renderAnnul();
+});
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">پرونده‌ی رأی‌دهنده و ابطال · ELEC-14</span>` +
+    switcher("side", "صفحه", [["admin", "مدیر"], ["inspector", "بازرس"]]) +
+    switcher("ref", "ارجاع", [["none", "ندارد"], ["referred", "ارجاع شده"]]) +
+    switcher("rec", "حالت", [["voted", "رأی داده"], ["annulled", "باطل، بدون رأی مجدد"], ["revote", "باطل، رأی مجدد مجاز"], ["proxy", "وکالتی"]]) +
+    `<button data-open="dlg-annul" class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs">پنجره‌ی ابطال</button>` +
+    switcher("annulstep", "مرحله", [["reason", "۱. دلیل"], ["key", "۲. کلید"], ["confirm", "۳. تأیید"], ["done", "۴. انجام شد"]]) +
+    switcher("keystate", "کلید", [["empty", "بارگذاری نشده"], ["loaded", "درست"], ["wrong", "نادرست"]]) +
+    switcher("evid", "شواهد هویت", [["closed", "بسته"], ["key", "کلید"], ["open", "باز"]]) +
+    `<button data-open="dlg-restore" class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs">پنجره‌ی لغو ابطال</button>`);
+  const want = new URLSearchParams(location.hash.slice(1)).get("side") || "admin";
+  showState("side", want);
+  if (want === "inspector") showState("ref", "referred");
+});
+</script>
+</body>
+</html>

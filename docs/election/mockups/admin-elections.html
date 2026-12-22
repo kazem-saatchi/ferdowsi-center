@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لیست انتخابات ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div id="mock"></div>
+
+<div id="page" data-states="list" data-default="list">
+  <div class="flex flex-col gap-4 p-3 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold">لیست انتخابات</h1>
+        <p class="mt-1 text-sm text-muted-foreground">انتخابات هیئت مدیره و بازرس مالکان. نتایج هر انتخابات تا پایان رأی‌گیری برای هیچ‌کس، حتی مدیران، نمایش داده نمی‌شود.</p>
+      </div>
+      <button class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90" data-open="dlg-new"><i data-lucide="plus" class="h-4 w-4"></i> انتخابات جدید</button>
+    </div>
+
+    <!-- Empty state -->
+    <div data-state="empty" class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center">
+      <i data-lucide="vote" class="h-10 w-10 text-muted-foreground"></i>
+      <p class="font-medium">هنوز انتخاباتی ساخته نشده است</p>
+      <p class="max-w-md text-sm text-muted-foreground">یک انتخابات بسازید، بخش‌ها (هیئت مدیره، بازرس) و نامزدها را اضافه کنید، سپس فهرست رأی‌دهندگان را بررسی و انتخابات را شروع کنید.</p>
+      <button class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground" data-open="dlg-new"><i data-lucide="plus" class="h-4 w-4"></i> انتخابات جدید</button>
+    </div>
+
+    <!-- List -->
+    <div data-state="list" class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full max-w-xs">
+          <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+          <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="جست‌وجو در عنوان">
+        </div>
+        <div class="flex flex-wrap gap-2" role="group">
+          <button class="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">همه</button>
+          <button class="h-9 rounded-md border bg-background px-3 text-sm hover:bg-accent">پیش‌نویس</button>
+          <button class="h-9 rounded-md border bg-background px-3 text-sm hover:bg-accent">در جریان</button>
+          <button class="h-9 rounded-md border bg-background px-3 text-sm hover:bg-accent">پایان‌یافته</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-lg border">
+        <table class="w-full text-sm">
+          <thead class="border-b bg-muted/40">
+            <tr class="text-muted-foreground">
+              <th class="h-12 px-4 text-start font-medium">عنوان</th>
+              <th class="h-12 px-4 text-start font-medium">وضعیت</th>
+              <th class="h-12 px-4 text-start font-medium">بازه‌ی رأی‌گیری</th>
+              <th class="h-12 px-4 text-start font-medium">بخش‌ها</th>
+              <th class="h-12 px-4 text-start font-medium">مشارکت</th>
+              <th class="h-12 px-4 text-start font-medium"><span class="sr-only">عملیات</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted-foreground">مشارکت پیش از پایان رأی‌گیری فقط تعداد رأی‌دهندگان است، نه نتیجه.</p>
+    </div>
+  </div>
+</div>
+
+<!-- New election dialog: the minimum to create a draft; the rest is on the detail page. -->
+<div id="dlg-new" class="overlay hidden">
+  <div class="w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg">
+    <div class="mb-4 flex items-start justify-between">
+      <div>
+        <h2 class="text-lg font-semibold">انتخابات جدید</h2>
+        <p class="text-sm text-muted-foreground">به‌صورت پیش‌نویس ساخته می‌شود. بخش‌ها و نامزدها را در صفحه‌ی بعد اضافه کنید.</p>
+      </div>
+      <button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <div class="space-y-4 text-sm">
+      <label class="block space-y-1.5"><span class="font-medium">عنوان</span>
+        <input class="h-10 w-full rounded-md border border-input bg-input px-3" value="انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷"></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block space-y-1.5"><span class="font-medium">شروع رأی‌گیری</span>
+          <span class="flex h-10 items-center gap-2 rounded-md border border-input bg-input px-3"><i data-lucide="calendar" class="h-4 w-4 text-muted-foreground"></i>۱۴۰۵/۱۰/۱۵ ـ ۰۸:۰۰</span></label>
+        <label class="block space-y-1.5"><span class="font-medium">پایان رأی‌گیری</span>
+          <span class="flex h-10 items-center gap-2 rounded-md border border-input bg-input px-3"><i data-lucide="calendar" class="h-4 w-4 text-muted-foreground"></i>۱۴۰۵/۱۰/۲۲ ـ ۲۰:۰۰</span></label>
+      </div>
+      <label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-sky-500"> دو بخش پیش‌فرض بساز: هیئت مدیره (۵ + ۲ علی‌البدل) و بازرس (۱ + ۱ علی‌البدل)</label>
+    </div>
+    <div class="mt-6 flex justify-end gap-2">
+      <button data-close class="h-10 rounded-md border px-4 text-sm hover:bg-accent">انصراف</button>
+      <a href="admin-election.html#tab=settings&status=DRAFT" class="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">ساخت پیش‌نویس</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const STATUS_CHIP = {
+  DRAFT: ["پیش‌نویس", "bg-muted text-foreground"],
+  OPEN: ["در جریان", "bg-emerald-100 text-emerald-800"],
+  OPEN_WAIT: ["باز ـ هنوز شروع نشده", "bg-sky-100 text-sky-800"],
+  CLOSED: ["بسته ـ منتشر نشده", "bg-amber-100 text-amber-800"],
+  PUBLISHED: ["منتشر شده", "bg-primary text-primary-foreground"],
+  CANCELLED: ["لغو شده", "bg-red-100 text-red-700"],
+};
+const ROWS = [
+  ["انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷", "DRAFT", "۱۵ تا ۲۲ دی ۱۴۰۵", "هیئت مدیره (۵) · بازرس (۱)", "—", "admin-election.html#tab=settings&status=DRAFT"],
+  ["انتخابات میان‌دوره‌ای بازرس", "PUBLISHED", "۱ تا ۷ مهر ۱۴۰۴", "بازرس (۱)", "۹۸ از ۱۴۳ نفر · ۶۹٪", "admin-election.html#tab=results&status=PUBLISHED"],
+  ["انتخابات هیئت مدیره ـ دوره‌ی ۱۴۰۴–۱۴۰۵ (حضوری)", "CANCELLED", "۱۰ تا ۱۲ اسفند ۱۴۰۳", "هیئت مدیره (۵)", "لغو: تغییر تاریخ مجمع", "#"],
+];
+document.getElementById("rows").innerHTML = ROWS.map(([t, s, d, r, p, href]) => `
+  <tr class="border-b last:border-0 hover:bg-muted/50">
+    <td class="px-4 py-3"><a href="${href}" class="font-medium hover:text-primary">${t}</a></td>
+    <td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CHIP[s][1]}">${STATUS_CHIP[s][0]}</span></td>
+    <td class="px-4 py-3 whitespace-nowrap">${d}</td>
+    <td class="px-4 py-3">${r}</td>
+    <td class="px-4 py-3 text-muted-foreground">${p}</td>
+    <td class="px-4 py-3 text-end"><a href="${href}" class="inline-flex h-9 items-center gap-1 rounded-md border px-3 hover:bg-accent">مشاهده <i data-lucide="chevron-left" class="h-4 w-4"></i></a></td>
+  </tr>`).join("");
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">لیست انتخابات · ELEC-02</span>` +
+    switcher("list", "حالت", [["list", "با داده"], ["empty", "خالی"]]));
+  mountShell("admin", "لیست انتخابات");
+});
+</script>
+</body>
+</html>

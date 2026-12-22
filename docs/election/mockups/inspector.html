@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>بازرسی ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body data-status="OPEN">
+<div id="mock"></div>
+
+<div id="page" data-states="ipage" data-default="list">
+<div class="space-y-4 p-3 sm:p-6">
+
+  <!-- ===================== LIST: elections I inspect ===================== -->
+  <section data-state="list" class="space-y-4">
+    <div>
+      <h1 class="text-2xl font-semibold">بازرسی</h1>
+      <p class="text-sm leading-7 text-muted-foreground">انتخاباتی که شما بازرس آن هستید. فقط بازرس می‌تواند شواهد هویت رأی‌دهندگان را ببیند و رأی تقلبی را باطل کند؛ هر دو با فایل کلید خود شما.</p>
+    </div>
+    <div class="space-y-3 rounded-lg border p-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="font-semibold leading-7">انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷</p>
+          <p class="text-xs text-muted-foreground">۱۵ دی ۱۴۰۵، ۸:۰۰ تا ۲۲ دی ۱۴۰۵، ۲۰:۰۰ · بازرسان: شما، داوود فرهمند</p>
+        </div>
+        <span data-when="DRAFT" class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">پیش‌نویس</span>
+        <span data-when="OPEN" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">در جریان</span>
+        <span data-when="CLOSED" class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">بسته شده</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span data-states="ikey" class="contents">
+          <span data-state="none" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"><i data-lucide="key-round" class="h-3.5 w-3.5"></i> کلید شما هنوز ساخته نشده</span>
+          <span data-state="made" class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i data-lucide="key-round" class="h-3.5 w-3.5"></i> کلید ساخته شده در ۱۳ دی ۱۴۰۵، ۱۸:۲۲</span>
+        </span>
+        <span data-when="OPEN CLOSED" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"><i data-lucide="shield-question" class="h-3.5 w-3.5"></i> ۱ ارجاع از مدیران</span>
+      </div>
+      <button data-switch="ipage" data-to="election" class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground sm:w-auto">
+        <span data-when="DRAFT">ساخت کلید</span><span data-when="OPEN CLOSED">ورود</span> <i data-lucide="arrow-left" class="h-4 w-4"></i>
+      </button>
+    </div>
+    <div class="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      <i data-lucide="archive" class="h-5 w-5"></i> انتخابات مجمع ۱۴۰۴ · منتشر شده · فقط مشاهده
+    </div>
+  </section>
+
+  <!-- ===================== ONE ELECTION ===================== -->
+  <section data-state="election" class="space-y-4">
+    <div class="space-y-1">
+      <button data-switch="ipage" data-to="list" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><i data-lucide="arrow-right" class="h-4 w-4"></i> بازرسی</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-xl font-semibold leading-8 sm:text-2xl">انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷</h1>
+        <span data-when="DRAFT" class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">پیش‌نویس</span>
+        <span data-when="OPEN" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">در جریان</span>
+        <span data-when="CLOSED" class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">بسته شده</span>
+      </div>
+      <p class="text-sm text-muted-foreground">۱۵ دی ۱۴۰۵، ۸:۰۰ تا ۲۲ دی ۱۴۰۵، ۲۰:۰۰</p>
+    </div>
+
+    <!-- ---------- DRAFT: key setup (ELEC-04) ---------- -->
+    <div data-when="DRAFT" class="space-y-4">
+      <div class="space-y-3 rounded-lg border p-4 text-sm">
+        <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="key-round" class="h-4 w-4 text-primary"></i> کلید بازرس شما</h2>
+        <div data-states="ikey" data-default="none">
+          <div data-state="none" class="space-y-3">
+            <p class="leading-7">کلید در همین مرورگر ساخته می‌شود. نیمه‌ی عمومی آن به سرور می‌رود و هر رأی و شواهد هویتش با آن مهر و موم می‌شود. نیمه‌ی خصوصی فقط به‌صورت یک فایل نزد شما می‌ماند؛ هیچ مدیری آن را ندارد.</p>
+            <p class="flex items-start gap-2 rounded-md bg-accent p-3"><i data-lucide="smartphone" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i> <span>این کار را روی دستگاه خودتان بکنید، نه رایانه‌ی دفتر مجتمع.</span></p>
+            <button data-switch="ikey" data-to="made" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground sm:w-auto"><i data-lucide="key-round" class="h-4 w-4"></i> ساخت کلید</button>
+          </div>
+          <div data-state="made" class="space-y-3">
+            <div class="flex flex-wrap items-center gap-4 rounded-md border bg-card p-3">
+              <div id="qr" class="shrink-0 rounded bg-white p-1"></div>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <p class="flex items-start gap-2 font-medium break-words [overflow-wrap:anywhere]"><i data-lucide="file-key-2" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"></i> کلید بازرس - انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷ - مهناز کریمی.json</p>
+                <p class="text-xs text-muted-foreground">ساخته‌شده ۱۳ دی ۱۴۰۵، ۱۸:۲۲ · دانلود شد · نیمه‌ی عمومی روی سرور ذخیره شد</p>
+                <div class="flex flex-wrap gap-2">
+                  <button class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="printer" class="h-4 w-4"></i> چاپ صفحه‌ی QR</button>
+                  <button class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="download" class="h-4 w-4"></i> دانلود دوباره</button>
+                </div>
+              </div>
+            </div>
+            <p class="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 leading-6 text-red-800"><i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0"></i> <span>این فایل (یا برگه‌ی چاپی) را امن نگه دارید. <b>بدون آن</b> نمی‌توانید شواهد هویت را باز کنید یا رأیی را باطل کنید. <b>هر کس آن را داشته باشد</b> شواهد هویت را می‌بیند. «دانلود دوباره» فقط تا وقتی این صفحه باز است کار می‌کند.</span></p>
+            <button data-switch="ikey" data-to="none" class="text-xs text-muted-foreground underline">ساخت کلید تازه (کلید فعلی از کار می‌افتد؛ فقط پیش از شروع ممکن است)</button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-2 rounded-lg border p-4 text-sm">
+        <p class="font-semibold">بازرسان این انتخابات</p>
+        <ul class="divide-y">
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2"><span>مهناز کریمی (شما)</span>
+            <span data-states="ikey" class="contents"><span data-state="none" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">هنوز کلید نساخته</span><span data-state="made" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">کلید ساخته شده</span></span></li>
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2"><span>داوود فرهمند</span><span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">هنوز کلید نساخته</span></li>
+        </ul>
+        <p class="text-xs text-muted-foreground">مدیر تا وقتی همه‌ی بازرسان کلید نساخته‌اند نمی‌تواند انتخابات را شروع کند.</p>
+      </div>
+    </div>
+
+    <!-- ---------- OPEN / CLOSED: voters and report (ELEC-14, ELEC-12) ---------- -->
+    <div data-when="OPEN CLOSED" class="space-y-4">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">رأی‌دهندگان</p><p class="text-xl font-semibold">۱۴۸</p></div>
+        <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">رأی داده</p><p class="text-xl font-semibold">۷۳</p></div>
+        <div class="rounded-lg border border-red-200 bg-red-50 p-3"><p class="text-xs text-red-700">رأی باطل شده</p><p class="text-xl font-semibold text-red-700">۲</p></div>
+        <div class="rounded-lg border border-amber-300 bg-amber-50 p-3"><p class="text-xs text-amber-800">ارجاع از مدیران</p><p class="text-xl font-semibold text-amber-800">۱</p></div>
+      </div>
+      <p class="flex items-start gap-2 text-xs text-muted-foreground"><i data-lucide="eye-off" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i> نتیجه‌ها تا پایان رأی‌گیری برای بازرسان هم پنهان است. کلید شما فقط پیوند رأی‌دهنده و برگه را باز می‌کند، نه انتخاب‌ها را.</p>
+
+      <div class="flex gap-1 rounded-md bg-muted p-1 text-sm">
+        <button data-switch="itab" data-to="voters" class="flex-1 rounded px-3 py-1.5 aria-selected:bg-background aria-selected:shadow-sm">رأی‌دهندگان</button>
+        <button data-switch="itab" data-to="report" class="flex-1 rounded px-3 py-1.5 aria-selected:bg-background aria-selected:shadow-sm">گزارش فعالیت مشکوک</button>
+      </div>
+
+      <div data-states="itab" data-default="voters">
+        <div data-state="voters" class="space-y-4">
+          <!-- referrals on top -->
+          <div class="space-y-2">
+            <p class="flex items-center gap-2 text-sm font-semibold text-amber-900"><i data-lucide="shield-question" class="h-4 w-4"></i> ارجاع‌شده از مدیران</p>
+            <a href="voter-record.html#side=inspector&rec=voted" class="block space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm hover:bg-amber-100">
+              <span class="flex flex-wrap items-center justify-between gap-2">
+                <span><b>فرهاد زمانی</b> <span class="text-amber-900/70">(واحد ۴۰۲)</span></span>
+                <span class="flex items-center gap-1"><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">رأی داده</span><i data-lucide="chevron-left" class="h-4 w-4"></i></span>
+              </span>
+              <span class="block text-xs leading-6 text-amber-900">سمیرا احمدی · ۲۰ دی، ۰۹:۱۵ · «رأی ۳ دقیقه پس از کپی لینک توسط کیوان مرادی و از گوشی‌ای که دو رأی دیگر هم داده است. مالک تلفنی گفت لینک را خودش باز نکرده.»</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-full sm:max-w-xs">
+              <i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+              <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3 text-sm" placeholder="نام یا پلاک">
+            </div>
+            <select class="h-10 rounded-md border border-input bg-background px-3 text-sm"><option>همه‌ی وضعیت‌ها</option><option>ارسال نشده</option><option>ارسال شده</option><option>باز شده</option><option>رأی داده</option><option>رأی باطل شده</option></select>
+          </div>
+          <ul id="ivoters" class="divide-y rounded-lg border text-sm"></ul>
+          <p class="text-xs text-muted-foreground">۱۰ از ۱۴۸ · هر بار باز کردن پرونده با نام شما ثبت می‌شود.</p>
+        </div>
+
+        <div data-state="report" class="space-y-3">
+          <p class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i> این موارد <b>نشانه‌اند، نه حکم</b>. مشاهده‌ی این گزارش با نام شما ثبت می‌شود.</p>
+          <div id="ireport" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+const IV = [
+  ["فرهاد زمانی", ["402"], "VOTED", "voted", "ارجاع"],
+  ["مهدی رستگار", ["104", "105"], "VOTED", "voted"],
+  ["حسین کاویانی", ["212", "213", "214"], "OPENED", "voted"],
+  ["گلاره سعیدی", ["233"], "SENT", "voted"],
+  ["نادر فتحی", ["147"], "NOT_SENT", "voted"],
+  ["سیمین ملکی", ["318", "319"], "VOTED", "voted", "", "حضوری"],
+  ["رامین اکبری", ["404"], "ANNULLED", "revote", "", "رأی مجدد مجاز · لینک جدید ارسال نشده"],
+  ["ژاله نوروزی", ["126"], "VOTED", "voted"],
+  ["حمید صالحی", ["061"], "OPENED", "voted"],
+  ["آرین سلطانی", ["055"], "VOTED", "proxy", "", "وکالتی در دفتر · نماینده: نوید سلطانی"],
+];
+const IS = {
+  NOT_SENT: ["ارسال نشده", "bg-muted"], SENT: ["ارسال شده", "bg-sky-100 text-sky-800"], OPENED: ["باز شده", "bg-amber-100 text-amber-800"],
+  VOTED: ["رأی داده", "bg-emerald-100 text-emerald-800"], ANNULLED: ["رأی باطل شده", "bg-red-100 text-red-700"],
+};
+document.getElementById("ivoters").innerHTML = IV.map(([n, pl, st, rec, ref, sub]) => `
+  <li><a href="voter-record.html#side=inspector&rec=${rec}" class="flex items-center gap-3 p-3 hover:bg-accent">
+    <span class="min-w-0 flex-1">
+      <span class="block font-medium">${n} <span class="text-xs font-normal text-muted-foreground">(واحد ${faList(pl)})</span></span>
+      ${sub ? `<span class="block text-xs text-muted-foreground">${sub}</span>` : ""}
+    </span>
+    ${ref ? `<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">${ref}</span>` : ""}
+    <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${IS[st][1]}">${IS[st][0]}</span>
+    <i data-lucide="chevron-left" class="h-4 w-4 shrink-0 text-muted-foreground"></i>
+  </a></li>`).join("");
+
+const rcard = (icon, title, sub, rows) => `
+  <div class="rounded-lg border">
+    <div class="border-b p-3"><p class="flex items-center gap-2 font-semibold"><i data-lucide="${icon}" class="h-4 w-4 text-amber-600"></i> ${title}</p>${sub ? `<p class="text-xs text-muted-foreground">${sub}</p>` : ""}</div>
+    <div class="divide-y text-sm">${rows.map((r) => `<div class="p-3 leading-7">${r}</div>`).join("")}</div>
+  </div>`;
+const L = (rec, n) => `<a href="voter-record.html#side=inspector&rec=${rec}" class="font-semibold underline">${n}</a>`;
+const ANN = `<span class="rounded bg-red-100 px-1 text-[11px] text-red-700">باطل شد</span>`;
+document.getElementById("ireport").innerHTML =
+  rcard("smartphone", "چند رأی از یک IP و یک دستگاه در ۱۰ دقیقه", "IP به‌تنهایی کافی نیست؛ وای‌فای مجتمع برای همه یکی است.", [
+    `<b>۳ رأی</b> · <span class="ltr text-xs">185.112.33.9 · Android 13 · Chrome 119</span> · ۱۹ دی، ۱۱:۰۲ تا ۱۱:۰۹<br>${L("voted", "ژاله نوروزی")}، ${L("voted", "فرهاد زمانی")} ${ANN}، ${L("revote", "رامین اکبری")} ${ANN}`,
+  ]) +
+  rcard("timer", "رأی کمتر از ۵ دقیقه پس از کپی لینک توسط مدیر", "", [
+    `${L("voted", "فرهاد زمانی")} (۴۰۲) ${ANN} · کپی: کیوان مرادی ۱۱:۰۱ · رأی: ۱۱:۰۴`,
+    `${L("revote", "رامین اکبری")} (۴۰۴) ${ANN} · کپی: کیوان مرادی ۱۱:۰۵ · رأی: ۱۱:۰۹`,
+  ]) +
+  rcard("id-card", "مرحله‌ی هویت بیش از یک بار، یا لینک جدید", "", [
+    `${L("voted", "فرهاد زمانی")} (۴۰۲) · مرحله‌ی هویت ۲ بار با کد ملی متفاوت`,
+    `${L("voted", "ژاله نوروزی")} (۱۲۶) · مرحله‌ی هویت ۲ بار · رأی داد`,
+    `${L("voted", "نادر فتحی")} (۱۴۷) · لینک جدید ۱۷ دی · رأی نداد`,
+  ]) +
+  rcard("globe", "رأی از خارج ایران", "فقط برای اطلاع: بسیاری VPN دارند.", [`<b>۴ رأی</b>: آلمان ۲، ترکیه ۱، امارات ۱`]);
+
+document.getElementById("qr").innerHTML = qrHtml(11);
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">صفحه‌ی بازرس · ELEC-14 · ELEC-04</span>` +
+    switcher("ipage", "صفحه", [["list", "فهرست"], ["election", "یک انتخابات"]]) +
+    switcher("", "وضعیت", [["DRAFT", "پیش‌نویس"], ["OPEN", "در جریان"], ["CLOSED", "بسته"]], "status") +
+    switcher("ikey", "کلید شما", [["none", "ساخته نشده"], ["made", "ساخته شد"]]));
+  mountShell("owner", "بازرسی", { inspector: true, active: "inspector" });
+});
+// Once open, the key was made before opening.
+document.addEventListener("statuschange", (e) => { if (e.detail !== "DRAFT") showState("ikey", "made"); });
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رأی حضوری و وکالتی ـ ماکاپ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
+<script src="icons.js"></script>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div id="mock"></div>
+
+<!-- Behind the dialog: the Voters tab, as on admin-election.html -->
+<div id="page">
+  <div class="space-y-4 p-3 sm:p-6">
+    <a href="admin-election.html#tab=voters&status=OPEN" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><i data-lucide="arrow-right" class="h-4 w-4"></i> جزئیات انتخابات · رأی‌دهندگان</a>
+    <h1 class="text-2xl font-semibold">انتخابات هیئت مدیره و بازرس ـ دوره‌ی ۱۴۰۶–۱۴۰۷</h1>
+    <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm">
+        <thead class="border-b bg-muted/40 text-muted-foreground"><tr>
+          <th class="h-12 px-4 text-start font-medium">مالک</th><th class="h-12 px-4 text-start font-medium">پلاک‌ها</th><th class="h-12 px-4 text-start font-medium">وزن</th><th class="h-12 px-4 text-start font-medium">رأی</th><th class="h-12 px-4"></th>
+        </tr></thead>
+        <tbody>
+          <tr class="border-b bg-accent/60"><td class="px-4 py-3 font-medium">حسین کاویانی</td><td class="px-4 py-3">۲۱۲، ۲۱۳، ۲۱۴</td><td class="px-4 py-3">۳</td><td class="px-4 py-3 text-xs text-muted-foreground">هنوز نه</td>
+            <td class="px-4 py-3 text-end"><button data-switch="mode" data-to="inperson" data-open="dlg" class="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="building" class="h-3.5 w-3.5"></i> ثبت رأی حضوری</button> <button data-switch="mode" data-to="proxy" data-open="dlg" class="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs hover:bg-accent"><i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i> ثبت وکالت</button></td></tr>
+          <tr class="border-b"><td class="px-4 py-3 font-medium">گلاره سعیدی</td><td class="px-4 py-3">۲۳۳</td><td class="px-4 py-3">۱</td><td class="px-4 py-3 text-xs text-muted-foreground">هنوز نه</td><td></td></tr>
+          <tr><td class="px-4 py-3 font-medium">سیمین ملکی</td><td class="px-4 py-3">۳۱۸، ۳۱۹</td><td class="px-4 py-3">۲</td><td class="px-4 py-3"><span class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">حضوری</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="dlg" class="overlay">
+  <div class="flex max-h-[94vh] w-full max-w-3xl flex-col rounded-lg border bg-background shadow-lg">
+    <div class="flex items-start justify-between border-b p-5">
+      <div>
+        <h2 class="text-lg font-semibold" id="dlg-title"></h2>
+        <p class="text-sm text-muted-foreground">حسین کاویانی · واحدهای ۲۱۲، ۲۱۳ و ۲۱۴ · وزن ۳ · کد ملی در سامانه: <span class="ltr">۰۱۲۳۵۴۴۷۱۸</span></p>
+      </div>
+      <button data-close class="rounded-md p-1 hover:bg-accent"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+
+    <!-- step indicator -->
+    <ol class="flex gap-2 border-b px-5 py-3 text-xs">
+      <li data-stepdot="verify" class="flex items-center gap-1.5"><span class="flex h-5 w-5 items-center justify-center rounded-full border">۱</span> <span data-when-mode="inperson">بررسی مدرک شناسایی</span><span data-when-mode="proxy">نماینده، مدرک و وکالت‌نامه</span></li>
+      <li class="text-muted-foreground">←</li>
+      <li data-stepdot="ballot" class="flex items-center gap-1.5"><span class="flex h-5 w-5 items-center justify-center rounded-full border">۲</span> برگه‌ی رأی</li>
+      <li class="text-muted-foreground">←</li>
+      <li data-stepdot="done" class="flex items-center gap-1.5"><span class="flex h-5 w-5 items-center justify-center rounded-full border">۳</span> ثبت شد</li>
+    </ol>
+
+    <div class="flex-1 overflow-y-auto" data-states="step">
+      <!-- Step 1 -->
+      <div data-state="verify" class="space-y-4 p-5 text-sm">
+        <div data-states="mode">
+          <!-- in person -->
+          <div data-state="inperson" class="space-y-4">
+            <div class="space-y-3 rounded-md border p-3">
+              <label class="flex items-start gap-3">
+                <input type="checkbox" id="card-seen" checked class="mt-1 h-4 w-4 accent-sky-500">
+                <span><b>مدرک شناسایی رؤیت شد</b><br><span class="text-muted-foreground">نام و چهره‌ی روی مدرک با مالک (حسین کاویانی) یکی است.</span></span>
+              </label>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="block space-y-1.5">
+                  <span class="font-medium">نوع مدرک <span class="text-destructive">*</span></span>
+                  <select id="doc-type" class="h-10 w-full rounded-md border border-input bg-input px-3"><option>کارت ملی هوشمند</option><option>کارت ملی قدیمی</option><option>شناسنامه</option><option>گذرنامه</option><option>سایر</option></select>
+                </label>
+                <label class="block space-y-1.5">
+                  <span class="font-medium">شماره‌ی مدرک <span class="text-destructive">*</span></span>
+                  <input id="card-serial" class="h-10 w-full rounded-md border border-input bg-input px-3" value="۰۰۱۲۳۵۴۴۷۱۸">
+                </label>
+              </div>
+              <p class="text-xs text-muted-foreground">هر شماره‌ای که روی مدرک است، بدون بررسی قالب. نوع و شماره مثل شواهد رأی آنلاین برای تک‌تک بازرسان مهر و موم می‌شود؛ مدیران بعداً آن را نمی‌بینند.</p>
+            </div>
+            <p class="flex items-start gap-2 rounded-md bg-accent p-3"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i> برگه‌ی رأی روی همین دستگاه باز می‌شود. دستگاه را به مالک بدهید و به صفحه نگاه نکنید. نام شما به‌عنوان ثبت‌کننده در گزارش می‌آید، نه انتخاب‌ها. لینک آنلاین مالک پس از ثبت از کار می‌افتد.</p>
+          </div>
+          <!-- proxy: office only -->
+          <div data-state="proxy" class="space-y-4">
+            <!-- 1. representative -->
+            <div class="space-y-2 rounded-md border p-3">
+              <p class="font-medium"><span class="me-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs">۱</span> نماینده (وکیل)</p>
+              <div class="flex gap-1 rounded-md bg-muted p-1 text-xs">
+                <button data-switch="repkind" data-to="existing" class="flex-1 rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">شخص موجود</button>
+                <button data-switch="repkind" data-to="new" class="flex-1 rounded px-2 py-1 aria-selected:bg-background aria-selected:shadow-sm">شخص جدید</button>
+              </div>
+              <div data-states="repkind" data-default="existing">
+                <div data-state="existing" class="space-y-1.5">
+                  <div class="relative"><i data-lucide="search" class="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground"></i>
+                    <input class="h-10 w-full rounded-md border border-input bg-input ps-9 pe-3" value="امید کاویانی"></div>
+                  <p class="flex items-center gap-1 text-xs text-primary"><i data-lucide="circle-check" class="h-3.5 w-3.5"></i> امید کاویانی · <span class="ltr">۰۹۱۲ ۵۵۰ ۱۸۳۰</span></p>
+                </div>
+                <div data-state="new" class="grid gap-2 sm:grid-cols-2">
+                  <label class="block space-y-1"><span class="text-xs font-medium">نام و نام خانوادگی <span class="text-destructive">*</span></span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="امید کاویانی"></label>
+                  <label class="block space-y-1"><span class="text-xs font-medium">موبایل</span><input class="h-10 w-full rounded-md border border-input bg-input px-3" value="۰۹۱۲ ۵۵۰ ۱۸۳۰"></label>
+                  <p class="text-xs text-muted-foreground sm:col-span-2">در «مدیریت اشخاص» به‌عنوان شخص بدون واحد ساخته می‌شود.</p>
+                </div>
+              </div>
+            </div>
+            <!-- 2. representative's own ID document -->
+            <div class="space-y-3 rounded-md border p-3">
+              <label class="flex items-start gap-3">
+                <input type="checkbox" id="rep-seen" checked class="mt-1 h-4 w-4 accent-sky-500">
+                <span><span class="me-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs">۲</span> <b>مدرک شناسایی رؤیت شد</b><br><span class="text-muted-foreground">مدرک خود نماینده (امید کاویانی)، نه مالک.</span></span>
+              </label>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="block space-y-1.5"><span class="font-medium">نوع مدرک <span class="text-destructive">*</span></span>
+                  <select id="rep-doc-type" class="h-10 w-full rounded-md border border-input bg-input px-3"><option>کارت ملی هوشمند</option><option>کارت ملی قدیمی</option><option>شناسنامه</option><option>گذرنامه</option><option>سایر</option></select></label>
+                <label class="block space-y-1.5"><span class="font-medium">شماره‌ی مدرک <span class="text-destructive">*</span></span>
+                  <input id="rep-serial" class="h-10 w-full rounded-md border border-input bg-input px-3" value="۰۰۶۹۸۲۱۴۵۳"></label>
+              </div>
+              <p class="text-xs text-muted-foreground">بدون بررسی قالب. برای تک‌تک بازرسان مهر و موم می‌شود؛ مدیران بعداً نمی‌بینند.</p>
+            </div>
+            <!-- 3. power of attorney -->
+            <div class="space-y-1.5 rounded-md border p-3">
+              <span class="font-medium"><span class="me-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs">۳</span> وکالت‌نامه</span>
+              <div class="grid gap-3 sm:grid-cols-3">
+                <label class="block space-y-1.5"><span class="text-xs font-medium">شماره <span class="text-destructive">*</span></span><input id="poa-no" class="h-10 w-full rounded-md border border-input bg-input px-3" value="۱۴۰۵۱۲۰۸۸۷۳۱"></label>
+                <label class="block space-y-1.5"><span class="text-xs font-medium">تاریخ <span class="text-destructive">*</span></span><input id="poa-date" class="h-10 w-full rounded-md border border-input bg-input px-3" value="۱۲ دی ۱۴۰۵"></label>
+                <label class="block space-y-1.5"><span class="text-xs font-medium">دفترخانه <span class="text-destructive">*</span></span><input id="poa-office" class="h-10 w-full rounded-md border border-input bg-input px-3" value="دفتر اسناد رسمی ۲۴۱ تهران"></label>
+              </div>
+              <p class="text-xs text-muted-foreground">همه متن آزاد، بدون بررسی قالب. فایلی بارگذاری نمی‌شود.</p>
+              <label class="flex items-start gap-3 rounded-md bg-muted/50 p-2.5">
+                <input type="checkbox" id="poa-archived" checked class="mt-1 h-4 w-4 accent-sky-500">
+                <span><b>اصل یا کپی وکالت‌نامه در دفتر بایگانی شد</b> <span class="text-destructive">*</span></span>
+              </label>
+            </div>
+            <!-- 4. votes here -->
+            <p class="flex items-start gap-2 rounded-md bg-accent p-3"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i> <span><span class="me-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-background text-xs">۴</span> رأی وکالتی فقط در دفتر: برگه‌ی رأی روی همین دستگاه باز می‌شود. دستگاه را به نماینده بدهید و به صفحه نگاه نکنید. لینک آنلاین مالک پس از ثبت از کار می‌افتد و به نماینده فرستاده نمی‌شود.</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: ballot on the office device -->
+      <div data-state="ballot" class="space-y-4 p-5">
+        <div class="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900"><i data-lucide="eye-off" class="h-4 w-4"></i> حالت رأی‌دهی در دفتر: از این لحظه دستگاه دست <b id="who-votes">مالک</b> است.</div>
+        <div id="ballot" class="grid gap-6 md:grid-cols-2"></div>
+        <p class="hidden rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" id="missing"></p>
+      </div>
+
+      <!-- Step 3 -->
+      <div data-state="done" class="flex flex-col items-center gap-3 p-10 text-center">
+        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><i data-lucide="circle-check" class="h-8 w-8"></i></span>
+        <p class="text-lg font-semibold">رأی ثبت شد</p>
+        <p class="text-sm text-muted-foreground" id="done-channel"></p>
+        <div class="rounded-lg border-2 border-dashed border-primary bg-accent px-6 py-3">
+          <p class="text-xs text-muted-foreground">کد رهگیری (به رأی‌دهنده بدهید)</p>
+          <p class="font-mono text-2xl font-bold tracking-widest" dir="ltr">P3HV-8NWD</p>
+        </div>
+        <button class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm hover:bg-accent"><i data-lucide="printer" class="h-4 w-4"></i> چاپ رسید</button>
+        <p class="text-xs text-muted-foreground">لینک آنلاین مالک از این پس «رأی شما قبلاً ثبت شده است ـ <span data-when-mode="inperson">به‌صورت حضوری</span><span data-when-mode="proxy">به‌صورت وکالتی</span> در دفتر» نشان می‌دهد.</p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 border-t p-4">
+      <span class="flex-1 text-xs text-destructive" id="foot-err"></span>
+      <button data-step-back class="h-10 rounded-md border px-4 text-sm hover:bg-accent">بازگشت</button>
+      <button data-step-next class="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ballotRoot = document.getElementById("ballot");
+ballotRoot.innerHTML = ballotHtml();
+wireBallot(ballotRoot, () => document.getElementById("missing").classList.add("hidden"));
+
+let mode = "inperson", step = "verify";
+const STEPS = ["verify", "ballot", "done"];
+function render() {
+  document.getElementById("dlg-title").textContent = mode === "inperson" ? "ثبت رأی حضوری" : "ثبت رأی وکالتی";
+  document.querySelectorAll("[data-when-mode]").forEach((el) => (el.hidden = el.dataset.whenMode !== mode));
+  document.getElementById("who-votes").textContent = mode === "inperson" ? "حسین کاویانی (مالک)" : "امید کاویانی (وکیل)";
+  document.getElementById("done-channel").textContent = mode === "inperson"
+    ? "روش: حضوری · ثبت‌کننده: سمیرا احمدی · ۱۹ دی ۱۴۰۵، ۱۰:۳۵"
+    : "روش: وکالتی (در دفتر) · نماینده: امید کاویانی · وکالت‌نامه‌ی ۱۴۰۵۱۲۰۸۸۷۳۱ بایگانی شد · ثبت‌کننده: سمیرا احمدی · ۱۹ دی ۱۴۰۵، ۱۰:۳۵";
+  STEPS.forEach((s, i) => {
+    const dot = document.querySelector(`[data-stepdot="${s}"] span`);
+    const cur = STEPS.indexOf(step);
+    dot.className = "flex h-5 w-5 items-center justify-center rounded-full border " +
+      (i < cur ? "border-emerald-500 bg-emerald-500 text-white" : i === cur ? "border-primary bg-primary text-white" : "");
+  });
+  const next = document.querySelector("[data-step-next]"), back = document.querySelector("[data-step-back]");
+  const err = document.getElementById("foot-err");
+  back.hidden = step !== "ballot";
+  err.textContent = "";
+  next.disabled = false;
+  if (step === "verify") {
+    next.textContent = "باز کردن برگه‌ی رأی";
+    if (mode === "proxy") {
+      const seen = document.getElementById("rep-seen").checked, serial = document.getElementById("rep-serial").value.trim();
+      if (!seen) { next.disabled = true; err.textContent = "اول مدرک شناسایی نماینده را ببینید و تیک بزنید."; }
+      else if (!serial) { next.disabled = true; err.textContent = "شماره‌ی مدرک نماینده را وارد کنید."; }
+      else if (["poa-no", "poa-date", "poa-office"].some((id) => !document.getElementById(id).value.trim())) { next.disabled = true; err.textContent = "شماره، تاریخ و دفترخانه‌ی وکالت‌نامه را وارد کنید."; }
+      else if (!document.getElementById("poa-archived").checked) { next.disabled = true; err.textContent = "وکالت‌نامه را بایگانی کنید و تیک بزنید."; }
+    }
+    if (mode === "inperson") {
+      const seen = document.getElementById("card-seen").checked, serial = document.getElementById("card-serial").value.trim();
+      if (!seen) { next.disabled = true; err.textContent = "اول مدرک شناسایی را ببینید و تیک بزنید."; }
+      else if (!serial) { next.disabled = true; err.textContent = "شماره‌ی مدرک را وارد کنید."; }
+    }
+  } else if (step === "ballot") next.textContent = "ثبت نهایی (قابل تغییر نیست)";
+  else next.textContent = "بستن";
+}
+document.querySelector("[data-step-next]").addEventListener("click", () => {
+  if (step === "ballot" && ballotMissing().length) {
+    const m = document.getElementById("missing");
+    m.textContent = `برای «${ballotMissing().map((r) => r.title).join("» و «")}» کسی را انتخاب کنید یا «رأی سفید» را بزنید.`;
+    m.classList.remove("hidden");
+    return;
+  }
+  if (step === "done") { document.getElementById("dlg").classList.add("hidden"); return; }
+  showState("step", STEPS[STEPS.indexOf(step) + 1]);
+});
+document.querySelector("[data-step-back]").addEventListener("click", () => showState("step", "verify"));
+document.getElementById("card-seen").addEventListener("change", render);
+document.getElementById("card-serial").addEventListener("input", render);
+document.getElementById("rep-seen").addEventListener("change", render);
+document.getElementById("rep-serial").addEventListener("input", render);
+["poa-no", "poa-date", "poa-office"].forEach((id) => document.getElementById(id).addEventListener("input", render));
+document.getElementById("poa-archived").addEventListener("change", render);
+document.addEventListener("statechange", (e) => {
+  if (e.detail.group === "mode") mode = e.detail.name;
+  if (e.detail.group === "step") step = e.detail.name;
+  if (step === "ballot" && e.detail.group === "step") lucide.createIcons();
+  render();
+});
+// Opening a row button resets the dialog to step 1.
+document.addEventListener("click", (e) => { if (e.target.closest('[data-open="dlg"]')) showState("step", "verify"); });
+
+ready(() => {
+  document.getElementById("mock").innerHTML = mockBar(
+    `<span class="font-semibold">رأی حضوری و وکالتی · ELEC-08</span>` +
+    switcher("mode", "نوع", [["inperson", "حضوری"], ["proxy", "وکالتی"]]) +
+    switcher("step", "مرحله", [["verify", "۱. بررسی"], ["ballot", "۲. برگه‌ی رأی"], ["done", "۳. ثبت شد"]]) +
+    switcher("repkind", "نماینده", [["existing", "موجود"], ["new", "جدید"]]));
+  mountShell("admin", "جزئیات انتخابات");
+});
+</script>
+</body>
+</html>

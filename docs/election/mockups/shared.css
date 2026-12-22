@@ -1,0 +1,68 @@
+/* Colours, radius and font copied from app/globals.css and app/layout.tsx. */
+@import url("https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css");
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 210 24.91% 7.85%;
+  --card: 180 6.89% 97.06%;
+  --card-foreground: 210 24.91% 7.85%;
+  --popover: 0 0% 100%;
+  --primary: 203.89 88.28% 53.15%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 24.91% 7.85%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 240 1.9% 90%;
+  --muted-foreground: 210 6% 42%;
+  --accent: 211.58 51.26% 92.74%;
+  --accent-foreground: 203.89 88.28% 53.15%;
+  --destructive: 356.3 90.57% 54.31%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 201.43 30.43% 90.98%;
+  --input: 200 22.93% 97.45%;
+  --ring: 202.82 89.1% 53.15%;
+  --sidebar-background: 180 6.89% 97.06%;
+  --sidebar-border: 205 24.88% 90.58%;
+  --success: 142 76% 36%;
+  --warning: 48 96% 53%;
+  --radius: 0.5rem;
+}
+
+* { border-color: hsl(var(--border)); }
+html, body { font-family: Vazirmatn, Tahoma, sans-serif; }
+body { background: hsl(var(--background)); color: hsl(var(--foreground)); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* State switchers and status-dependent blocks are hidden by shared.js with the
+   hidden attribute; this keeps Tailwind's display classes from overriding it. */
+[hidden] { display: none !important; }
+
+/* Mockup chrome (not part of the product): the yellow bar and notes. */
+.mock-bar { background: #fff7d6; border-bottom: 1px solid #f0d77a; }
+.mock-note { background: #fffbea; border: 1px dashed #e2c35a; color: #6b5800; }
+
+/* Phone frame for the voter screens. */
+.phone {
+  width: 395px; min-height: 740px; /* 375px screen + 10px border each side */ border-radius: 36px; border: 10px solid #1d2329;
+  background: hsl(var(--background)); overflow: hidden; position: relative;
+  box-shadow: 0 20px 40px rgba(0,0,0,.18);
+}
+.phone-screen { height: 720px; overflow-y: auto; }
+
+/* Dialog overlay. */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.overlay.hidden { display: none; }
+
+/* Candidate photo placeholder. */
+.avatar { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; border-radius: 9999px; flex-shrink: 0; }
+
+/* Selected candidate card on the ballot. */
+.cand[aria-checked="true"] { border-color: hsl(var(--primary)); background: hsl(var(--accent)); box-shadow: 0 0 0 1px hsl(var(--primary)); }
+.cand[aria-disabled="true"] > :first-child { opacity: .5; }
+
+/* On a real phone, drop the frame and use the whole screen. */
+@media (max-width: 440px) {
+  .phone { width: 100%; border: 0; border-radius: 0; box-shadow: none; min-height: 0; }
+  .phone-screen { height: auto; min-height: 100vh; }
+}
