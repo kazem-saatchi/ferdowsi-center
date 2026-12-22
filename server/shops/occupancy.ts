@@ -19,7 +19,7 @@ import {
   billingDayOf,
   toBillingDay,
 } from "@/server/charges/proration";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { HistoryType } from "@prisma/client";
 import { closeHistory, openHistory } from "./history";

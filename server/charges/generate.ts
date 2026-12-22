@@ -21,7 +21,7 @@ import {
   ShopChargeReference,
   ShopHistory,
 } from "@prisma/client";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { getRelatedHistories, isRentBillableHistory } from "./histories";
 import { BillingWindow, prorateWindow } from "./proration";

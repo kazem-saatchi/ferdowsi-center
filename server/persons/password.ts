@@ -8,7 +8,7 @@ import {
   UpdatePersonPasswordData,
 } from "@/schema/personSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { comparePassword, hashPassword } from "@/utils/hashPassword";
 import { errorMSG, successMSG } from "@/utils/messages";
 

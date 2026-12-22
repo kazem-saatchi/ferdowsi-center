@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner"
 import { useConfirm } from "@/components/ConfirmDialog"
 import { ShopAnnualChargeReferenceSchema } from "@/schema/chargeSchema"
+import { parseOrThrow } from "@/lib/validation"
 import { labels } from "@/utils/label"
 
 export default function GenerateShopAnnualChargeReferencePage() {
@@ -58,7 +59,7 @@ export default function GenerateShopAnnualChargeReferencePage() {
     })
     if (!ok) return
     try {
-      const validatedData = ShopAnnualChargeReferenceSchema.parse({
+      const validatedData = parseOrThrow(ShopAnnualChargeReferenceSchema, {
         storeMetric: Number(formData.storeMetric),
         officeMetric: Number(formData.officeMetric),
       })

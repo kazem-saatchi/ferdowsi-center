@@ -15,7 +15,7 @@ import { unitPaymentCategory } from "@/utils/bankCategories";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { BankTransaction, PaymentType, Prisma } from "@prisma/client";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { resolveShopPersonAtDate } from "./occupant";
 
 /** A bank-row registration that reports failure instead of throwing, so the

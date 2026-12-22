@@ -13,7 +13,7 @@ import {
   setInspectorKeySchema,
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { isDefaultPassword } from "@/server/persons/password";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { logAdminEvent } from "./audit";

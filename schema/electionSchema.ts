@@ -1,5 +1,5 @@
 // Input of the election actions (ELEC-02 to ELEC-06), parsed on the server
-// with parseOrThrow from server/validation.ts. Zod only and type-only Prisma
+// with parseOrThrow from lib/validation.ts. Zod only and type-only Prisma
 // imports, so the forms can share the types and limits.
 
 import { z } from "zod";

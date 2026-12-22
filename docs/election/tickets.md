@@ -41,7 +41,7 @@ server/elections/
   device.ts       read IP, Vercel geo and client hints from request headers
 lib/election/
   sealOpen.ts     openSealed and key generation with WebCrypto; runs in the inspector's browser only
-schema/electionSchema.ts   zod schemas, parsed with parseOrThrow from server/validation.ts
+schema/electionSchema.ts   zod schemas, parsed with parseOrThrow from lib/validation.ts
 app/api/actions/election/  thin "use server" wrappers, one per action
 ```
 

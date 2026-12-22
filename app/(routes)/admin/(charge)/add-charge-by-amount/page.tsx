@@ -25,6 +25,7 @@ import {
   addChargeByAmountSchema,
   AddChargeByAmountData,
 } from "@/schema/chargeSchema";
+import { parseOrThrow } from "@/lib/validation";
 import { formatNumberFromString } from "@/utils/formatNumber";
 import { Textarea } from "@/components/ui/textarea";
 import { labels } from "@/utils/label";
@@ -86,7 +87,7 @@ export default function AddChargeByAmountPage() {
         description,
       };
 
-      const validatedData = addChargeByAmountSchema.parse(chargeData);
+      const validatedData = parseOrThrow(addChargeByAmountSchema, chargeData);
       const result = await addChargeMutation.mutateAsync(validatedData);
 
       if (result.success) {
@@ -234,6 +235,7 @@ export default function AddChargeByAmountPage() {
               <Label htmlFor="description">{labels.description}</Label>
               <Textarea
                 id="description"
+                maxLength={250}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />

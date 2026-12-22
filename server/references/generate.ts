@@ -137,7 +137,7 @@ export async function generateMonthlyAndRentReferences(
   });
 
   return {
-    message: successMSG.chargesCreated,
+    message: successMSG.referenceCreated,
     chargesCreated: shopChargeList.length,
   };
 }
@@ -184,5 +184,5 @@ export async function generateAnnualReferences(
     await prisma.shopChargeReference.createMany({ data: rows });
   });
 
-  return { message: successMSG.chargesCreated, chargesCreated: rows.length };
+  return { message: successMSG.referenceCreated, chargesCreated: rows.length };
 }

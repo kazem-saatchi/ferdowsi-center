@@ -17,7 +17,7 @@ import {
   voterIdSchema,
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { internationalMobile, normalizeMobile } from "@/server/persons/phone";
 import {
   DEFAULT_MESSAGE_TEMPLATE,

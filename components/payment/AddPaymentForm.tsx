@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { parseOrThrow } from "@/lib/validation";
 import { labels } from "@/utils/label";
 import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { shopOptionLabel } from "@/utils/shopType";
@@ -104,7 +105,7 @@ function AddPaymentForm() {
         type,
       };
 
-      const validatedData = addPaymentByInfoSchema.parse(paymentData);
+      const validatedData = parseOrThrow(addPaymentByInfoSchema, paymentData);
 
       if (type !== "CASH" && type !== "OTHER" && receiptImageUrl === "") {
         toast.error(labels.receiptRequired);

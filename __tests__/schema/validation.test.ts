@@ -2,7 +2,7 @@ import { chargeAmountSchema } from "@/schema/chargeSchema";
 import { identitySchema } from "@/schema/electionSchema";
 import { paymentAmountSchema } from "@/schema/paymentSchema";
 import { addShopSchema } from "@/schema/shopSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG } from "@/utils/messages";
 
 // What a Zod upgrade can change without a type error: which ids pass, and
@@ -17,7 +17,7 @@ describe("shop ids", () => {
   });
 
   it("refuses text that is not one", () => {
-    expect(id.safeParse("").success).toBe(false);
+    expect(id.safeParse("").error?.issues[0].message).toBe("مالک را انتخاب کنید.");
     expect(id.safeParse("owner-1").success).toBe(false);
   });
 });

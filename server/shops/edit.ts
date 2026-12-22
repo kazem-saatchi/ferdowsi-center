@@ -8,7 +8,7 @@ import {
   UpdateShopInfoData,
   updateShopInfoSchema,
 } from "@/schema/shopSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { ShopType } from "@prisma/client";
 import { createStartingHistory } from "./history";

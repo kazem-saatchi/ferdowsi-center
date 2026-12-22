@@ -15,8 +15,8 @@ export const addShopSchema = z.object({
     .min(1, { message: "مساحت باید یک عدد مثبت بالاتر از صفر باشد." }),
   floor: z.number().int({ message: "طبقه باید یک عدد باشد" }),
   type: z.enum(ShopTypeValues),
-  ownerId: anyUuid("Owner ID must be a valid UUID."),
-  renterId: anyUuid("Renter ID must be a valid UUID.").nullable(),
+  ownerId: anyUuid("مالک را انتخاب کنید."),
+  renterId: anyUuid("مستاجر انتخاب‌شده معتبر نیست.").nullable(),
   bankCardMonthly: z.string(),
   bankCardYearly: z.string(),
   rentAmount: z

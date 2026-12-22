@@ -19,7 +19,7 @@ import { normalizeMobile } from "@/server/persons/phone";
 import { hasVoted, LinkStatus, linkStatus, voteCounts } from "@/lib/election/linkStatus";
 import { describeLogMeta } from "@/lib/election/logEvents";
 import { ElectionLogData, electionLogSchema } from "@/schema/electionSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { OpenChecks, openChecks } from "./openChecks";
 import {
   buildRoll,

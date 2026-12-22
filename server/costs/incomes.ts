@@ -3,7 +3,7 @@
 
 import { db } from "@/lib/db";
 import { AddIncomeData, addIncomeSchema } from "@/schema/cost-IncomeSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { successMSG } from "@/utils/messages";
 
 export async function createIncome(

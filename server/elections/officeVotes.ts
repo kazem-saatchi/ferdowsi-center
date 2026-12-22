@@ -15,7 +15,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { OfficeVoteData, officeVoteSchema } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { hashPassword } from "@/utils/hashPassword";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { OfficeEvidence } from "@/lib/election/evidence";

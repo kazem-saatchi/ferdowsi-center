@@ -23,7 +23,7 @@ import {
   voterRecordSchema,
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import {
   earlierAnnulmentOf,
   hasVoted,

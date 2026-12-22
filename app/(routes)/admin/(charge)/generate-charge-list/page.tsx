@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ShopChargeReferenceSchema } from "@/schema/chargeSchema";
+import { parseOrThrow } from "@/lib/validation";
 import { labels } from "@/utils/label";
 import { AlertCircle } from "lucide-react";
 import NumericInput from "@/components/NumericInput";
@@ -71,7 +72,7 @@ export default function GenerateShopChargeReferencePage() {
     });
     if (!ok) return;
     try {
-      const validatedData = ShopChargeReferenceSchema.parse({
+      const validatedData = parseOrThrow(ShopChargeReferenceSchema, {
         storeConst: Number(formData.storeConst.replace(/,/g, "")),
         storeMetric: Number(formData.storeMetric.replace(/,/g, "")),
         officeConst: Number(formData.officeConst.replace(/,/g, "")),

@@ -9,7 +9,7 @@ import {
   addCostFromBankSchema,
   addCostSchema,
 } from "@/schema/cost-IncomeSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { claimBankTransaction } from "@/utils/bankRegistration";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { CostCategory, TransactionCategory } from "@prisma/client";

@@ -27,7 +27,7 @@ import {
   updateRaceSchema,
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/election/template";
 import { BLANK_TALLY_KEY } from "@/lib/election/tally";

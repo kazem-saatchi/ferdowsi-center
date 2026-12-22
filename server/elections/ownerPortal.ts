@@ -16,7 +16,7 @@
 import { db } from "@/lib/db";
 import type { ElectionStatus, Role, VoteWeighting } from "@prisma/client";
 import { ReceiptLookupData, receiptLookupSchema } from "@/schema/electionSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG } from "@/utils/messages";
 import { ADMIN_PANEL_ROLES, hasRole, WRITE_ROLES } from "@/utils/permissions";
 import { voteCounts } from "@/lib/election/linkStatus";

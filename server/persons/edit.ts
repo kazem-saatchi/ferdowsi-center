@@ -11,7 +11,7 @@ import {
   updatePersonRoleSchema,
   updatePersonSchema,
 } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { hashPassword } from "@/utils/hashPassword";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { PrismaClient } from "@prisma/client";

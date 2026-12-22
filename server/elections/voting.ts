@@ -23,7 +23,7 @@ import {
   identitySchema,
 } from "@/schema/electionSchema";
 import { SafePerson } from "@/schema/personSchema";
-import { parseOrThrow } from "@/server/validation";
+import { parseOrThrow } from "@/lib/validation";
 import { errorMSG, successMSG } from "@/utils/messages";
 import { formatBirthDate, IdentityEvidence, OnlineEvidence } from "@/lib/election/evidence";
 import { RECEIPT_ALPHABET, RECEIPT_LENGTH } from "@/lib/election/receipt";

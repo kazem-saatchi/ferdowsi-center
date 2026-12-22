@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { parseOrThrow } from "@/lib/validation";
 import { labels } from "@/utils/label";
 import { hasMonthlyBucket } from "@/utils/dashboardStats";
 import { shopOptionLabel } from "@/utils/shopType";
@@ -122,7 +123,7 @@ function AddPaymentBankForm({
         bankTransactionId,
       };
 
-      const validatedData = addPaymentByBankIdSchema.parse(paymentData);
+      const validatedData = parseOrThrow(addPaymentByBankIdSchema, paymentData);
 
       const result = await addPaymentMutation.mutateAsync(validatedData);
 
