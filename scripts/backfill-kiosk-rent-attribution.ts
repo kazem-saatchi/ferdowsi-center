@@ -25,9 +25,9 @@ import { join } from "path";
  * cannot drift. A payment dated to a genuinely vacant period still resolves to
  * management and is left alone.
  *
- * Run with:  npx tsx scripts/backfill-kiosk-rent-attribution.ts
+ * Run with:  bunx tsx scripts/backfill-kiosk-rent-attribution.ts
  *            (reports only — nothing is written)
- *   apply:   npx tsx scripts/backfill-kiosk-rent-attribution.ts --apply
+ *   apply:   bunx tsx scripts/backfill-kiosk-rent-attribution.ts --apply
  *
  * --apply writes a JSON snapshot of every row's previous personId/personName to
  * backups/ first, so the change can be reversed.

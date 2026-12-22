@@ -35,9 +35,9 @@ import {
  * Payments are not touched; windows where a person loses charge they have
  * already paid into are flagged for a manual payment move.
  *
- * Run with:  npx tsx scripts/fix-shifted-charge-windows.ts
+ * Run with:  bunx tsx scripts/fix-shifted-charge-windows.ts
  *            (dry run: everything happens in a transaction that is rolled back)
- *   apply:   npx tsx scripts/fix-shifted-charge-windows.ts --apply
+ *   apply:   bunx tsx scripts/fix-shifted-charge-windows.ts --apply
  *
  * --apply writes a JSON snapshot of every monthly charge of the affected shops
  * to backups/ first, so the change can be reversed.

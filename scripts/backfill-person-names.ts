@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
  * few-hundred-person loop of per-row queries finishes. Writes are one
  * updateMany per person per table, and only for names that actually drifted.
  *
- * Run with:  npx tsx scripts/backfill-person-names.ts
+ * Run with:  bunx tsx scripts/backfill-person-names.ts
  * Add --dry to only report what would change.
  */
 

@@ -2,17 +2,16 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
-First, run the development server:
+This project uses [Bun](https://bun.com) for packages and scripts. Install the packages, then run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run dev
 ```
+
+Run the tests with `bun run test`. They are written for Jest; `bun test` starts Bun's own test runner instead and will not work.
+
+`vercel.json` pins the Bun version Vercel installs with, because its built-in one may be too old to read `bun.lock` and would then ignore it. When you update Bun, update it there too.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 

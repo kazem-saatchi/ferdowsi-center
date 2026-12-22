@@ -21,9 +21,9 @@ import { join } from "path";
  *   - it is billed to the unit's own owner (the management person), and
  *   - no ActiveByRenter span covers its date.
  *
- * Run with:  npx tsx scripts/cleanup-vacant-rent-charges.ts
+ * Run with:  bunx tsx scripts/cleanup-vacant-rent-charges.ts
  *            (reports only — nothing is written)
- *   apply:   npx tsx scripts/cleanup-vacant-rent-charges.ts --apply
+ *   apply:   bunx tsx scripts/cleanup-vacant-rent-charges.ts --apply
  *
  * --apply writes a JSON snapshot of every deleted row to backups/ first, so the
  * charges can be recreated.
