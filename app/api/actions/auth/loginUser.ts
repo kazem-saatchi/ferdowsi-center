@@ -18,7 +18,7 @@ export async function loginUser(data: LoginData): Promise<LoginResponse> {
       return result;
     }
 
-    cookies().set("token", result.sessionId, {
+    (await cookies()).set("token", result.sessionId, {
       httpOnly: true,
       maxAge: SESSION_SECONDS,
     });

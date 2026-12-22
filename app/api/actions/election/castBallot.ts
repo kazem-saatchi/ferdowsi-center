@@ -10,5 +10,7 @@ import { voterAction } from "@/utils/handleServerAction";
  *  voting cookie only, and the channel is always ONLINE. Returns the receipt
  *  code for the voter's screen, and nothing else. */
 export default async function castBallot(data: CastBallotData) {
-  return voterAction((voter) => castOnlineBallot(data, voter, readDevice(headers())));
+  return voterAction(async (voter) =>
+    castOnlineBallot(data, voter, readDevice(await headers()))
+  );
 }

@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 
 export async function logoutUser() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
 
     // End the session itself: deleting only the cookie left the token valid

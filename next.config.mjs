@@ -1,10 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  i18n: {
-    locales: ["fa"],
-    defaultLocale: "fa",
-  },
+  // Otherwise `next dev` keeps writing an AGENTS.md into the project.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     remotePatterns: [
       {
@@ -22,6 +21,14 @@ const nextConfig = {
     ],
   },
   transpilePackages: ["xlsx"],
+  async redirects() {
+    // Every page used to answer under /fa too, through the `i18n` setting,
+    // which the App Router does not support. Old addresses still arrive.
+    return [
+      { source: "/fa", destination: "/", permanent: false },
+      { source: "/fa/:path*", destination: "/:path*", permanent: false },
+    ];
+  },
   async headers() {
     // The voting pages (ELEC-07). Same values as VOTING_PAGE_HEADERS in
     // lib/election/votingPage.ts, which the link-opening Route Handler sets

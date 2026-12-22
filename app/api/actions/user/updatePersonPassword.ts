@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 export default async function updateUserPassword(
   data: UpdatePersonPasswordData
 ) {
-  const currentSessionId = cookies().get("token")?.value;
+  const currentSessionId = (await cookies()).get("token")?.value;
   return handleServerAction((user) =>
     changePassword(data, user, currentSessionId)
   );

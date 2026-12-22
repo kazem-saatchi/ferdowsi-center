@@ -1,7 +1,7 @@
 // Opening a voting link: /v/<token> (ELEC-07, step 1).
 //
 // A Route Handler, not a page: a page (a server component) cannot set a
-// cookie in Next 14, and the cookie has to be set on this very response,
+// cookie, and the cookie has to be set on this very response,
 // together with the redirect that takes the token out of the address bar.
 // Middleware could do both too, but it runs on the Edge runtime, where
 // Prisma and Node's crypto (the token hash, the cookie HMAC) are not
@@ -37,7 +37,10 @@ function withVotingHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
-export async function GET(request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ token: string }> }
+) {
   const device = readDevice(request.headers);
   if (isLinkPreview(device.userAgent)) {
     return withVotingHeaders(
@@ -48,7 +51,7 @@ export async function GET(request: NextRequest, { params }: { params: { token: s
     );
   }
 
-  const opened = await openVotingLink(params.token, device);
+  const opened = await openVotingLink((await params).token, device);
   const target = new URL("/v", request.url);
   if (!opened.ok) target.searchParams.set("s", "invalid");
   // 303: the browser follows with a GET to /v, without the token.

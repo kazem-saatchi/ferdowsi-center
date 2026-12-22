@@ -11,11 +11,11 @@ export default async function ElectionLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const { success, person, unavailable, message } = await verifyToken();
   if (unavailable) return <ErrorComponentSimple message={message} />;
-  if (!success || !(await mayReadElectionAdmin(person?.role, params.id))) {
+  if (!success || !(await mayReadElectionAdmin(person?.role, (await params).id))) {
     return (
       <EmptyState message="این انتخابات فقط برای مدیر سامانه در دسترس است؛ پس از انتشار نتایج، برای هیئت مدیره هم." />
     );

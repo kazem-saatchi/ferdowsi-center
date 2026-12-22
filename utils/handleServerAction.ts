@@ -171,7 +171,7 @@ export async function voterAction<T>(
   action: (voter: CookieVoter) => Promise<T>
 ): Promise<ActionResponse<T>> {
   try {
-    const found = await findCookieVoter(cookies().get(VOTER_COOKIE)?.value);
+    const found = await findCookieVoter((await cookies()).get(VOTER_COOKIE)?.value);
     if (!found.ok) {
       return { success: false, message: found.message };
     }

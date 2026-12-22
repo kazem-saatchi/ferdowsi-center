@@ -26,10 +26,10 @@ export const viewport: Viewport = {
 export default async function VotingPage({
   searchParams,
 }: {
-  searchParams: { s?: string | string[] };
+  searchParams: Promise<{ s?: string | string[] }>;
 }) {
-  const state = await getVoterPage(cookies().get(VOTER_COOKIE)?.value, {
-    invalidLink: searchParams.s === "invalid",
+  const state = await getVoterPage((await cookies()).get(VOTER_COOKIE)?.value, {
+    invalidLink: (await searchParams).s === "invalid",
   });
   return (
     <VoterApp state={state} officePhone={process.env.NEXT_PUBLIC_OFFICE_PHONE?.trim() || null} />

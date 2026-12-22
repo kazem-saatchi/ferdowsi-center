@@ -121,7 +121,7 @@ describe("GET /v/<token>", () => {
     });
 
   it("sets the voting cookie (httpOnly, Lax) and redirects to /v, without the token", async () => {
-    const response = await GET(request(token), { params: { token } });
+    const response = await GET(request(token), { params: Promise.resolve({ token }) });
     expect(response.status).toBe(303);
     const location = response.headers.get("location")!;
     expect(new URL(location).pathname).toBe("/v");
@@ -137,7 +137,7 @@ describe("GET /v/<token>", () => {
   });
 
   it("sends no-referrer, noindex, no-store and asks for the client hints", async () => {
-    const response = await GET(request(token), { params: { token } });
+    const response = await GET(request(token), { params: Promise.resolve({ token }) });
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -146,7 +146,7 @@ describe("GET /v/<token>", () => {
 
   it("sends a replaced or unknown link to the 'invalid' page and ends any session", async () => {
     const old = newToken();
-    const response = await GET(request(old), { params: { token: old } });
+    const response = await GET(request(old), { params: Promise.resolve({ token: old }) });
     expect(response.status).toBe(303);
     const location = new URL(response.headers.get("location")!);
     expect(location.pathname).toBe("/v");
@@ -156,7 +156,7 @@ describe("GET /v/<token>", () => {
   });
 
   it("opens nothing for a link-preview robot", async () => {
-    const response = await GET(request(token, "WhatsApp/2.23.20.0 A"), { params: { token } });
+    const response = await GET(request(token, "WhatsApp/2.23.20.0 A"), { params: Promise.resolve({ token }) });
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(mockDb.electionVoter.findUnique).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe("GET /v/<token>", () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => undefined)
     );
-    await GET(request(token), { params: { token } });
+    await GET(request(token), { params: Promise.resolve({ token }) });
     for (const spy of spies) {
       expect(JSON.stringify(spy.mock.calls)).not.toContain(token);
       spy.mockRestore();

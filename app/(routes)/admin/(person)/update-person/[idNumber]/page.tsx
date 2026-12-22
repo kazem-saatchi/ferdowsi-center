@@ -5,16 +5,14 @@ import { UpdatePersonForm } from "@/components/person/UpdatePersonForm";
 import { Page } from "@/components/layout/Page";
 import { useFindPersonById } from "@/tanstack/query/personQuery";
 import { useEffect } from "react";
+import { useParams } from "next/navigation";
 import { useStore } from "@/store/store";
 import { useShallow } from "zustand/react/shallow";
 import LoadingComponent from "@/components/LoadingComponent";
 import ErrorComponent from "@/components/ErrorComponent";
 
-interface UpdatePersonPageProps {
-  params: { idNumber: string };
-}
-
-export default function UpdatePersonPage({ params }: UpdatePersonPageProps) {
+export default function UpdatePersonPage() {
+  const params = useParams<{ idNumber: string }>();
   const { data, error, isError, isLoading, refetch } = useFindPersonById(
     params.idNumber
   );

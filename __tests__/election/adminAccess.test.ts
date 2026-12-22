@@ -207,7 +207,7 @@ describe("the election pages' layouts", () => {
     async (status) => {
       signInAs("MANAGER");
       electionIs(status);
-      const page = await ElectionLayout({ children: "the page", params: { id: "e1" } });
+      const page = await ElectionLayout({ children: "the page", params: Promise.resolve({ id: "e1" }) });
       expect(page).toMatchObject({ type: EmptyState });
     }
   );
@@ -215,21 +215,21 @@ describe("the election pages' layouts", () => {
   it("an election's layout shows MANAGER the page once it is published", async () => {
     signInAs("MANAGER");
     electionIs("PUBLISHED");
-    const page = await ElectionLayout({ children: "the page", params: { id: "e1" } });
+    const page = await ElectionLayout({ children: "the page", params: Promise.resolve({ id: "e1" }) });
     expect(page.props.children).toBe("the page");
   });
 
   it("an election's layout shows ADMIN the page whatever the status", async () => {
     signInAs("ADMIN");
     electionIs("DRAFT");
-    const page = await ElectionLayout({ children: "the page", params: { id: "e1" } });
+    const page = await ElectionLayout({ children: "the page", params: Promise.resolve({ id: "e1" }) });
     expect(page.props.children).toBe("the page");
   });
 
   it("an election's layout shows a USER a notice even once published", async () => {
     signInAs("USER");
     electionIs("PUBLISHED");
-    const page = await ElectionLayout({ children: "the page", params: { id: "e1" } });
+    const page = await ElectionLayout({ children: "the page", params: Promise.resolve({ id: "e1" }) });
     expect(page).toMatchObject({ type: EmptyState });
   });
 });

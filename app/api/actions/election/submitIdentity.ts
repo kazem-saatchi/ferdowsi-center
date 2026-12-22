@@ -10,5 +10,7 @@ import { voterAction } from "@/utils/handleServerAction";
  *  declaration, sealed to the inspectors. The voter comes from the voting
  *  cookie only. */
 export default async function submitIdentity(data: IdentityData) {
-  return voterAction((voter) => submit(data, voter, readDevice(headers())));
+  return voterAction(async (voter) =>
+    submit(data, voter, readDevice(await headers()))
+  );
 }
