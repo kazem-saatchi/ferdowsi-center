@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { VOTER_REFER_NOTE_MAX } from "@/schema/electionSchema";
+import { VOTER_REFER_NOTE_MAX } from "@/lib/election/input";
 import { useReferVoter } from "@/tanstack/mutation/electionMutation";
 
 /** "ارجاع به بازرس" (ELEC-14, admin only), with a required note. */

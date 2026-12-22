@@ -27,7 +27,7 @@ const NO_UNITS = "هیچ واحد فعالی برای ساخت لیست مرجع
 function parseForm<T>(schema: ZodType<T>, data: unknown): T {
   const validation = schema.safeParse(data);
   if (!validation.success) {
-    throw new Error(validation.error.errors.map((err) => err.message).join(", "));
+    throw new Error(validation.error.issues.map((err) => err.message).join(", "));
   }
   return validation.data;
 }

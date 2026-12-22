@@ -98,7 +98,7 @@ export async function createPersonsFromFile(
     const validation = addPersonSchema.safeParse(updatedRow);
     if (!validation.success) {
       throw new Error(
-        `Validation error: ${validation.error.errors
+        `Validation error: ${validation.error.issues
           .map((e) => e.message)
           .join(", ")}`
       );

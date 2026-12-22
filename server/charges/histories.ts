@@ -54,7 +54,7 @@ export async function getRelatedHistories(
   if (!validation.success) {
     return {
       success: false,
-      message: validation.error.errors.map((err) => err.message).join(", "),
+      message: validation.error.issues.map((err) => err.message).join(", "),
     };
   }
 

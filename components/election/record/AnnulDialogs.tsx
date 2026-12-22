@@ -25,7 +25,7 @@ import {
   OpenedEvidence,
 } from "@/lib/election/inspectorOpen";
 import { plaqueList } from "@/lib/election/plaques";
-import { ANNUL_REASON_MAX, ANNUL_REASON_MIN } from "@/schema/electionSchema";
+import { ANNUL_REASON_MAX, ANNUL_REASON_MIN } from "@/lib/election/input";
 import { useAnnulVote, useRestoreVote } from "@/tanstack/mutation/electionMutation";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import KeyFileLoader from "./KeyFileLoader";

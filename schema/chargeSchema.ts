@@ -6,7 +6,7 @@ import { errorMSG } from "@/utils/messages";
  *  that fit Charge.amount, an INT4 column. A fraction or a larger number used
  *  to get past validation and fail at the database with an unclear error. */
 export const chargeAmountSchema = z
-  .number({ invalid_type_error: errorMSG.invalidAmount })
+  .number({ error: errorMSG.invalidAmount })
   .int(errorMSG.invalidAmount)
   .min(-INT4_MAX, errorMSG.invalidAmount)
   .max(INT4_MAX, errorMSG.invalidAmount);
@@ -59,7 +59,7 @@ export type AddRentAllKiosksData = z.infer<typeof addRentAllKiosksSchema>;
  *  Int columns store them. A fraction used to pass and fail at the database;
  *  a negative one priced units below nothing. */
 const referenceAmountSchema = z
-  .number({ invalid_type_error: errorMSG.invalidReferenceAmount })
+  .number({ error: errorMSG.invalidReferenceAmount })
   .int(errorMSG.invalidReferenceAmount)
   .min(0, errorMSG.invalidReferenceAmount)
   .max(INT4_MAX, errorMSG.invalidReferenceAmount);

@@ -11,7 +11,7 @@ export const PaymentTypeValue = Object.values(PrismaPaymentType) as [
 /** Payment.amount is INT4: refuse anything past it here with a readable
  *  message, rather than let the insert fail with a database error. */
 export const paymentAmountSchema = z
-  .number({ invalid_type_error: errorMSG.invalidAmount })
+  .number({ error: errorMSG.invalidAmount })
   .int(errorMSG.invalidAmount)
   .positive(errorMSG.invalidAmount)
   .max(INT4_MAX, errorMSG.invalidAmount);

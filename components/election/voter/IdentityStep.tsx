@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Info, Lock } from "lucide-react";
 import type { PublicVoter } from "@/server/elections/voterPage";
 import { Button } from "@/components/ui/button";
-import { latinDigits } from "@/schema/electionSchema";
+import { latinDigits } from "@/lib/election/input";
 import { JALALI_MONTHS, jalaliMonthDays } from "@/lib/election/evidence";
 import { plaqueList } from "@/lib/election/plaques";
 import { currentJalaliYear } from "@/utils/localeDate";

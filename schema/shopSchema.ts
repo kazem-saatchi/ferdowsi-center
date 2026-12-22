@@ -3,6 +3,10 @@ import { ShopType } from "@prisma/client";
 
 const ShopTypeValues = Object.values(ShopType) as [string, ...string[]];
 
+/** Any UUID-shaped id. Not `z.uuid()`: since Zod 4 that also checks the
+ *  version digits, and would refuse an id the database already holds. */
+const anyUuid = (message: string) => z.guid({ error: message });
+
 //--------------------------------------------------------------------------------------
 export const addShopSchema = z.object({
   plaque: z.number(),
@@ -11,11 +15,8 @@ export const addShopSchema = z.object({
     .min(1, { message: "مساحت باید یک عدد مثبت بالاتر از صفر باشد." }),
   floor: z.number().int({ message: "طبقه باید یک عدد باشد" }),
   type: z.enum(ShopTypeValues),
-  ownerId: z.string().uuid({ message: "Owner ID must be a valid UUID." }),
-  renterId: z
-    .string()
-    .uuid({ message: "Renter ID must be a valid UUID." })
-    .nullable(),
+  ownerId: anyUuid("Owner ID must be a valid UUID."),
+  renterId: anyUuid("Renter ID must be a valid UUID.").nullable(),
   bankCardMonthly: z.string(),
   bankCardYearly: z.string(),
   rentAmount: z
@@ -26,7 +27,7 @@ export const addShopSchema = z.object({
     .number()
     .min(0, { message: "مبلغ شارژ باید یک عدد مثبت باشد." })
     .optional(),
-  rentDate: z.string().datetime().optional(),
+  rentDate: z.iso.datetime().optional(),
 });
 
 export type AddShopData = z.infer<typeof addShopSchema>;
@@ -51,7 +52,7 @@ export const shopHistoryTypeEnum = z.enum([
 export const updateShopOwner = z.object({
   shopId: z.string(),
   ownerId: z.string(),
-  startDate: z.string().datetime(),
+  startDate: z.iso.datetime(),
 });
 
 export type UpdateShopOwnerData = z.infer<typeof updateShopOwner>;
@@ -59,7 +60,7 @@ export type UpdateShopOwnerData = z.infer<typeof updateShopOwner>;
 export const updateShopRenter = z.object({
   shopId: z.string(),
   renterId: z.string(),
-  startDate: z.string().datetime(),
+  startDate: z.iso.datetime(),
 });
 
 export type UpdateShopRenterData = z.infer<typeof updateShopRenter>;
@@ -67,7 +68,7 @@ export type UpdateShopRenterData = z.infer<typeof updateShopRenter>;
 export const endShopRenter = z.object({
   shopId: z.string(),
   renterId: z.string(),
-  endDate: z.string().datetime(),
+  endDate: z.iso.datetime(),
 });
 
 export type EndShopRenterData = z.infer<typeof endShopRenter>;
@@ -75,7 +76,7 @@ export type EndShopRenterData = z.infer<typeof endShopRenter>;
 export const updateShopStatusSchema = z.object({
   shopId: z.string(),
   newStatus: z.enum(["ACTIVATE", "INACTIVATE"]),
-  date: z.string().datetime(),
+  date: z.iso.datetime(),
 });
 
 export type UpdateShopStatusData = z.infer<typeof updateShopStatusSchema>;

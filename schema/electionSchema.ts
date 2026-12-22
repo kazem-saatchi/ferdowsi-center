@@ -8,17 +8,15 @@ import {
   CANDIDATE_BIO_MAX,
   CANDIDATE_STATEMENT_MAX,
 } from "@/lib/election/labels";
+import {
+  ANNUL_REASON_MAX,
+  ANNUL_REASON_MIN,
+  latinDigits,
+  VOTER_REFER_NOTE_MAX,
+} from "@/lib/election/input";
 import { MESSAGE_TEMPLATE_MAX } from "@/lib/election/template";
 import { SMS_EXPORT_FILTERS } from "@/lib/election/linkStatus";
 import { DOCUMENT_TYPES, jalaliMonthDays } from "@/lib/election/evidence";
-
-/** Persian and Arabic digits to Latin, so a national ID or phone typed on a
- *  Persian keyboard matches the one on file. */
-export function latinDigits(value: string): string {
-  return value
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
-}
 
 const id = z.string().min(1, errorMSG.invalidInput);
 const text = (max: number) => z.string().trim().max(max);
@@ -141,9 +139,9 @@ function checkMandate(
   ctx: z.RefinementCtx
 ) {
   if (!mandate || !mandate.date || !mandate.signer) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.mandateRequired });
+    ctx.addIssue({ code: "custom", message: errorMSG.mandateRequired });
   } else if (!mandate.archived) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.mandateNotArchived });
+    ctx.addIssue({ code: "custom", message: errorMSG.mandateNotArchived });
   }
 }
 
@@ -163,7 +161,7 @@ export const addCandidateSchema = z
     if (value.kind !== "REPRESENTATIVE") return;
     if (!value.representativeId === !value.newRepresentative) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: errorMSG.representativeRequired,
       });
     }
@@ -280,14 +278,14 @@ export type ClientInfoData = z.input<typeof clientInfoSchema>;
  *  hint in the form. No message here repeats what was typed. */
 const datePart = (min: number, max: number) =>
   z
-    .number({ required_error: errorMSG.birthDateRequired, invalid_type_error: errorMSG.birthDateRequired })
+    .number({ error: errorMSG.birthDateRequired })
     .int(errorMSG.birthDateInvalid)
     .min(min, errorMSG.birthDateInvalid)
     .max(max, errorMSG.birthDateInvalid);
 
 export const identitySchema = z.object({
   nationalId: z
-    .string({ required_error: errorMSG.nationalIdRequired })
+    .string({ error: errorMSG.nationalIdRequired })
     .transform((value) => latinDigits(value).replace(/[\s\-_.‐-―]/g, ""))
     .pipe(
       z
@@ -303,10 +301,10 @@ export const identitySchema = z.object({
         month: datePart(1, 12),
         day: datePart(1, 31),
       },
-      { required_error: errorMSG.birthDateRequired, invalid_type_error: errorMSG.birthDateRequired }
+      { error: errorMSG.birthDateRequired }
     )
     .refine((date) => date.day <= jalaliMonthDays(date.month), errorMSG.birthDateInvalid),
-  declared: z.literal(true, { errorMap: () => ({ message: errorMSG.declarationRequired }) }),
+  declared: z.literal(true, { error: errorMSG.declarationRequired }),
   browser: clientInfoSchema,
 });
 export type IdentityData = z.input<typeof identitySchema>;
@@ -333,20 +331,20 @@ export const castBallotSchema = ballotChoicesSchema.extend({ browser: clientInfo
 export type CastBallotData = z.input<typeof castBallotSchema>;
 const seenDocumentSchema = z.object(
   {
-    seen: z.literal(true, { errorMap: () => ({ message: errorMSG.documentNotSeen }) }),
-    type: z.enum(DOCUMENT_TYPES, { errorMap: () => ({ message: errorMSG.documentTypeRequired }) }),
+    seen: z.literal(true, { error: errorMSG.documentNotSeen }),
+    type: z.enum(DOCUMENT_TYPES, { error: errorMSG.documentTypeRequired }),
     number: z
-      .string({ required_error: errorMSG.documentNumberRequired })
+      .string({ error: errorMSG.documentNumberRequired })
       .trim()
       .min(1, errorMSG.documentNumberRequired)
       .max(60),
   },
-  { required_error: errorMSG.documentNotSeen, invalid_type_error: errorMSG.documentNotSeen }
+  { error: errorMSG.documentNotSeen }
 );
 
 const proxyText = (max: number) =>
   z
-    .string({ required_error: errorMSG.proxyDocRequired, invalid_type_error: errorMSG.proxyDocRequired })
+    .string({ error: errorMSG.proxyDocRequired })
     .trim()
     .min(1, errorMSG.proxyDocRequired)
     .max(max);
@@ -358,9 +356,9 @@ const proxyDocSchema = z.object(
     number: proxyText(60),
     date: proxyText(40),
     notaryOffice: proxyText(120),
-    archived: z.literal(true, { errorMap: () => ({ message: errorMSG.proxyDocNotArchived }) }),
+    archived: z.literal(true, { error: errorMSG.proxyDocNotArchived }),
   },
-  { required_error: errorMSG.proxyDocRequired, invalid_type_error: errorMSG.proxyDocRequired }
+  { error: errorMSG.proxyDocRequired }
 );
 
 /** A vote recorded at the office (ELEC-08): in person, or by a
@@ -388,7 +386,7 @@ export const officeVoteSchema = z
   ])
   .superRefine((value, ctx) => {
     if (value.channel === "PROXY" && !value.representativeId === !value.newRepresentative) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorMSG.proxyRepresentativeRequired });
+      ctx.addIssue({ code: "custom", message: errorMSG.proxyRepresentativeRequired });
     }
   });
 export type OfficeVoteData = z.input<typeof officeVoteSchema>;
@@ -401,7 +399,6 @@ export type OfficeVoteData = z.input<typeof officeVoteSchema>;
 export const voterRecordSchema = z.object({ electionId: id, voterId: id });
 export type VoterRecordData = z.input<typeof voterRecordSchema>;
 
-export const VOTER_REFER_NOTE_MAX = 500;
 export const referVoterSchema = z.object({
   electionId: id,
   voterId: id,
@@ -418,14 +415,11 @@ export const reviewEvidenceSchema = z.object({
   electionId: id,
   voterId: id,
   result: z.enum(EVIDENCE_RESULTS, {
-    errorMap: () => ({ message: errorMSG.evidenceResultRequired }),
+    error: errorMSG.evidenceResultRequired,
   }),
   note: text(500).optional().default(""),
 });
 export type ReviewEvidenceData = z.input<typeof reviewEvidenceSchema>;
-
-export const ANNUL_REASON_MIN = 10;
-export const ANNUL_REASON_MAX = 500;
 
 /** What the inspector's browser read from the voter's sealed ballot link:
  *  the ballot id and the nonce, checked on the server against ballotCheck. */
