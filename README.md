@@ -11,7 +11,7 @@ bun run dev
 
 Run the tests with `bun run test`. They are written for Jest; `bun test` starts Bun's own test runner instead and will not work.
 
-`vercel.json` pins the Bun version Vercel installs with, because its built-in one may be too old to read `bun.lock` and would then ignore it. When you update Bun, update it there too.
+Vercel picks its Bun version from `bun.lock`. `vercel.json` adds `--frozen-lockfile`, so a build fails instead of installing other versions than the ones in `bun.lock`.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
