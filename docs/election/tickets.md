@@ -14,7 +14,7 @@ Decisions and open questions are in [README.md](README.md). Each ticket is sized
 | ELEC-08 | Proxy and in-person votes | 07 |
 | ELEC-09 | Close and count | 07 |
 | ELEC-10 | Publish results to owners | 09 |
-| ELEC-11 | Minutes PDF and participation Excel | 09 |
+| ELEC-11 | Minutes and participation Excel | 09 |
 | ELEC-12 | Audit log and suspicious-activity report | 07 |
 | ELEC-13 | Tests | each ticket adds its own |
 | ELEC-14 | Voter record, inspector page, verification and annulment | 07, 12 |
@@ -467,9 +467,9 @@ Route `app/(routes)/(public)/v/[token]`. Mobile-first, RTL, no login, `noindex`,
 
 ---
 
-## ELEC-11: Minutes PDF and participation Excel
+## ELEC-11: Minutes and participation Excel
 
-- صورتجلسه PDF (jspdf, Persian font): title, dates, total voters and weight, turnout against quorum, results per race with elected and alternates, ties, blank ballots, annulments (count, and each with owner, reason, who annulled, and whether a revote was allowed), and signature lines for the supervisors.
+- صورتجلسه Excel (was a PDF until the app dropped PDF export): title, dates, total voters and weight, turnout against quorum, results per race with elected and alternates, ties, blank ballots, annulments (count, and each with owner, reason, who annulled, and whether a revote was allowed), and signature lines for the supervisors.
 - Participation Excel: voter, plaques, weight, voted yes/no, channel, voted at, annulled (with reason). No choices.
 
 ---

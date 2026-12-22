@@ -30,10 +30,7 @@ import {
   sortRentBalances,
   summarizeRentBalances,
 } from "@/utils/rentBalance";
-import {
-  exportRentsBalanceToExcel,
-  exportRentsBalanceToPDF,
-} from "@/utils/rentBalanceExport";
+import { exportRentsBalanceToExcel } from "@/utils/rentBalanceExport";
 import { useMemo, useState } from "react";
 import Pager from "@/components/Pager";
 import ListToolbar from "@/components/table/ListToolbar";
@@ -100,14 +97,8 @@ export default function AllRentsBalancePage() {
         <PageTitle>{labels.allRentsBalance}</PageTitle>
       </PageHeader>
       <PageBody>
-        {/* Downloads cover every unit in plaque order, whatever the filters. */}
+        {/* The download covers every unit in plaque order, whatever the filters. */}
         <div className="flex flex-row items-center justify-start gap-2 mb-4">
-          <Button
-            disabled={!rows?.length}
-            onClick={() => exportRentsBalanceToPDF(rows ?? [])}
-          >
-            {labels.downloadAsPDF}
-          </Button>
           <Button
             disabled={!rows?.length}
             onClick={() =>

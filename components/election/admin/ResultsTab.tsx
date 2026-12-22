@@ -11,7 +11,6 @@ import {
   CircleX,
   FilePenLine,
   FileSpreadsheet,
-  FileText,
   Info,
   ListChecks,
   Megaphone,
@@ -255,26 +254,26 @@ function Turnout({ results }: { results: ElectionResults }) {
 /** A file name without the characters Windows refuses. */
 const fileSafe = (text: string) => text.replace(/[\\/:*?"<>|]+/g, " ").trim();
 
-/** ELEC-11: the minutes PDF and the participation Excel, both made in the
- *  browser. jsPDF, ExcelJS and the font load only when asked for. */
+/** ELEC-11: the minutes and the participation list, both Excel files made in
+ *  the browser. ExcelJS loads only when asked for. */
 function Downloads({ results }: { results: ElectionResults }) {
-  const [busy, setBusy] = useState<"pdf" | "excel" | null>(null);
+  const [busy, setBusy] = useState(false);
   const title = fileSafe(results.election.title);
 
   const minutes = async () => {
-    setBusy("pdf");
+    setBusy(true);
     try {
-      const { downloadMinutesPdf } = await import("@/utils/electionMinutesPdf");
-      downloadMinutesPdf(buildMinutes(results, new Date()), `صورتجلسه ${title}`);
+      const { downloadMinutesExcel } = await import("@/utils/electionMinutesExcel");
+      await downloadMinutesExcel(buildMinutes(results, new Date()), `صورتجلسه ${title}`);
     } catch (error) {
       toast.error((error as Error).message || labels.somethingWentWrong);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   const participation = async () => {
-    setBusy("excel");
+    setBusy(true);
     try {
       const response = await getParticipation(results.election.id);
       if (!response.success || !response.data) {
@@ -291,16 +290,16 @@ function Downloads({ results }: { results: ElectionResults }) {
     } catch (error) {
       toast.error((error as Error).message || labels.somethingWentWrong);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={minutes} disabled={busy !== null}>
-        <FileText className="me-1 h-4 w-4" /> صورتجلسه (PDF)
+      <Button variant="outline" onClick={minutes} disabled={busy}>
+        <FileSpreadsheet className="me-1 h-4 w-4" /> اکسل صورتجلسه
       </Button>
-      <Button variant="outline" onClick={participation} disabled={busy !== null}>
+      <Button variant="outline" onClick={participation} disabled={busy}>
         <FileSpreadsheet className="me-1 h-4 w-4" /> اکسل مشارکت (بدون انتخاب‌ها)
       </Button>
     </div>

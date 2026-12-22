@@ -51,7 +51,7 @@ The tickets are in [tickets.md](tickets.md). UI mockups go in [mockups/](mockups
 - **Two new kinds of caller** that the existing wrappers don't cover: the voter (no login, signed voting cookie) and the inspector (logged in, any role, must be an inspector of that election). Each gets its own wrapper, and `__tests__/auth/actionPermissions.test.ts` learns to accept them.
 - The public voting page is `app/(routes)/(public)/v/[token]/` and needs no login.
 - No file uploads yet (no bucket). Once one is set up, candidate photos and document scans can use `server/buckets/uploads.ts`.
-- Excel export through `exceljs`, the minutes PDF through `jspdf` + `jspdf-autotable` and the Persian font already in `font/`.
+- Excel export through `exceljs`, for the participation list and the minutes (صورتجلسه).
 - Person names are denormalized onto the new rows, as elsewhere (free-tier DB budget).
 - New tables are in the `public` schema on Supabase, so each migration must `ENABLE ROW LEVEL SECURITY` on them (the app never uses the Data API).
 

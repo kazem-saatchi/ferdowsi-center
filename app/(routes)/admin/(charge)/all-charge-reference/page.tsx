@@ -20,8 +20,7 @@ import {
   exportChargeReferenceToExcel,
   type ChargeReferenceVariant,
 } from "@/utils/chargeReferenceExcel";
-import { exportToPDF } from "@/utils/tableExport";
-import { Download, FileText } from "lucide-react";
+import { Download } from "lucide-react";
 import Pager from "@/components/Pager";
 import ListToolbar from "@/components/table/ListToolbar";
 import { useClientList } from "@/hooks/useClientList";
@@ -32,15 +31,6 @@ const VARIANTS: Record<"CHARGE" | "ANNUAL" | "RENT", ChargeReferenceVariant> = {
   ANNUAL: "yearly",
   RENT: "rent",
 };
-
-const PDF_COLUMNS = [
-  { header: labels.referenceYear, accessor: "year" },
-  { header: labels.referenceAmount, accessor: "totalAmount" },
-  { header: labels.metricAmount, accessor: "metricAmount" },
-  { header: labels.constAmount, accessor: "constantAmount" },
-  { header: labels.areaM2, accessor: "area" },
-  { header: labels.plaque, accessor: "plaque" },
-];
 
 export default function ChargeReferenceListPage() {
   const { data, isLoading, isError, error, refetch } =
@@ -127,14 +117,6 @@ export default function ChargeReferenceListPage() {
       variant: VARIANTS[tableType],
       shopTypeFilter,
       fileName: reportTitle,
-    });
-  };
-
-  const handleExportPDF = () => {
-    exportToPDF({
-      fileName: reportTitle,
-      data: tableData,
-      columns: PDF_COLUMNS,
     });
   };
 
@@ -243,15 +225,6 @@ export default function ChargeReferenceListPage() {
             </div>
           </div>
           <div className="flex flex-row flex-wrap sm:flex-col sm:items-end gap-2">
-            <Button
-              onClick={handleExportPDF}
-              className="w-44"
-              variant="outline"
-              disabled={tableData.length === 0}
-            >
-              <FileText className="me-2 h-4 w-4" />
-              {labels.downloadAsPDF}
-            </Button>
             <Button
               onClick={handleExportExcel}
               className="w-44"

@@ -1,11 +1,6 @@
-// The صورتجلسه (ELEC-11): what the minutes PDF says, built from the results as
-// plain tables of text. utils/electionMinutesPdf.ts only lays them out, so
-// the content is tested here without a PDF. Client-safe (type-only imports).
-//
-// jsPDF has no bidi support: a cell that mixes Persian words with digits
-// prints in the wrong order ("۲ ماه" comes out "ماه ۲"). So every cell here is
-// either words or a number, never both, and units go in the label instead
-// ("وزن (متر مربع)").
+// The صورتجلسه (ELEC-11): what the minutes say, built from the results as
+// plain tables of text. utils/electionMinutesExcel.ts only lays them out, so
+// the content is tested here on its own. Client-safe (type-only imports).
 
 import type { VoteWeighting } from "@prisma/client";
 import type {
@@ -65,7 +60,7 @@ function candidateName(c: CandidateResult): string {
   return c.isRepresentative ? `${c.personName} ـ نماینده‌ی ${c.ownerName}` : c.personName;
 }
 
-/** Plaques for a PDF cell: digits and commas only. */
+/** Plaques for one cell: digits and commas only. */
 export function plaqueCell(plaques: number[]): string {
   return plaques.map((p) => toPersianDigits(p)).join("، ");
 }

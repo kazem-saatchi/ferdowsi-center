@@ -16,7 +16,6 @@ import { labels } from "@/utils/label";
 import { ShopsBalanceYearlyTable } from "@/components/balance/ShopsBalanceYearlyTable";
 import { ShopsBalanceToolbar } from "@/components/balance/ShopsBalanceToolbar";
 import { useGetAllShopsBalance } from "@/tanstack/query/balanceQuery";
-import { convertToShopsBalanceData } from "@/utils/calculateBalanceClient";
 import Pager from "@/components/Pager";
 import ListToolbar from "@/components/table/ListToolbar";
 import { useClientList } from "@/hooks/useClientList";
@@ -32,10 +31,9 @@ export default function AllShopsYearlyBalancePage() {
     refetch,
   } = useGetAllShopsBalance(proprietor);
 
-  const { minDebt, setAllBalances, setAllBalanceDetails } = useStore(
+  const { minDebt, setAllBalanceDetails } = useStore(
     useShallow((state) => ({
       minDebt: state.allBalanceMinDebt,
-      setAllBalances: state.setAllBalances,
       setAllBalanceDetails: state.setAllBalanceDetails,
     }))
   );
@@ -51,12 +49,11 @@ export default function AllShopsYearlyBalancePage() {
     (shop) => minDebt === null || shop.totalBalance < -minDebt
   );
 
-  // The store feeds the PDF/Excel exports, which read it on click.
+  // The store feeds the Excel export, which reads it on click.
   useEffect(() => {
     if (!shopsData) return;
-    setAllBalances(convertToShopsBalanceData(shopsData));
     setAllBalanceDetails(shopsData);
-  }, [shopsData, setAllBalances, setAllBalanceDetails]);
+  }, [shopsData, setAllBalanceDetails]);
 
   if (isLoading) {
     return <LoadingComponent text={labels.loadingData} />;

@@ -100,11 +100,6 @@ function results(over: Partial<ElectionResults> = {}): ElectionResults {
 const value = (minutes: Minutes, label: string) =>
   minutes.tables.flatMap((t) => (t.head ? [] : t.rows)).find((row) => row[0] === label)?.[1];
 
-/** A cell that mixes Persian words with digits: jsPDF prints it out of
- *  order. Digits with separators only ("۴۰۲، ۴۰۳", "۵۰.۰٪") are fine. */
-const mixed = (cell: string) =>
-  /[\u0600-\u06ff]/.test(cell.replace(/[۰-۹٫٪،]/g, "")) && /[0-9۰-۹]/.test(cell);
-
 describe("buildMinutes", () => {
   it("has the title, the dates and the weighting", () => {
     const minutes = buildMinutes(results(), printed);
@@ -175,7 +170,7 @@ describe("buildMinutes", () => {
     ]);
   });
 
-  it("names the unit for area weighting and keeps numbers apart from words", () => {
+  it("names the unit for area weighting", () => {
     const base = results();
     const minutes = buildMinutes(
       { ...base, election: { ...base.election, weighting: "BY_AREA" } },
@@ -183,9 +178,6 @@ describe("buildMinutes", () => {
     );
     expect(value(minutes, "کل وزن (متر مربع)")).toBe("۱۰");
     expect(value(minutes, "روش وزن‌دهی")).toBe("بر اساس متراژ");
-    const cells = minutes.tables.flatMap((t) => [...(t.head ?? []), ...t.rows.flat()]);
-    // Labels hold a unit in brackets, never a number; values never mix.
-    expect(cells.filter(mixed)).toEqual([]);
   });
 
   it("writes weights to one decimal", () => {

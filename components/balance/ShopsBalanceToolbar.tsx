@@ -23,14 +23,14 @@ import { useStore } from "@/store/store";
 import { formatNumber } from "@/utils/formatNumber";
 import { labels } from "@/utils/label";
 import BalanceAmount from "./BalanceAmount";
-import type { ShopsBalanceVariant } from "@/utils/shopsBalanceExcel";
+import type { ShopsBalanceExportOptions } from "@/store/balanceSlice";
 
 /** Debt thresholds the list can be narrowed to, in rials. */
 const DEBT_THRESHOLDS = [50_000_000, 100_000_000];
 
 interface ShopsBalanceToolbarProps {
   /** Which report the Excel exports should build. */
-  variant: ShopsBalanceVariant;
+  variant: ShopsBalanceExportOptions["variant"];
   /** Sum of every balance on screen, shown beside the controls. */
   totalBalance: number;
   lastBankTransactionDate?: Date | null;
@@ -45,22 +45,18 @@ export function ShopsBalanceToolbar({
 }: ShopsBalanceToolbarProps) {
   const {
     minDebt,
-    setAllBalanceFiltered,
-    exportAllBalanceToPDF,
-    exportAllBalanceToPDFFiltered,
+    setAllBalanceMinDebt,
     exportShopsBalanceToExcel,
   } = useStore(
     useShallow((state) => ({
       minDebt: state.allBalanceMinDebt,
-      setAllBalanceFiltered: state.setAllBalanceFiltered,
-      exportAllBalanceToPDF: state.exportAllBalanceToPDF,
-      exportAllBalanceToPDFFiltered: state.exportAllBalanceToPDFFiltered,
+      setAllBalanceMinDebt: state.setAllBalanceMinDebt,
       exportShopsBalanceToExcel: state.exportShopsBalanceToExcel,
     }))
   );
 
   const handleFilter = (value: string) => {
-    setAllBalanceFiltered(value === "all" ? null : Number(value));
+    setAllBalanceMinDebt(value === "all" ? null : Number(value));
   };
 
   const handleExportExcel = (filtered: boolean) => {
@@ -117,14 +113,8 @@ export function ShopsBalanceToolbar({
           <DropdownMenuContent>
             <DropdownMenuLabel>{labels.downloadOptions}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={exportAllBalanceToPDF}>
-              {labels.downloadAsPDF}
-            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleExportExcel(false)}>
               {labels.downloadAsExcel}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={exportAllBalanceToPDFFiltered}>
-              {labels.downloadAsPDFFiltered}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleExportExcel(true)}>
               {labels.downloadAsExcelFiltered}
