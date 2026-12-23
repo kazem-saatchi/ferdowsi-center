@@ -14,10 +14,26 @@ export function useFindPersonById(id: string) {
   });
 }
 
-export function useFindAllPersons() {
+type AllPersonsResult = Awaited<ReturnType<typeof findPersonAll>>;
+
+const onlyActive = (result: AllPersonsResult): AllPersonsResult =>
+  result.data
+    ? {
+        ...result,
+        data: {
+          ...result.data,
+          persons: result.data.persons.filter((person) => person.isActive),
+        },
+      }
+    : result;
+
+/** People for the searches and pickers: active ones only, unless
+ *  `includeInactive`. Both forms share one cached request. */
+export function useFindAllPersons({ includeInactive = false } = {}) {
   return useQuery({
     queryKey: ["all-persons"],
     queryFn: async () => await findPersonAll(),
+    select: includeInactive ? undefined : onlyActive,
   });
 }
 export function usePersonsByShop(shopId: string) {

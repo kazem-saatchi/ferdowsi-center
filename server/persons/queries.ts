@@ -80,6 +80,7 @@ export async function searchPersons(
   return db.person.findMany({
     where: {
       visable: true,
+      isActive: true,
       AND: words.map((word) => ({
         OR: arabicLetterVariants(word).flatMap((variant) => [
           { firstName: { contains: variant, mode: "insensitive" as const } },

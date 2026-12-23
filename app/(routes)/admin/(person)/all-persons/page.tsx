@@ -22,16 +22,20 @@ import type { SafePerson } from "@/schema/personSchema";
 type StatusFilter = "all" | "active" | "inactive";
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: labels.all },
   { value: "active", label: labels.active },
   { value: "inactive", label: labels.inactive },
+  { value: "all", label: labels.all },
 ];
 
 /** Every person, with the search that used to live on its own page: name,
- *  national ID and both phone numbers, in any digit script. */
+ *  national ID and both phone numbers, in any digit script. Inactive people
+ *  show only under their own filter; this is the one place to find them, and
+ *  to make them active again. */
 export default function AllPersonsPage() {
-  const { data, isLoading, isError, error, refetch } = useFindAllPersons();
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const { data, isLoading, isError, error, refetch } = useFindAllPersons({
+    includeInactive: true,
+  });
+  const [status, setStatus] = useState<StatusFilter>("active");
 
   const list = useClientList<SafePerson>(
     data?.data?.persons,

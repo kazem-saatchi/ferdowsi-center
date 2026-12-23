@@ -1,5 +1,7 @@
 import addPerson from "@/app/api/actions/person/addPerson";
 import addPersonsFromFile from "@/app/api/actions/person/addPersonsFromFile";
+import deactivatePersonById from "@/app/api/actions/person/deactivatePerson";
+import searchPersons from "@/app/api/actions/election/searchPersons";
 import deletePersonById from "@/app/api/actions/person/deletePerson";
 import findPersonAll from "@/app/api/actions/person/findPersonAll";
 import findPersonById from "@/app/api/actions/person/findPersonById";
@@ -22,6 +24,8 @@ jest.mock("@/lib/db", () => {
   });
   const m = {
     person: model(), shop: model(), shopHistory: model(), charge: model(), payment: model(), session: model(),
+    electionInspector: model(), electionCandidate: model(), electionVoter: model(),
+    election: model(), electionAccessLog: model(),
     $transaction: jest.fn(),
   };
   return { db: m };
@@ -47,7 +51,7 @@ jest.mock("@/utils/handleServerAction", () => {
       return { success: false, message: (e as Error).message };
     }
   };
-  return { handleServerAction: run, adminWriteAction: run, adminReadAction: run };
+  return { handleServerAction: run, adminWriteAction: run, adminReadAction: run, electionAdminReadAction: run };
 });
 
 const cookieSet = jest.fn();
@@ -216,14 +220,21 @@ describe("updatePersonRole / deletePersonById", () => {
 
   it("deletes a person with no records, and their sessions", async () => {
     mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), _count: noRecords });
-    expect((await deletePersonById("p1")).success).toBe(true);
+    expect((await deletePersonById("p1")).data?.deleted).toBe(true);
     expect(mock.person.delete.mock.calls[0][0]).toEqual({ where: { id: "p1" } });
     expect(mock.session.deleteMany).toHaveBeenCalledWith({ where: { personId: "p1" } });
   });
 
   it.each(Object.keys(noRecords))("refuses a person with %s", async (relation) => {
     mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), _count: { ...noRecords, [relation]: 1 } });
-    expect(await deletePersonById("p1")).toEqual({ success: false, message: errorMSG.personHasRecords });
+    expect(await deletePersonById("p1")).toEqual({ success: true, data: { deleted: false, message: errorMSG.personHasRecords } });
+    expect(mock.person.delete).not.toHaveBeenCalled();
+  });
+
+  it.each(["electionInspector", "electionCandidate", "electionVoter", "election", "electionAccessLog"])("refuses a person named in %s", async (table) => {
+    mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), _count: noRecords });
+    mock[table].count.mockResolvedValueOnce(1);
+    expect(await deletePersonById("p1")).toEqual({ success: true, data: { deleted: false, message: errorMSG.personInElection } });
     expect(mock.person.delete).not.toHaveBeenCalled();
   });
 
@@ -238,7 +249,32 @@ describe("updatePersonRole / deletePersonById", () => {
   });
 });
 
+describe("deactivatePersonById", () => {
+  it("keeps the person and marks them inactive", async () => {
+    mock.person.findUnique.mockResolvedValue(personRow("p1"));
+    expect((await deactivatePersonById("p1")).success).toBe(true);
+    expect(mock.person.update.mock.calls[0][0]).toEqual({ where: { id: "p1" }, data: { isActive: false } });
+    expect(mock.person.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses oneself, the last admin and an unknown person", async () => {
+    expect(await deactivatePersonById("admin")).toEqual({ success: false, message: errorMSG.cannotDeactivateSelf });
+    mock.person.findUnique.mockResolvedValue({ ...personRow("p1"), role: "ADMIN" });
+    mock.person.count.mockResolvedValue(0);
+    expect(await deactivatePersonById("p1")).toEqual({ success: false, message: errorMSG.lastAdmin });
+    mock.person.findUnique.mockResolvedValue(null);
+    expect(await deactivatePersonById("p2")).toEqual({ success: false, message: errorMSG.userNotFound });
+    expect(mock.person.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("person reads", () => {
+  it("searches active people only", async () => {
+    mock.person.findMany.mockResolvedValue([personRow("p1")]);
+    expect((await searchPersons({ query: "نام" })).success).toBe(true);
+    expect(mock.person.findMany.mock.calls[0][0].where).toMatchObject({ visable: true, isActive: true });
+  });
+
   it("lists visible people without their password", async () => {
     mock.person.findMany.mockResolvedValue([personRow("p1")]);
     expect((await findPersonAll()).data?.persons).toEqual([personRow("p1")]);

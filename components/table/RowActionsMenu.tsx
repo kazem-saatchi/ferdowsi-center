@@ -17,15 +17,18 @@ export type RowAction = { label: string; href: string };
 
 /** A row's links behind one "⋯" button. Four link columns pushed the persons
  *  and units lists far past a phone's width, with the actions hidden at the
- *  end of a horizontal scroll; one menu column fits. `edit` sits last, after a
- *  separator, as the one action that changes data. */
+ *  end of a horizontal scroll; one menu column fits. `edit` and `remove` sit
+ *  last, after a separator, as the actions that change data. */
 export default function RowActionsMenu({
   actions,
   edit,
+  remove,
   rowLabel,
 }: {
   actions: RowAction[];
   edit?: RowAction;
+  /** Deletes the row. The caller asks for confirmation. */
+  remove?: { label: string; onSelect: () => void; disabled?: boolean };
   /** Names the row for screen readers, e.g. "واحد ۱۰۳". */
   rowLabel: string;
 }) {
@@ -48,12 +51,23 @@ export default function RowActionsMenu({
             <Link href={action.href}>{action.label}</Link>
           </DropdownMenuItem>
         ))}
-        {edit && canWrite && (
+        {(edit || remove) && canWrite && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href={edit.href}>{edit.label}</Link>
-            </DropdownMenuItem>
+            {edit && (
+              <DropdownMenuItem asChild>
+                <Link href={edit.href}>{edit.label}</Link>
+              </DropdownMenuItem>
+            )}
+            {remove && (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                disabled={remove.disabled}
+                onSelect={remove.onSelect}
+              >
+                {remove.label}
+              </DropdownMenuItem>
+            )}
           </>
         )}
       </DropdownMenuContent>

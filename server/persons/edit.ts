@@ -270,16 +270,27 @@ export async function updatePersonRole(
   return { message: successMSG.personUpdated, lastName: updatedPerson.lastName };
 }
 
+export interface DeletePersonResponse {
+  /** False when the person has records: nothing was changed, and `message`
+   *  says why. The caller can offer `deactivatePerson` instead. */
+  deleted: boolean;
+  message: string;
+}
+
 /**
  * Deletes a person who has no records. Units, history, charges and payments all
  * point at the person, so deleting one who has any failed on the database's
- * foreign keys with a raw error; deactivating keeps the records and locks the
- * person out. An admin cannot delete themself.
+ * foreign keys with a raw error; `deactivatePerson` keeps the records and locks
+ * the person out. An admin cannot delete themself.
+ *
+ * Election rows carry no foreign key to the person, so the database would let
+ * the delete through and leave, say, an election without its inspector's
+ * account, or a log entry without its actor. They are checked here instead.
  */
 export async function deletePerson(
   id: string,
   actor: SafePerson
-): Promise<{ message: string }> {
+): Promise<DeletePersonResponse> {
   if (id === actor.id) {
     throw new Error(errorMSG.cannotDeleteSelf);
   }
@@ -307,7 +318,18 @@ export async function deletePerson(
   }
 
   if (Object.values(person._count).some((count) => count > 0)) {
-    throw new Error(errorMSG.personHasRecords);
+    return { deleted: false, message: errorMSG.personHasRecords };
+  }
+
+  const electionRows = await Promise.all([
+    db.electionInspector.count({ where: { personId: id } }),
+    db.electionCandidate.count({ where: { OR: [{ personId: id }, { ownerId: id }] } }),
+    db.electionVoter.count({ where: { OR: [{ personId: id }, { proxyPersonId: id }] } }),
+    db.election.count({ where: { OR: [{ createdBy: id }, { openedBy: id }, { closedBy: id }] } }),
+    db.electionAccessLog.count({ where: { actorId: id } }),
+  ]);
+  if (electionRows.some((count) => count > 0)) {
+    return { deleted: false, message: errorMSG.personInElection };
   }
 
   await assertNotLastAdmin(person);
@@ -318,5 +340,33 @@ export async function deletePerson(
     db.person.delete({ where: { id } }),
   ]);
 
-  return { message: successMSG.personDeleted };
+  return { deleted: true, message: successMSG.personDeleted };
+}
+
+/**
+ * Deactivates a person: their records stay, they can no longer sign in, and
+ * the person searches and pickers leave them out. The persons list still shows
+ * them under its "inactive" filter, where they can be made active again.
+ */
+export async function deactivatePerson(
+  id: string,
+  actor: SafePerson
+): Promise<{ message: string }> {
+  if (id === actor.id) {
+    throw new Error(errorMSG.cannotDeactivateSelf);
+  }
+
+  const person = await db.person.findUnique({
+    where: { id },
+    select: { id: true, role: true, isActive: true },
+  });
+  if (!person) {
+    throw new Error(errorMSG.userNotFound);
+  }
+
+  await assertNotLastAdmin(person);
+
+  await db.person.update({ where: { id }, data: { isActive: false } });
+
+  return { message: successMSG.personDeactivated };
 }

@@ -737,6 +737,13 @@ export const labels = {
   confirmRenterChangeTitle: "مستاجر واحد تغییر کند؟",
   confirmStatusChangeTitle: "وضعیت واحد تغییر کند؟",
   confirmEndRentalTitle: "قرارداد اجاره پایان یابد؟",
+  confirmDeletePersonTitle: "این شخص حذف شود؟",
+  deactivate: "غیرفعال کردن",
+  offerDeactivateTitle: "به جای حذف، غیرفعال شود؟",
+  deactivateEffect:
+    "سوابق او می‌ماند، دیگر نمی‌تواند وارد شود و در جستجوی اشخاص نمایش داده نمی‌شود.",
+  alreadyInactive: "این شخص از قبل غیرفعال است.",
+  cannotBeUndone: "این کار قابل بازگشت نیست.",
   userDashboard: "داشبورد",
   myUnits: "واحدهای من",
   buildingBankReport: "گزارش بانکی مجتمع",

@@ -7,6 +7,7 @@ import { UpdatePersonData } from "@/schema/personSchema";
 import updatePersonInfo from "@/app/api/actions/person/updatePerson";
 import { UpdatePersonRoleData } from "@/schema/personSchema";
 import updatePersonRole from "@/app/api/actions/person/updatePersonRule";
+import deactivatePersonById from "@/app/api/actions/person/deactivatePerson";
 import deletePersonById from "@/app/api/actions/person/deletePerson";
 import { UpdatePersonPasswordData } from "@/schema/personSchema";
 import updateUserPassword from "@/app/api/actions/user/updatePersonPassword";
@@ -129,7 +130,8 @@ export function useAddPerson() {
     });
   }
   
-  // Delete Person
+  // Delete Person. A person with records is not deleted: the result has
+  // `deleted: false` and no toast, so the caller can offer to deactivate.
   export function useDeletePerson() {
     const queryClient = useQueryClient();
     const router = useRouter();
@@ -137,12 +139,35 @@ export function useAddPerson() {
     return useMutation({
       mutationFn: async (id: string) => await deletePersonById(id),
       onSuccess: (data, variables) => {
+        if (data.data?.deleted === false) return;
         if (data.success) {
           queryClient.invalidateQueries({ queryKey: ["all-persons"] });
           queryClient.refetchQueries({ queryKey: ["all-persons"] });
           toast.success(data.data?.message);
         } else {
           toast.error(data.data?.message || data.message);
+        }
+      },
+      onError: (error) => {
+        toast.error(error.message);
+      },
+    });
+  }
+  
+  // Deactivate Person
+  export function useDeactivatePerson() {
+    const queryClient = useQueryClient();
+  
+    return useMutation({
+      mutationFn: async (id: string) => await deactivatePersonById(id),
+      onSuccess: (data) => {
+        if (data.success) {
+          queryClient.invalidateQueries({ queryKey: ["all-persons"] });
+          queryClient.invalidateQueries({ queryKey: ["person"] });
+          queryClient.invalidateQueries({ queryKey: ["election-person-search"] });
+          toast.success(data.data?.message);
+        } else {
+          toast.error(data.message);
         }
       },
       onError: (error) => {
