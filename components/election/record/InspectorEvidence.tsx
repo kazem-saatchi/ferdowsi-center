@@ -138,14 +138,17 @@ export default function InspectorEvidence({
   record,
   keyFile,
   onKey,
+  onOpened,
   onAnnul,
 }: {
   record: VoterRecord;
   keyFile: InspectorKeyFile | null;
   onKey: (file: InspectorKeyFile | null) => void;
-  /** Opens the annul dialog with the reason filled in and the evidence
-   *  opened, so the reason can be checked against it. */
-  onAnnul?: (reason: string, opened: readonly OpenedEvidence[]) => void;
+  /** Tells the page which evidence is open (none after closing it), so an
+   *  annul reason can be checked against it. */
+  onOpened?: (opened: readonly OpenedEvidence[]) => void;
+  /** Opens the annul dialog with the reason filled in. */
+  onAnnul?: (reason: string) => void;
 }) {
   const fetchCopies = useOpenEvidence();
   const review = useReviewEvidence();
@@ -171,6 +174,7 @@ export default function InspectorEvidence({
       const { opened: list, failed } = await openEvidenceCopies(file.privateKeyJwk, response.data.copies);
       list.sort((a, b) => evidenceTime(b.evidence).localeCompare(evidenceTime(a.evidence)));
       setOpened({ list, failed, at: new Date() });
+      onOpened?.(list);
     } finally {
       setOpening(false);
     }
@@ -178,6 +182,7 @@ export default function InspectorEvidence({
 
   const clear = () => {
     setOpened(null);
+    onOpened?.([]);
     setResult("");
     setNote("");
     onKey(null);
@@ -332,7 +337,7 @@ export default function InspectorEvidence({
                     type="button"
                     size="sm"
                     variant="destructive"
-                    onClick={() => onAnnul(MISMATCH_REASON, list)}
+                    onClick={() => onAnnul(MISMATCH_REASON)}
                   >
                     <Ban className="me-1 h-4 w-4" /> ابطال رأی
                   </Button>

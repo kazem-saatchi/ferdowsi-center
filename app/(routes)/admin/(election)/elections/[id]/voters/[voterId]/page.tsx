@@ -11,7 +11,7 @@ import ErrorComponent from "@/components/ErrorComponent";
 import VoterRecordView from "@/components/election/record/VoterRecordView";
 import AdminEvidence from "@/components/election/record/AdminEvidence";
 import ReferDialog from "@/components/election/record/ReferDialog";
-import { voterRecordHref } from "@/components/election/admin/ResultsTab";
+import { voterRecordHref } from "@/components/election/admin/VoterRecordLink";
 import { useVoterRecord } from "@/tanstack/query/electionQuery";
 import { labels } from "@/utils/label";
 

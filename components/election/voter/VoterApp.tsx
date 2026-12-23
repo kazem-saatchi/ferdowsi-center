@@ -158,7 +158,9 @@ export default function VoterApp({
           <div className="w-full rounded-lg border bg-card p-4 text-start text-sm leading-7">
             رأی شما در تاریخ <b>{date}</b> ساعت <b>{time}</b>{" "}
             {office ? (
-              <b>{CHANNEL_TEXT[state.channel as "IN_PERSON" | "PROXY"]}</b>
+              <>
+                <b>{CHANNEL_TEXT[state.channel as "IN_PERSON" | "PROXY"]}</b>{" "}
+              </>
             ) : (
               <>
                 {state.device && (

@@ -187,6 +187,9 @@ export default function OfficeVoteDialog({
       if (repSource === "existing" ? !rep : !newRep.firstName.trim() || !newRep.lastName.trim() || !newRep.IdNumber.trim() || !newRep.phoneOne.trim()) {
         return errorMSG.proxyRepresentativeRequired;
       }
+      if (repSource === "existing" && rep?.id === voter.personId) {
+        return errorMSG.proxyRepresentativeIsOwner;
+      }
     }
     if (!seen) return errorMSG.documentNotSeen;
     if (!docType) return errorMSG.documentTypeRequired;

@@ -327,6 +327,8 @@ export async function searchOwners(query: string, limit = 20): Promise<OwnerOpti
 export interface RollRow {
   /** ElectionVoter.id once open; the owner's person id in the live preview. */
   id: string;
+  /** The owner, so the office can't pick them as their own representative. */
+  personId: string;
   personName: string;
   plaques: number[];
   unitCount: number;
@@ -393,6 +395,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
     const owners = buildRoll(units, weighting);
     const rows: RollRow[] = owners.map((owner) => ({
       id: owner.ownerId,
+      personId: owner.ownerId,
       personName: owner.ownerName,
       plaques: owner.plaques,
       unitCount: owner.unitCount,
@@ -444,6 +447,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
       where: { electionId },
       select: {
         id: true,
+        personId: true,
         personName: true,
         plaques: true,
         unitCount: true,
@@ -464,6 +468,7 @@ export async function getVoterRoll(electionId: string, now: Date = new Date()): 
   ]);
   const rows: RollRow[] = voters.map((voter) => ({
     id: voter.id,
+    personId: voter.personId,
     personName: voter.personName,
     plaques: voter.plaques,
     unitCount: voter.unitCount,

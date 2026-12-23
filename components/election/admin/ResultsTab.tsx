@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import {
   Ban,
@@ -36,11 +35,9 @@ import { useCanWrite } from "@/components/auth/WriteAccess";
 import { formatWeight, percentText } from "@/lib/election/weight";
 import RaceResultCard from "@/components/election/RaceResultCard";
 import PublishResultsDialog from "./PublishResultsDialog";
+import VoterRecordLink from "./VoterRecordLink";
 
 export { percentText };
-
-export const voterRecordHref = (electionId: string, voterId: string) =>
-  `/admin/elections/${electionId}/voters/${voterId}`;
 
 function CheckRow({ ok, title, detail }: { ok: boolean; title: string; detail: string }) {
   return (
@@ -129,12 +126,13 @@ function CrossChecks({ results }: { results: ElectionResults }) {
               // A voter annulled, revoted and annulled again is listed twice.
               <span key={`${a.voterId}-${i}`}>
                 {i > 0 && "، "}
-                <Link
-                  href={voterRecordHref(results.election.id, a.voterId)}
+                <VoterRecordLink
+                  electionId={results.election.id}
+                  voterId={a.voterId}
                   className="underline"
                 >
                   {a.personName}
-                </Link>
+                </VoterRecordLink>
               </span>
             ))}
             ). وزنشان از جدول شمارش کم شده و برگه‌هایشان از همه‌ی شمارش‌ها و بررسی‌های بالا کنار

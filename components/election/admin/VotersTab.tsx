@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Building, FilePenLine, Info, KeyRound, Lock, PhoneOff, Play, Search } from "lucide-react";
 import type { ShopType } from "@prisma/client";
 import type { ElectionDetail, RollRow } from "@/server/elections/queries";
@@ -26,7 +25,7 @@ import { formatTehranDateTime } from "@/utils/localeDate";
 import { shopTypeLabel } from "@/utils/shopType";
 import { cn } from "@/lib/utils";
 import { formatWeight } from "./SettingsTab";
-import { voterRecordHref } from "./ResultsTab";
+import VoterRecordLink from "./VoterRecordLink";
 import { KeyStatus } from "./InspectorsTab";
 import OpenElectionDialog from "./OpenElectionDialog";
 import OfficeVoteDialog, { OfficeChannel } from "./OfficeVoteDialog";
@@ -300,12 +299,9 @@ export default function VotersTab({
                     row.personName
                   ) : (
                     // Once open, the id is the voter's: their record (ELEC-14).
-                    <Link
-                      href={voterRecordHref(election.id, row.id)}
-                      className="hover:text-primary hover:underline"
-                    >
+                    <VoterRecordLink electionId={election.id} voterId={row.id}>
                       {row.personName}
-                    </Link>
+                    </VoterRecordLink>
                   )}
                 </TableCell>
                 <TableCell>{plaqueList(row.plaques)}</TableCell>

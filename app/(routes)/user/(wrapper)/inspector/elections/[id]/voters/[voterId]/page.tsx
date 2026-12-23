@@ -35,9 +35,9 @@ export default function InspectorVoterRecordPage() {
   const { id, voterId } = useParams<{ id: string; voterId: string }>();
   const { data, isLoading, isError, error, refetch } = useInspectorVoterRecord(id, voterId);
   const [keyFile, setKeyFile] = useState<InspectorKeyFile | null>(null);
-  const [annulling, setAnnulling] = useState<{ reason: string; opened: readonly OpenedEvidence[] } | null>(
-    null
-  );
+  // Evidence opened on this page, so no annul reason can repeat its values.
+  const [opened, setOpened] = useState<readonly OpenedEvidence[]>([]);
+  const [annulling, setAnnulling] = useState<{ reason: string } | null>(null);
   const [restoring, setRestoring] = useState(false);
 
   if (isLoading) return <LoadingComponent text={labels.loadingData} />;
@@ -69,7 +69,7 @@ export default function InspectorVoterRecordPage() {
               <Button
                 size="sm"
                 variant="destructive"
-                onClick={() => setAnnulling({ reason: "", opened: [] })}
+                onClick={() => setAnnulling({ reason: "" })}
               >
                 <Ban className="me-1 h-4 w-4" /> ابطال رأی
               </Button>
@@ -90,7 +90,8 @@ export default function InspectorVoterRecordPage() {
               record={record}
               keyFile={keyFile}
               onKey={setKeyFile}
-              onAnnul={(reason, opened) => setAnnulling({ reason, opened })}
+              onOpened={setOpened}
+              onAnnul={(reason) => setAnnulling({ reason })}
             />
           }
         />
@@ -101,7 +102,7 @@ export default function InspectorVoterRecordPage() {
           keyFile={keyFile}
           onKey={setKeyFile}
           defaultReason={annulling.reason}
-          opened={annulling.opened}
+          opened={opened}
           onClose={() => setAnnulling(null)}
         />
       )}

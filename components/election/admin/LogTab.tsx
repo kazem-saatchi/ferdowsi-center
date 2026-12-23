@@ -36,7 +36,8 @@ import { formatNumber, toPersianDigits } from "@/utils/formatNumber";
 import { formatTehranDateTime } from "@/utils/localeDate";
 import { labels } from "@/utils/label";
 import { cn } from "@/lib/utils";
-import { voterRecordHref } from "./ResultsTab";
+import { useCanWrite } from "@/components/auth/WriteAccess";
+import VoterRecordLink, { voterRecordHref } from "./VoterRecordLink";
 
 const ALL = "ALL";
 
@@ -102,12 +103,9 @@ function LogTable({ electionId, rows }: { electionId: string; rows: LogRow[] }) 
               </td>
               <td className="px-4 py-3">
                 {row.voterId ? (
-                  <Link
-                    href={voterRecordHref(electionId, row.voterId)}
-                    className="hover:text-primary hover:underline"
-                  >
+                  <VoterRecordLink electionId={electionId} voterId={row.voterId}>
                     {row.voterName ?? "—"}
-                  </Link>
+                  </VoterRecordLink>
                 ) : (
                   "—"
                 )}
@@ -473,12 +471,14 @@ export function SuspiciousActivity({
   );
 }
 
-/** ELEC-12: the election's whole log, and the suspicious-activity report. */
+/** ELEC-12: the election's whole log, and the suspicious-activity report
+ *  (ADMIN-only; a MANAGER of a published election sees the log alone). */
 export default function LogTab({ election }: { election: ElectionDetail }) {
+  const canWrite = useCanWrite();
   return (
     <div className="space-y-8">
       <ElectionLog election={election} />
-      <SuspiciousActivity election={election} />
+      {canWrite && <SuspiciousActivity election={election} />}
     </div>
   );
 }
